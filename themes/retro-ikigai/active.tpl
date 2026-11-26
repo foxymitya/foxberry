@@ -2,9 +2,9 @@
     <header class="ri-card-head">
         <div class="ri-card-title-row">
             <h2 class="ri-card-title">[full-link]{title}[/full-link]</h2>
-            <span class="ri-heart-mark" title="Архивная запись #{id}" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="#c4827b"><path d="M8 14s-5.5-3.4-5.5-7.4C2.5 4.4 4.1 3 6 3c1.1 0 2 .6 2 1.4C8 3.6 8.9 3 10 3c1.9 0 3.5 1.4 3.5 3.6C13.5 10.6 8 14 8 14z"/></svg>
-            </span>
+            <button type="button" class="ri-heart-btn" data-ri-fav="post-{id}" title="Добавить в избранное" aria-label="Добавить в избранное" aria-pressed="false">
+                <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.4C2.5 4.4 4.1 3 6 3c1.1 0 2 .6 2 1.4C8 3.6 8.9 3 10 3c1.9 0 3.5 1.4 3.5 3.6C13.5 10.6 8 14 8 14z"/></svg>
+            </button>
         </div>
         <div class="ri-card-meta">
             <time datetime="{date-iso}">{date}</time>

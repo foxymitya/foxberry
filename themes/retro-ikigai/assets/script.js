@@ -1,12 +1,51 @@
 /**
  * Blogzilla — Retro Ikigai Theme Script
- * Интерактивное раскрытие/скрытие постов под открыткой [author-note]...[/author-note].
+ * 1. Интерактивное раскрытие/скрытие постов под открыткой [author-note].
+ * 2. Панель быстрых утилит читателя (избранное в localStorage, заметки автора, поиск, случайный пост, наверх).
  */
 (function () {
     'use strict';
 
     var REVEAL_TEXT = 'Всё равно прочитать оригинал (на свой страх и риск)';
     var HIDE_TEXT = 'Спрятать оригинал под открытку';
+    var FAV_STORAGE_KEY = 'ri_blogzilla_favorites_v1';
+
+    function loadFavorites() {
+        try {
+            var raw = window.localStorage.getItem(FAV_STORAGE_KEY);
+            var parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveFavorites(list) {
+        try {
+            window.localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(list));
+        } catch (e) {
+            // ignore storage quota / private mode errors
+        }
+    }
+
+    var toastTimer = null;
+    function showToast(message) {
+        var existing = document.querySelector('.ri-toast');
+        if (existing) {
+            existing.remove();
+        }
+        var el = document.createElement('div');
+        el.className = 'ri-toast';
+        el.setAttribute('role', 'status');
+        el.textContent = message;
+        document.body.appendChild(el);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            if (el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+        }, 2600);
+    }
 
     function initPostcardSpoilers() {
         var spoilers = document.querySelectorAll('[data-ri-spoiler]');
@@ -48,9 +87,187 @@
         }
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initPostcardSpoilers);
-    } else {
+    function initReaderUtilities() {
+        var cards = Array.prototype.slice.call(document.querySelectorAll('.ri-card'));
+        var favButtons = Array.prototype.slice.call(document.querySelectorAll('[data-ri-fav]'));
+        var favCountBadge = document.querySelector('[data-ri-fav-count]');
+        var btnFavorites = document.querySelector('[data-ri-action="favorites"]');
+        var btnNotes = document.querySelector('[data-ri-action="notes"]');
+        var btnSearch = document.querySelector('[data-ri-action="search"]');
+        var btnRandom = document.querySelector('[data-ri-action="random"]');
+        var btnTop = document.querySelector('[data-ri-action="top"]');
+        var mainEl = document.querySelector('.ri-main');
+
+        var favorites = loadFavorites();
+        var activeMode = null; // null | 'favorites' | 'notes'
+        var noticeEl = null;
+
+        function syncFavUI() {
+            favButtons.forEach(function (btn) {
+                var id = btn.getAttribute('data-ri-fav');
+                var isFav = favorites.indexOf(id) !== -1;
+                btn.classList.toggle('is-fav', isFav);
+                btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+                btn.title = isFav ? 'Убрать из избранного' : 'Добавить в избранное';
+            });
+
+            if (favCountBadge) {
+                if (favorites.length > 0) {
+                    favCountBadge.textContent = String(favorites.length);
+                    favCountBadge.hidden = false;
+                } else {
+                    favCountBadge.hidden = true;
+                }
+            }
+        }
+
+        function removeNotice() {
+            if (noticeEl && noticeEl.parentNode) {
+                noticeEl.parentNode.removeChild(noticeEl);
+            }
+            noticeEl = null;
+        }
+
+        function showNotice(text) {
+            if (!mainEl) return;
+            removeNotice();
+            noticeEl = document.createElement('div');
+            noticeEl.className = 'ri-rail-notice';
+            noticeEl.innerHTML = '<span>' + text + '</span><button type="button" class="ri-pill-btn ri-pill-sakura">Показать все</button>';
+            var resetBtn = noticeEl.querySelector('button');
+            resetBtn.addEventListener('click', function () {
+                activeMode = null;
+                applyMode();
+            });
+            mainEl.insertBefore(noticeEl, mainEl.firstChild);
+        }
+
+        function applyMode() {
+            if (btnFavorites) {
+                btnFavorites.classList.toggle('is-active', activeMode === 'favorites');
+                btnFavorites.setAttribute('aria-pressed', activeMode === 'favorites' ? 'true' : 'false');
+            }
+            if (btnNotes) {
+                btnNotes.classList.toggle('is-active', activeMode === 'notes');
+                btnNotes.setAttribute('aria-pressed', activeMode === 'notes' ? 'true' : 'false');
+            }
+
+            if (!activeMode) {
+                cards.forEach(function (card) { card.classList.remove('is-hidden'); });
+                removeNotice();
+                return;
+            }
+
+            var shown = 0;
+            cards.forEach(function (card) {
+                var visible = true;
+                if (activeMode === 'favorites') {
+                    visible = favorites.indexOf(card.id) !== -1;
+                } else if (activeMode === 'notes') {
+                    visible = Boolean(card.querySelector('[data-ri-overlay]'));
+                }
+                card.classList.toggle('is-hidden', !visible);
+                if (visible) shown++;
+            });
+
+            if (activeMode === 'favorites') {
+                showNotice(shown > 0
+                    ? 'Избранные записи на этой странице: <strong>' + shown + '</strong>'
+                    : 'В избранном пока нет записей с этой страницы. Нажмите на сердечко в карточке поста.');
+            } else if (activeMode === 'notes') {
+                showNotice(shown > 0
+                    ? 'Записи с заметками автора: <strong>' + shown + '</strong>'
+                    : 'На этой странице нет записей с заметками автора.');
+            }
+        }
+
+        favButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-ri-fav');
+                var idx = favorites.indexOf(id);
+                if (idx === -1) {
+                    favorites.push(id);
+                    showToast('Запись добавлена в избранное');
+                } else {
+                    favorites.splice(idx, 1);
+                    showToast('Запись убрана из избранного');
+                }
+                saveFavorites(favorites);
+                syncFavUI();
+                if (activeMode === 'favorites') {
+                    applyMode();
+                }
+            });
+        });
+
+        if (btnFavorites) {
+            btnFavorites.addEventListener('click', function () {
+                activeMode = activeMode === 'favorites' ? null : 'favorites';
+                applyMode();
+            });
+        }
+
+        if (btnNotes) {
+            btnNotes.addEventListener('click', function () {
+                // Если мы на странице одного поста с открыткой — просто скроллим к ней
+                if (cards.length === 1) {
+                    var overlay = cards[0].querySelector('[data-ri-overlay]');
+                    if (overlay) {
+                        overlay.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    } else {
+                        showToast('У этой записи нет заметки автора');
+                    }
+                    return;
+                }
+                activeMode = activeMode === 'notes' ? null : 'notes';
+                applyMode();
+            });
+        }
+
+        if (btnSearch) {
+            btnSearch.addEventListener('click', function () {
+                var input = document.querySelector('#archive-search input[type="search"], #archive-search input[type="text"], .bz-search-form input');
+                if (input) {
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(function () { input.focus(); }, 250);
+                }
+            });
+        }
+
+        if (btnRandom) {
+            btnRandom.addEventListener('click', function () {
+                if (cards.length === 0) return;
+                if (activeMode) {
+                    activeMode = null;
+                    applyMode();
+                }
+                var pick = cards[Math.floor(Math.random() * cards.length)];
+                cards.forEach(function (c) { c.classList.remove('is-highlighted'); });
+                pick.classList.add('is-highlighted');
+                pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(function () {
+                    pick.classList.remove('is-highlighted');
+                }, 2400);
+            });
+        }
+
+        if (btnTop) {
+            btnTop.addEventListener('click', function () {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+
+        syncFavUI();
+    }
+
+    function init() {
         initPostcardSpoilers();
+        initReaderUtilities();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
     }
 })();

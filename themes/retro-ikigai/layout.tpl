@@ -104,22 +104,26 @@
 
         <!-- Основная кремовая область: левые закладки + лента + сайдбар -->
         <div class="ri-body-shell">
-            <aside class="ri-bookmark-rail" aria-label="Быстрые закладки">
-                <a class="ri-rail-tab is-active" href="{base-url}" title="Главная лента">
+            <aside class="ri-bookmark-rail" aria-label="Утилиты читателя">
+                <button type="button" class="ri-rail-tab" data-ri-action="favorites" data-tooltip="Избранные записи" title="Избранные записи" aria-pressed="false">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="#c47a74" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.4C2.5 4.4 4.1 3 6 3c1.1 0 2 .6 2 1.4C8 3.6 8.9 3 10 3c1.9 0 3.5 1.4 3.5 3.6C13.5 10.6 8 14 8 14z"/></svg>
-                </a>
-                <a class="ri-rail-tab" href="{base-url}#archive-search" title="Поиск по архиву">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#5b6a60" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
-                </a>
-                <a class="ri-rail-tab" href="{base-url}#archive-sources" title="Источники">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="#d4b375" stroke="#8a7449" stroke-width="1" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v7H2z"/></svg>
-                </a>
-                <a class="ri-rail-tab" href="{base-url}#archive-tags" title="Облако меток">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="#e0b85a" stroke="#997a2d" stroke-width="1" aria-hidden="true"><path d="M8 2l1.8 3.6 4 .6-2.9 2.8.7 4L8 11.1 4.4 13l.7-4-2.9-2.8 4-.6z"/></svg>
-                </a>
-                <a class="ri-rail-tab" href="{rss-url}" title="RSS 2.0">
+                    <span class="ri-rail-badge" data-ri-fav-count hidden>0</span>
+                </button>
+                <button type="button" class="ri-rail-tab" data-ri-action="notes" data-tooltip="Заметки автора" title="Заметки автора" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8c544e" stroke-width="1.4" aria-hidden="true"><path d="M12.5 2.5l1 1-7.5 7.5-2.5.7.7-2.5z"/><path d="M2.5 13.5h11"/></svg>
+                </button>
+                <button type="button" class="ri-rail-tab" data-ri-action="search" data-tooltip="Поиск по архиву" title="Поиск по архиву">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#4f6154" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+                </button>
+                <button type="button" class="ri-rail-tab" data-ri-action="random" data-tooltip="Случайная запись" title="Случайная запись">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#4f6154" stroke-width="1.3" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2"/><circle cx="5.6" cy="5.6" r="1" fill="#4f6154"/><circle cx="10.4" cy="10.4" r="1" fill="#4f6154"/><circle cx="8" cy="8" r="1" fill="#4f6154"/></svg>
+                </button>
+                <a class="ri-rail-tab" href="{rss-url}" data-tooltip="RSS 2.0" title="RSS 2.0">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="#637b69" aria-hidden="true"><circle cx="3.5" cy="12.5" r="1.5"/><path d="M2 7.5a6.5 6.5 0 0 1 6.5 6.5h2A8.5 8.5 0 0 0 2 5.5v2z"/><path d="M2 3a11 11 0 0 1 11 11h2A13 13 0 0 0 2 1v2z"/></svg>
                 </a>
+                <button type="button" class="ri-rail-tab" data-ri-action="top" data-tooltip="Наверх" title="Наверх">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#4f6154" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3"/><path d="M4 7l4-4 4 4"/></svg>
+                </button>
             </aside>
 
             <div class="ri-grid">

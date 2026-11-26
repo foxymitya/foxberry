@@ -49,18 +49,60 @@
 
 <section class="ri-widget">
     <h3 class="ri-widget-title">Ссылки и баннеры</h3>
-    <div class="ri-widget-body ri-banner-stack">
-        <a class="ri-glossy-banner" href="{base-url}">
-            <span class="ri-b-ico">&#127793;</span><span>archive life</span>
-        </a>
-        <a class="ri-glossy-banner" href="{rss-url}">
-            <span class="ri-b-ico">&#9786;</span><span>rss 2.0 feed</span>
-        </a>
-        <a class="ri-glossy-banner" href="{admin-url}">
-            <span class="ri-b-ico">&#9998;</span><span>admin panel</span>
-        </a>
-        <div class="ri-retro-counter" title="Всего записей в архиве">
-            <span>&#9733;</span><span>{stats-posts} posts</span>
+    <div class="ri-widget-body">
+        <div class="ri-px88-grid">
+            <a class="ri-px88 ri-px88-sage" href="{base-url}" title="Blogzilla Engine">
+                <span class="ri-px88-ico">
+                    <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+                        <rect x="3" y="1" width="2" height="1" fill="#f7f4ec"/>
+                        <rect x="2" y="2" width="4" height="1" fill="#f7f4ec"/>
+                        <rect x="1" y="3" width="6" height="4" fill="#d9e4db"/>
+                        <rect x="3" y="5" width="2" height="2" fill="#5e7364"/>
+                    </svg>
+                </span>
+                <span class="ri-px88-txt"><strong>BLOG</strong><span>ZILLA</span></span>
+            </a>
+            <a class="ri-px88 ri-px88-sakura" href="{rss-url}" title="RSS 2.0 Feed">
+                <span class="ri-px88-ico">
+                    <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+                        <rect x="1" y="6" width="1" height="1" fill="#fff7f5"/>
+                        <rect x="1" y="4" width="2" height="1" fill="#fff7f5"/>
+                        <rect x="3" y="5" width="1" height="2" fill="#fff7f5"/>
+                        <rect x="1" y="2" width="4" height="1" fill="#fff7f5"/>
+                        <rect x="5" y="3" width="1" height="4" fill="#fff7f5"/>
+                    </svg>
+                </span>
+                <span class="ri-px88-txt"><strong>RSS 2.0</strong><span>SYNDICATE</span></span>
+            </a>
+            <a class="ri-px88 ri-px88-olive" href="{admin-url}" title="Панель управления">
+                <span class="ri-px88-ico">
+                    <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+                        <rect x="1" y="1" width="6" height="6" fill="#eef2e6"/>
+                        <rect x="2" y="2" width="4" height="1" fill="#5d6e4e"/>
+                        <rect x="2" y="4" width="3" height="1" fill="#5d6e4e"/>
+                        <rect x="2" y="5" width="2" height="1" fill="#899c78"/>
+                    </svg>
+                </span>
+                <span class="ri-px88-txt"><strong>ADMIN</strong><span>PANEL</span></span>
+            </a>
+            <span class="ri-px88 ri-px88-cream" title="Retro Ikigai Theme">
+                <span class="ri-px88-ico">
+                    <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+                        <rect x="3" y="1" width="2" height="2" fill="#d9939a"/>
+                        <rect x="1" y="3" width="2" height="2" fill="#d9939a"/>
+                        <rect x="5" y="3" width="2" height="2" fill="#d9939a"/>
+                        <rect x="3" y="5" width="2" height="2" fill="#d9939a"/>
+                        <rect x="3" y="3" width="2" height="2" fill="#f7e5b7"/>
+                    </svg>
+                </span>
+                <span class="ri-px88-txt"><strong>RETRO</strong><span>IKIGAI</span></span>
+            </span>
+        </div>
+        <div class="ri-px88-counter-wrap">
+            <div class="ri-px88-counter" title="Статистика архива">
+                <span class="ri-px88-c-head">ARCHIVE</span>
+                <span class="ri-px88-c-lcd">{stats-posts} / {stats-comments}</span>
+            </div>
         </div>
     </div>
 </section>

@@ -94,7 +94,7 @@ img {
     box-shadow:
         0 10px 28px rgba(45, 58, 50, 0.28),
         inset 0 1px 0 rgba(255, 255, 255, 0.7);
-    overflow: hidden;
+    overflow: visible;
 }
 
 /* --------------------------------------------------------------------------
@@ -105,6 +105,7 @@ img {
     padding: 20px 26px 0;
     background: linear-gradient(180deg, #9eb0a5 0%, #b4c2b8 55%, #93a69b 100%);
     border-bottom: 1px solid #8f9e95;
+    border-radius: 11px 11px 0 0;
     overflow: hidden;
 }
 
@@ -210,6 +211,7 @@ img {
     display: flex;
     background: linear-gradient(180deg, #efeae0 0%, #ece7db 100%);
     padding: 18px 18px 22px 0;
+    border-radius: 0 0 11px 11px;
 }
 
 .ri-bookmark-rail {
@@ -222,6 +224,9 @@ img {
 }
 
 .ri-rail-tab {
+    position: relative;
+    appearance: none;
+    padding: 0;
     width: 30px;
     height: 30px;
     display: inline-flex;
@@ -233,16 +238,65 @@ img {
     background: linear-gradient(180deg, #d7e0d9 0%, #bcc9c0 100%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 1px 1px 3px rgba(55, 68, 60, 0.14);
     text-decoration: none;
+    cursor: pointer;
+    transition: width 0.14s ease, background 0.14s ease;
 }
 
 .ri-rail-tab:hover {
+    width: 34px;
     background: linear-gradient(180deg, #e7eee9 0%, #cdd9d0 100%);
 }
 
 .ri-rail-tab.is-active {
-    width: 33px;
+    width: 34px;
     background: linear-gradient(180deg, #faf7f0 0%, #f0eadf 100%);
-    border-color: #aba89d;
+    border-color: #c78b85;
+    box-shadow: inset 0 1px 0 #ffffff, 1px 1px 4px rgba(140, 84, 78, 0.22);
+}
+
+/* Всплывающая подсказка справа от левого ушка */
+.ri-rail-tab[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: #354038;
+    color: #f6f3eb;
+    font-family: Tahoma, Verdana, sans-serif;
+    font-size: 11px;
+    font-weight: normal;
+    box-shadow: 0 2px 6px rgba(34, 44, 37, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+    z-index: 30;
+}
+
+.ri-rail-tab[data-tooltip]:hover::after,
+.ri-rail-tab[data-tooltip]:focus-visible::after {
+    opacity: 1;
+}
+
+.ri-rail-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: #b8635c;
+    color: #ffffff;
+    font-family: Tahoma, sans-serif;
+    font-size: 9.5px;
+    font-weight: bold;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .ri-grid {
@@ -354,10 +408,77 @@ img {
     text-decoration: none;
 }
 
-.ri-heart-mark {
+.ri-heart-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 2px;
+    margin-top: 1px;
     flex-shrink: 0;
-    margin-top: 2px;
-    opacity: 0.85;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease;
+}
+
+.ri-heart-btn svg {
+    fill: rgba(196, 130, 123, 0.22);
+    stroke: #b9756e;
+    stroke-width: 1.3;
+    transition: fill 0.16s ease, stroke 0.16s ease;
+}
+
+.ri-heart-btn:hover {
+    transform: scale(1.16);
+}
+
+.ri-heart-btn.is-fav svg {
+    fill: #c4625a;
+    stroke: #9e453e;
+}
+
+.ri-card.is-hidden {
+    display: none;
+}
+
+.ri-card.is-highlighted {
+    border-color: #c47a74;
+    box-shadow:
+        0 0 0 3px rgba(212, 138, 132, 0.35),
+        0 4px 14px rgba(130, 74, 68, 0.22);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.ri-rail-notice {
+    background: #fbf5ed;
+    border: 1px solid #d4a39d;
+    border-left: 3px solid #c47a74;
+    border-radius: 8px;
+    padding: 7px 12px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: #5d3f3c;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ri-toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #354038;
+    color: #f6f3eb;
+    border: 1px solid #8fa094;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-size: 12px;
+    box-shadow: 0 4px 14px rgba(30, 40, 34, 0.35);
+    z-index: 999;
 }
 
 .ri-card-meta {
@@ -889,39 +1010,115 @@ img {
     color: #7c877d;
 }
 
-/* Стек глянцевых серо-зелёных баннеров-пилюль */
-.ri-banner-stack {
+/* Аутентичные пиксельные кнопки 88×31 */
+.ri-px88-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 88px);
+    gap: 6px;
+    justify-content: center;
+}
+
+.ri-px88 {
+    width: 88px;
+    height: 31px;
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid #59665c;
+    border-radius: 0;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45);
+    text-decoration: none;
+    overflow: hidden;
+    image-rendering: pixelated;
+}
+
+.ri-px88:hover {
+    text-decoration: none;
+    filter: brightness(1.06);
+}
+
+.ri-px88-ico {
+    width: 24px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid rgba(40, 50, 44, 0.35);
+}
+
+.ri-px88-txt {
+    flex: 1;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.5px;
+    line-height: 1.08;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    padding: 0 2px;
+}
+
+.ri-px88-txt strong {
+    font-weight: bold;
+    font-size: 9px;
+}
+
+/* Шалфейно-икигайные двухсекционные палитры 88×31 */
+.ri-px88-sage .ri-px88-ico { background: #5e7364; }
+.ri-px88-sage .ri-px88-txt { background: #dce5de; color: #2e3b32; }
+
+.ri-px88-sakura .ri-px88-ico { background: #b56d67; }
+.ri-px88-sakura .ri-px88-txt { background: #f6e7e4; color: #63332f; }
+
+.ri-px88-olive .ri-px88-ico { background: #6b7a5a; }
+.ri-px88-olive .ri-px88-txt { background: #e6ebe0; color: #36402c; }
+
+.ri-px88-cream .ri-px88-ico { background: #8c7b67; }
+.ri-px88-cream .ri-px88-txt { background: #f5efe3; color: #4d4235; }
+
+/* Классический 88×31 счётчик внизу блока */
+.ri-px88-counter-wrap {
+    margin-top: 7px;
+    display: flex;
+    justify-content: center;
+}
+
+.ri-px88-counter {
+    width: 88px;
+    height: 31px;
+    border: 1px solid #59665c;
+    background: #d8e1da;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.55);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    overflow: hidden;
 }
 
-.ri-glossy-banner,
-.ri-retro-counter {
+.ri-px88-c-head {
+    background: #5c6e61;
+    color: #f4f7f4;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8px;
+    font-weight: bold;
+    line-height: 11px;
+    text-align: center;
+    letter-spacing: 0.6px;
+}
+
+.ri-px88-c-lcd {
+    flex: 1;
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 4px 10px;
-    border-radius: 7px;
-    border: 1px solid #8b9c90;
-    background: linear-gradient(180deg, #dce5de 0%, #b8c8bc 49%, #a7b8ac 50%, #c2d1c6 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 2px rgba(45, 58, 50, 0.14);
-    font-size: 11.5px;
-    font-weight: bold;
-    color: #364239;
-    text-decoration: none;
-}
-
-.ri-glossy-banner:hover {
-    background: linear-gradient(180deg, #e8efe9 0%, #c7d6ca 49%, #b7c8bc 50%, #d1ded4 100%);
-    color: #242e26;
-    text-decoration: none;
-}
-
-.ri-retro-counter {
-    justify-content: space-between;
+    justify-content: center;
+    margin: 2px 4px;
+    background: #2f3831;
+    color: #cde2cf;
+    border: 1px solid #48544b;
     font-family: Consolas, "Courier New", monospace;
-    background: linear-gradient(180deg, #d0dbd2 0%, #b0c0b4 100%);
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
 }
 
 .ri-sidebar-twig {
