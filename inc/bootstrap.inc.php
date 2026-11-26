@@ -1,0 +1,28 @@
+<?php
+/**
+ * Blogzilla — единая точка инициализации ядра.
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+require_once __DIR__ . '/defined.inc.php';
+
+// Загрузка конфигурации (data/config.php или фолбэк на data/config.example.php)
+$defaultConfig = require config_example_file;
+if (is_file(config_file)) {
+    $localConfig = require config_file;
+    $config = is_array($localConfig) ? array_merge($defaultConfig, $localConfig) : $defaultConfig;
+} else {
+    $config = $defaultConfig;
+}
+
+date_default_timezone_set((string) ($config['timezone'] ?? 'Europe/Moscow'));
+if (function_exists('mb_internal_encoding')) {
+    mb_internal_encoding('UTF-8');
+}
+
+require_once includes_directory . '/functions.inc.php';
+require_once databases_directory . '/flatfile.inc.php';
+require_once includes_directory . '/auth.inc.php';
+require_once includes_directory . '/theme.inc.php';

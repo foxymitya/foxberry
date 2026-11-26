@@ -1,0 +1,166 @@
+<?php
+/**
+ * Blogzilla — базовые утилиты и хелперы (PHP 8.x, UTF-8).
+ * Частично переосмыслено на базе inc/functions.inc.php из Strawberry 1.1.3 (GPLv2).
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+function bz_e(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function bz_config(string $key, mixed $default = null): mixed
+{
+    global $config;
+    return $config[$key] ?? $default;
+}
+
+function bz_base_url(): string
+{
+    $configured = rtrim((string) bz_config('site_url', ''), '/');
+    if ($configured !== '') {
+        return $configured;
+    }
+    return '';
+}
+
+function bz_url(string $path = '', array $params = []): string
+{
+    $base = bz_base_url();
+    $cleanPath = ltrim($path, '/');
+    $url = $base !== '' ? ($base . '/' . $cleanPath) : ($cleanPath === '' ? './' : $cleanPath);
+    if (!empty($params)) {
+        $filtered = array_filter($params, fn($v) => $v !== null && $v !== '');
+        if (!empty($filtered)) {
+            $sep = str_contains($url, '?') ? '&' : '?';
+            $url .= $sep . http_build_query($filtered);
+        }
+    }
+    return $url;
+}
+
+function bz_post_url(array $post): string
+{
+    return bz_url('index.php', ['id' => (int) ($post['id'] ?? 0)]);
+}
+
+function bz_slugify(string $text): string
+{
+    $map = [
+        'а'=>'a','б'=>'b','в'=>'v','г'=>'g','д'=>'d','е'=>'e','ё'=>'yo','ж'=>'zh','з'=>'z',
+        'и'=>'i','й'=>'y','к'=>'k','л'=>'l','м'=>'m','н'=>'n','о'=>'o','п'=>'p','р'=>'r',
+        'с'=>'s','т'=>'t','у'=>'u','ф'=>'f','х'=>'h','ц'=>'ts','ч'=>'ch','ш'=>'sh','щ'=>'sch',
+        'ъ'=>'','ы'=>'y','ь'=>'','э'=>'e','ю'=>'yu','я'=>'ya',
+    ];
+    $lower = mb_strtolower($text, 'UTF-8');
+    $translit = strtr($lower, $map);
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $translit);
+    return trim((string) $slug, '-') ?: 'post';
+}
+
+function bz_format_date(int|string $timestamp, ?string $format = null): string
+{
+    $ts = is_numeric($timestamp) ? (int) $timestamp : (strtotime((string) $timestamp) ?: 0);
+    if ($ts <= 0) {
+        return '';
+    }
+    $fmt = $format ?? (string) bz_config('date_format', 'd.m.Y H:i');
+    return date($fmt, $ts);
+}
+
+function bz_source_label(string $sourceKey): string
+{
+    $sources = (array) bz_config('sources', []);
+    if (isset($sources[$sourceKey])) {
+        return (string) $sources[$sourceKey];
+    }
+    return $sourceKey !== '' ? $sourceKey : 'Блог';
+}
+
+function bz_parse_tags(string|array $raw): array
+{
+    if (is_array($raw)) {
+        $items = $raw;
+    } else {
+        $items = explode(',', $raw);
+    }
+    $out = [];
+    foreach ($items as $t) {
+        $clean = trim((string) $t);
+        if ($clean !== '' && !in_array($clean, $out, true)) {
+            $out[] = $clean;
+        }
+    }
+    return $out;
+}
+
+function bz_save_config(array $newConfig): bool
+{
+    $export = var_export($newConfig, true);
+    $php = "<?php\n/**\n * Blogzilla — локальная конфигурация (генерируется автоматически).\n */\n\nreturn " . $export . ";\n";
+    $tmp = config_file . '.tmp.' . getmypid();
+    if (@file_put_contents($tmp, $php, LOCK_EX) === false) {
+        return false;
+    }
+    return @rename($tmp, config_file);
+}
+
+function bz_render_pagination(int $page, int $totalPages, array $baseParams = []): string
+{
+    if ($totalPages <= 1) {
+        return '';
+    }
+    $html = '<nav class="bz-pagination" aria-label="Навигация по страницам">';
+    if ($page > 1) {
+        $prevUrl = bz_e(bz_url('index.php', array_merge($baseParams, ['page' => $page - 1])));
+        $html .= '<a class="bz-page-link bz-page-prev" href="' . $prevUrl . '">&larr; Назад</a>';
+    }
+
+    $start = max(1, $page - 3);
+    $end = min($totalPages, $page + 3);
+    if ($start > 1) {
+        $html .= '<a class="bz-page-link" href="' . bz_e(bz_url('index.php', array_merge($baseParams, ['page' => 1]))) . '">1</a>';
+        if ($start > 2) {
+            $html .= '<span class="bz-page-dots">&hellip;</span>';
+        }
+    }
+    for ($i = $start; $i <= $end; $i++) {
+        if ($i === $page) {
+            $html .= '<span class="bz-page-current">' . $i . '</span>';
+        } else {
+            $u = bz_e(bz_url('index.php', array_merge($baseParams, ['page' => $i])));
+            $html .= '<a class="bz-page-link" href="' . $u . '">' . $i . '</a>';
+        }
+    }
+    if ($end < $totalPages) {
+        if ($end < $totalPages - 1) {
+            $html .= '<span class="bz-page-dots">&hellip;</span>';
+        }
+        $html .= '<a class="bz-page-link" href="' . bz_e(bz_url('index.php', array_merge($baseParams, ['page' => $totalPages]))) . '">' . $totalPages . '</a>';
+    }
+
+    if ($page < $totalPages) {
+        $nextUrl = bz_e(bz_url('index.php', array_merge($baseParams, ['page' => $page + 1])));
+        $html .= '<a class="bz-page-link bz-page-next" href="' . $nextUrl . '">Вперёд &rarr;</a>';
+    }
+    $html .= '</nav>';
+    return $html;
+}
+
+function bz_sanitize_html(string $html): string
+{
+    // Удаляем потенциально опасные теги script/iframe/object/embed и inline-обработчики on*
+    $clean = preg_replace('#<(script|style|iframe|object|embed|form)\b[^>]*>.*?</\1>#is', '', $html);
+    $clean = preg_replace('#\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', (string) $clean);
+    $clean = preg_replace('#(href|src)\s*=\s*(["\'])\s*javascript:[^"\']*\2#i', '$1=$2#$2', (string) $clean);
+    return (string) $clean;
+}
+
+function bz_redirect(string $url): never
+{
+    header('Location: ' . $url);
+    exit;
+}

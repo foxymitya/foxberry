@@ -1,0 +1,226 @@
+<?php
+/**
+ * Blogzilla Admin Module: Список, модерация и редактирование записей.
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+$cats = bz_get_categories_map();
+$sources = (array) bz_config('sources', ['manual' => 'Блог']);
+$editId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+
+// Обработка POST-действий
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $act = (string) ($_POST['action'] ?? '');
+        $pid = (int) ($_POST['id'] ?? 0);
+
+        if ($act === 'delete' && $pid > 0) {
+            $sql->delete(['table' => 'news', 'where' => ['id' => $pid]]);
+            $sql->delete(['table' => 'story', 'where' => ['post_id' => $pid]]);
+            $sql->delete(['table' => 'comments', 'where' => ['post_id' => $pid]]);
+            $flashSuccess = 'Запись #' . $pid . ' удалена.';
+            $editId = 0;
+        } elseif ($act === 'quick_status' && $pid > 0) {
+            $st = (string) ($_POST['moderation_status'] ?? 'approved');
+            $hidden = ($st === 'hidden' || $st === 'pending') ? 1 : 0;
+            $sql->update([
+                'table'  => 'news',
+                'where'  => ['id' => $pid],
+                'values' => ['moderation_status' => $st, 'hidden' => $hidden],
+            ]);
+            $flashSuccess = 'Статус записи #' . $pid . ' обновлён на ' . $st . '.';
+        } elseif ($act === 'save' && $pid > 0) {
+            $title = trim((string) ($_POST['title'] ?? ''));
+            $short = trim((string) ($_POST['short_story'] ?? ''));
+            $full = trim((string) ($_POST['full_story'] ?? ''));
+            $dateRaw = trim((string) ($_POST['date'] ?? ''));
+            $ts = $dateRaw !== '' ? (strtotime($dateRaw) ?: time()) : time();
+            $status = (string) ($_POST['moderation_status'] ?? 'approved');
+            $hidden = ($status === 'hidden' || $status === 'pending') ? 1 : 0;
+
+            $xfieldsRaw = trim((string) ($_POST['xfields_json'] ?? ''));
+            $xfields = [];
+            if ($xfieldsRaw !== '') {
+                $decoded = json_decode($xfieldsRaw, true);
+                if (is_array($decoded)) {
+                    $xfields = $decoded;
+                }
+            }
+
+            $sql->update([
+                'table'  => 'news',
+                'where'  => ['id' => $pid],
+                'values' => [
+                    'date'              => $ts,
+                    'title'             => $title,
+                    'short'             => mb_strlen($short, 'UTF-8'),
+                    'full'              => mb_strlen($full, 'UTF-8'),
+                    'category'          => trim((string) ($_POST['category'] ?? '')),
+                    'hidden'            => $hidden,
+                    'sticky'            => !empty($_POST['sticky']) ? 1 : 0,
+                    'source'            => trim((string) ($_POST['source'] ?? 'manual')),
+                    'source_url'        => trim((string) ($_POST['source_url'] ?? '')),
+                    'tags'              => bz_parse_tags((string) ($_POST['tags'] ?? '')),
+                    'moderation_status' => $status,
+                    'author_note'       => trim((string) ($_POST['author_note'] ?? '')),
+                    'xfields'           => $xfields,
+                ],
+            ]);
+
+            $existingStory = $sql->select(['table' => 'story', 'where' => ['post_id' => $pid]]);
+            if (empty($existingStory)) {
+                $sql->insert(['table' => 'story', 'values' => ['post_id' => $pid, 'short' => $short, 'full' => $full]]);
+            } else {
+                $sql->update(['table' => 'story', 'where' => ['post_id' => $pid], 'values' => ['short' => $short, 'full' => $full]]);
+            }
+            $flashSuccess = 'Запись #' . $pid . ' сохранена.';
+        }
+    }
+}
+
+if ($editId > 0) {
+    $res = bz_query_posts(['id' => $editId, 'include_hidden' => true, 'per_page' => 1]);
+    $post = $res['posts'][0] ?? null;
+    if (!$post) {
+        echo '<div class="alert alert-err">Запись не найдена.</div>';
+    } else {
+        $dtVal = date('Y-m-d\TH:i', (int) ($post['date'] ?? time()));
+        $xJson = !empty($post['xfields']) ? json_encode($post['xfields'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+        ?>
+        <h2>Редактирование записи #<?php echo $editId; ?></h2>
+        <p><a href="admin.php?mod=editnews">&larr; Ко всем записям</a></p>
+        <form method="post" class="card">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="id" value="<?php echo $editId; ?>">
+
+            <label>Заголовок *<input type="text" name="title" required value="<?php echo bz_e($post['title'] ?? ''); ?>"></label>
+            <div class="row2">
+                <label>Дата публикации<input type="datetime-local" name="date" value="<?php echo bz_e($dtVal); ?>"></label>
+                <label>Статус модерации
+                    <select name="moderation_status">
+                        <?php foreach (['approved', 'edited', 'pending', 'hidden'] as $st): ?>
+                            <option value="<?php echo $st; ?>" <?php echo ($post['moderation_status'] ?? 'approved') === $st ? 'selected' : ''; ?>><?php echo $st; ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            </div>
+            <div class="row2">
+                <label>Источник
+                    <select name="source">
+                        <?php
+                        $curSrc = (string) ($post['source'] ?? 'manual');
+                        $allSrc = $sources;
+                        if (!isset($allSrc[$curSrc])) {
+                            $allSrc[$curSrc] = $curSrc;
+                        }
+                        foreach ($allSrc as $k => $label):
+                        ?>
+                            <option value="<?php echo bz_e($k); ?>" <?php echo $curSrc === $k ? 'selected' : ''; ?>><?php echo bz_e($label); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>Оригинальный URL<input type="url" name="source_url" value="<?php echo bz_e($post['source_url'] ?? ''); ?>"></label>
+            </div>
+            <div class="row2">
+                <label>Категория
+                    <select name="category">
+                        <option value="">— без категории —</option>
+                        <?php foreach ($cats as $cid => $c): ?>
+                            <option value="<?php echo bz_e($cid); ?>" <?php echo (string) ($post['category'] ?? '') === (string) $cid ? 'selected' : ''; ?>><?php echo bz_e($c['name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>Теги (через запятую)<input type="text" name="tags" value="<?php echo bz_e(implode(', ', bz_parse_tags($post['tags'] ?? []))); ?>"></label>
+            </div>
+            <label>Краткий текст *<textarea name="short_story" required><?php echo bz_e($post['short_story'] ?? ''); ?></textarea></label>
+            <label>Полный текст<textarea name="full_story"><?php echo bz_e($post['full_story'] ?? ''); ?></textarea></label>
+            <label>Комментарий автора (плашка из 2026 года)<textarea name="author_note"><?php echo bz_e($post['author_note'] ?? ''); ?></textarea></label>
+            <label>Дополнительные поля xfields (JSON)<input type="text" name="xfields_json" value="<?php echo bz_e($xJson); ?>"></label>
+            <label><input type="checkbox" name="sticky" value="1" style="width:auto" <?php echo !empty($post['sticky']) ? 'checked' : ''; ?>> Закрепить сверху</label>
+            <button type="submit" class="btn">Сохранить изменения</button>
+        </form>
+        <?php
+    }
+} else {
+    $filterStatus = trim((string) ($_GET['status'] ?? ''));
+    $filterSource = trim((string) ($_GET['source'] ?? ''));
+    $res = bz_query_posts([
+        'source'         => $filterSource,
+        'include_hidden' => true,
+        'per_page'       => 50,
+        'page'           => max(1, (int) ($_GET['page'] ?? 1)),
+    ]);
+    $rows = $res['posts'];
+    if ($filterStatus !== '') {
+        $rows = array_values(array_filter($rows, fn($r) => ($r['moderation_status'] ?? 'approved') === $filterStatus));
+    }
+    ?>
+    <h2>Записи и модерация (<?php echo count($rows); ?>)</h2>
+    <div class="card">
+        <form method="get" style="display:flex;gap:.75rem;align-items:end;flex-wrap:wrap">
+            <input type="hidden" name="mod" value="editnews">
+            <label style="margin:0">Статус
+                <select name="status">
+                    <option value="">Все</option>
+                    <?php foreach (['approved', 'edited', 'pending', 'hidden'] as $st): ?>
+                        <option value="<?php echo $st; ?>" <?php echo $filterStatus === $st ? 'selected' : ''; ?>><?php echo $st; ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label style="margin:0">Источник
+                <select name="source">
+                    <option value="">Все</option>
+                    <?php foreach ($sources as $k => $label): ?>
+                        <option value="<?php echo bz_e($k); ?>" <?php echo $filterSource === $k ? 'selected' : ''; ?>><?php echo bz_e($label); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="submit" class="btn">Фильтровать</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead><tr><th>ID</th><th>Дата</th><th>Заголовок</th><th>Источник</th><th>Статус</th><th>Действия</th></tr></thead>
+            <tbody>
+            <?php foreach ($rows as $p):
+                $st = (string) ($p['moderation_status'] ?? 'approved');
+                $pid = (int) ($p['id'] ?? 0);
+            ?>
+                <tr>
+                    <td><?php echo $pid; ?></td>
+                    <td><?php echo bz_e(bz_format_date($p['date'] ?? 0, 'd.m.Y')); ?></td>
+                    <td>
+                        <a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? 'Без заголовка'); ?></strong></a>
+                        <?php if (trim((string) ($p['author_note'] ?? '')) !== ''): ?><span class="badge">+note</span><?php endif; ?>
+                    </td>
+                    <td><?php echo bz_e(bz_source_label((string) ($p['source'] ?? 'manual'))); ?></td>
+                    <td><span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e($st); ?></span></td>
+                    <td style="white-space:nowrap">
+                        <a class="btn btn-sm" href="admin.php?mod=editnews&id=<?php echo $pid; ?>">Править</a>
+                        <form method="post" style="display:inline">
+                            <?php echo bz_csrf_field(); ?>
+                            <input type="hidden" name="action" value="quick_status">
+                            <input type="hidden" name="id" value="<?php echo $pid; ?>">
+                            <input type="hidden" name="moderation_status" value="<?php echo $st === 'approved' ? 'hidden' : 'approved'; ?>">
+                            <button type="submit" class="btn btn-sm btn-sec"><?php echo $st === 'approved' ? 'Скрыть' : 'Одобрить'; ?></button>
+                        </form>
+                        <form method="post" style="display:inline" onsubmit="return confirm('Удалить запись #<?php echo $pid; ?>?')">
+                            <?php echo bz_csrf_field(); ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?php echo $pid; ?>">
+                            <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php
+}

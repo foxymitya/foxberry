@@ -1,0 +1,132 @@
+<?php
+/**
+ * Blogzilla — публичный фронт-контроллер блога-архива.
+ *
+ * Поддерживает:
+ *   index.php                  — лента постов
+ *   index.php?id=123           — полная страница поста + комментарии
+ *   index.php?source=livejournal — фильтр по источнику
+ *   index.php?tag=games        — фильтр по тегу
+ *   index.php?category=1       — фильтр по категории
+ *   index.php?year=2008        — фильтр по году
+ *   index.php?q=слово          — поиск по архиву
+ *   index.php?theme=retro-portal — предпросмотр темы (если allow_theme_preview=true)
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+require_once __DIR__ . '/inc/bootstrap.inc.php';
+require_once includes_directory . '/show.news.php';
+require_once includes_directory . '/show.comments.php';
+
+header('Content-Type: text/html; charset=UTF-8');
+
+$theme = bz_active_theme($theme ?? $template ?? null);
+$catsMap = bz_get_categories_map();
+
+$postId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$filters = [
+    'source'   => trim((string) ($_GET['source'] ?? '')),
+    'tag'      => trim((string) ($_GET['tag'] ?? '')),
+    'category' => trim((string) ($_GET['category'] ?? '')),
+    'year'     => isset($_GET['year']) ? (int) $_GET['year'] : 0,
+    'q'        => trim((string) ($_GET['q'] ?? '')),
+    'page'     => max(1, (int) ($_GET['page'] ?? 1)),
+];
+
+$siteTitle = (string) bz_config('site_title', 'Blogzilla');
+$pageTitle = $siteTitle;
+$contentHtml = '';
+
+if ($postId > 0) {
+    $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
+    if (empty($res['posts'])) {
+        http_response_code(404);
+        $pageTitle = 'Запись не найдена — ' . $siteTitle;
+        $contentHtml = '<div class="bz-empty"><h2>Запись не найдена</h2><p>Возможно, она скрыта или удалена.</p><p><a href="' . bz_e(bz_url('index.php')) . '">&larr; Вернуться к ленте</a></p></div>';
+    } else {
+        $post = $res['posts'][0];
+        $flash = [];
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_comment') {
+            $flash = bz_handle_comment_submit($postId);
+            // Перечитываем пост ради обновлённого счётчика комментариев
+            $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
+            $post = $res['posts'][0] ?? $post;
+        }
+
+        // Увеличиваем просмотры
+        $sql->update([
+            'table'  => 'news',
+            'where'  => ['id' => $postId],
+            'values' => ['views' => (int) ($post['views'] ?? 0) + 1],
+        ]);
+        $post['views'] = (int) ($post['views'] ?? 0) + 1;
+
+        $pageTitle = ($post['title'] ?? 'Запись') . ' — ' . $siteTitle;
+        $commentsHtml = bz_render_comments($theme, $postId);
+        $commentFormHtml = bz_render_comment_form($postId, $flash);
+
+        $contentHtml = bz_render_post_tpl($theme, 'full.tpl', $post, $catsMap, [
+            '{comments}'     => $commentsHtml,
+            '{comment-form}' => $commentFormHtml,
+        ]);
+    }
+} else {
+    $res = bz_query_posts($filters);
+
+    // Плашка активного фильтра
+    $activeBadges = [];
+    if ($filters['source'] !== '') {
+        $activeBadges[] = 'Источник: <strong>' . bz_e(bz_source_label($filters['source'])) . '</strong>';
+        $pageTitle = bz_source_label($filters['source']) . ' — ' . $siteTitle;
+    }
+    if ($filters['tag'] !== '') {
+        $activeBadges[] = 'Тег: <strong>#' . bz_e($filters['tag']) . '</strong>';
+        $pageTitle = '#' . $filters['tag'] . ' — ' . $siteTitle;
+    }
+    if ($filters['category'] !== '' && isset($catsMap[$filters['category']])) {
+        $activeBadges[] = 'Категория: <strong>' . bz_e($catsMap[$filters['category']]['name']) . '</strong>';
+    }
+    if ($filters['year'] > 0) {
+        $activeBadges[] = 'Год: <strong>' . $filters['year'] . '</strong>';
+        $pageTitle = 'Архив ' . $filters['year'] . ' — ' . $siteTitle;
+    }
+    if ($filters['q'] !== '') {
+        $activeBadges[] = 'Поиск: <strong>' . bz_e($filters['q']) . '</strong>';
+        $pageTitle = 'Поиск: ' . $filters['q'] . ' — ' . $siteTitle;
+    }
+
+    if (!empty($activeBadges)) {
+        $contentHtml .= '<div class="bz-filter-bar">'
+            . implode(' &middot; ', $activeBadges)
+            . ' <span class="bz-muted">(' . $res['total'] . ')</span>'
+            . ' &nbsp; <a href="' . bz_e(bz_url('index.php')) . '">Сбросить</a>'
+            . '</div>';
+    }
+
+    if (empty($res['posts'])) {
+        $contentHtml .= '<div class="bz-empty"><h2>Записей не найдено</h2><p>По выбранному фильтру пока ничего нет.</p></div>';
+    } else {
+        foreach ($res['posts'] as $post) {
+            $contentHtml .= bz_render_post_tpl($theme, 'active.tpl', $post, $catsMap);
+        }
+        $paginationParams = array_filter([
+            'source'   => $filters['source'],
+            'tag'      => $filters['tag'],
+            'category' => $filters['category'],
+            'year'     => $filters['year'] > 0 ? $filters['year'] : '',
+            'q'        => $filters['q'],
+            'theme'    => !empty($_GET['theme']) ? bz_sanitize_theme_slug((string) $_GET['theme']) : '',
+        ]);
+        $contentHtml .= bz_render_pagination($res['page'], $res['total_pages'], $paginationParams);
+    }
+}
+
+$sidebarHtml = bz_render_sidebar($theme, $filters);
+
+echo bz_render_layout($theme, [
+    '{page-title}' => bz_e($pageTitle),
+    '{content}'    => $contentHtml,
+    '{sidebar}'    => $sidebarHtml,
+]);

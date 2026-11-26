@@ -1,0 +1,140 @@
+<?php
+/**
+ * Blogzilla — рендер и добавление комментариев.
+ * Переосмыслено на базе inc/show.comments.php и inc/show.add-comment.php из Strawberry 1.1.3 (GPLv2).
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+function bz_handle_comment_submit(int $postId): array
+{
+    global $sql;
+
+    if (!bz_config('comments_enabled', true)) {
+        return ['error' => 'Комментарии отключены.'];
+    }
+    if (!bz_csrf_verify()) {
+        return ['error' => 'Ошибка безопасности (CSRF). Обновите страницу и попробуйте снова.'];
+    }
+
+    $author = trim((string) ($_POST['author'] ?? ''));
+    $mail = trim((string) ($_POST['mail'] ?? ''));
+    $homepage = trim((string) ($_POST['homepage'] ?? ''));
+    $comment = trim((string) ($_POST['comment'] ?? ''));
+    $honeypot = trim((string) ($_POST['website_hp'] ?? ''));
+
+    if ($honeypot !== '') {
+        return ['error' => 'Сработала защита от спама.'];
+    }
+    if ($author === '' || $comment === '') {
+        return ['error' => 'Укажите имя и текст комментария.'];
+    }
+
+    // Проверка флуда
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    $floodTime = (int) bz_config('flood_time', 30);
+    if ($floodTime > 0) {
+        $recent = $sql->select(['table' => 'flood', 'where' => ['ip' => $ip]]);
+        foreach ($recent as $f) {
+            if (time() - (int) ($f['date'] ?? 0) < $floodTime) {
+                return ['error' => 'Слишком частая отправка. Подождите несколько секунд.'];
+            }
+        }
+    }
+
+    $approved = bz_config('comments_moderate', false) ? 0 : 1;
+    $sql->insert([
+        'table'  => 'comments',
+        'values' => [
+            'date'     => time(),
+            'author'   => mb_substr($author, 0, 80, 'UTF-8'),
+            'mail'     => mb_substr($mail, 0, 120, 'UTF-8'),
+            'homepage' => mb_substr($homepage, 0, 200, 'UTF-8'),
+            'ip'       => $ip,
+            'comment'  => mb_substr($comment, 0, 4000, 'UTF-8'),
+            'reply'    => '',
+            'post_id'  => $postId,
+            'user_id'  => (int) (bz_current_user()['id'] ?? 0),
+            'parent'   => 0,
+            'approved' => $approved,
+        ],
+    ]);
+
+    $sql->delete(['table' => 'flood', 'where' => ['ip' => $ip]]);
+    $sql->insert([
+        'table'  => 'flood',
+        'values' => ['date' => time(), 'ip' => $ip, 'post_id' => $postId],
+    ]);
+
+    // Пересчитываем счётчик комментариев поста
+    $cnt = $sql->count(['table' => 'comments', 'where' => ['post_id' => $postId, 'approved' => 1]]);
+    $sql->update([
+        'table'  => 'news',
+        'where'  => ['id' => $postId],
+        'values' => ['comments' => $cnt],
+    ]);
+
+    return [
+        'success' => $approved
+            ? 'Комментарий добавлен.'
+            : 'Комментарий отправлен на премодерацию.',
+    ];
+}
+
+function bz_render_comments(string $theme, int $postId): string
+{
+    global $sql;
+
+    $comments = $sql->select([
+        'table'   => 'comments',
+        'where'   => ['post_id' => $postId, 'approved' => 1],
+        'orderby' => ['date', 'ASC'],
+    ]);
+
+    $tpl = bz_load_tpl($theme, 'comment.tpl');
+    if (empty($comments)) {
+        return '<p class="bz-muted">Комментариев пока нет.</p>';
+    }
+
+    $out = '';
+    foreach ($comments as $c) {
+        $reply = trim((string) ($c['reply'] ?? ''));
+        $item = bz_tpl_block($tpl, 'reply', $reply !== '');
+        $out .= strtr($item, [
+            '{id}'      => (string) ((int) ($c['id'] ?? 0)),
+            '{author}'  => bz_e($c['author'] ?? 'Гость'),
+            '{date}'    => bz_e(bz_format_date($c['date'] ?? 0)),
+            '{comment}' => nl2br(bz_e($c['comment'] ?? '')),
+            '{reply}'   => nl2br(bz_e($reply)),
+        ]);
+    }
+    return $out;
+}
+
+function bz_render_comment_form(int $postId, array $flash = []): string
+{
+    if (!bz_config('comments_enabled', true)) {
+        return '';
+    }
+
+    $msg = '';
+    if (!empty($flash['error'])) {
+        $msg = '<div class="bz-alert bz-alert-error">' . bz_e($flash['error']) . '</div>';
+    } elseif (!empty($flash['success'])) {
+        $msg = '<div class="bz-alert bz-alert-success">' . bz_e($flash['success']) . '</div>';
+    }
+
+    $action = bz_e(bz_url('index.php', ['id' => $postId]) . '#comments');
+
+    return $msg
+        . '<form class="bz-comment-form" method="post" action="' . $action . '">'
+        . bz_csrf_field()
+        . '<input type="hidden" name="action" value="add_comment">'
+        . '<div style="display:none"><input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off"></div>'
+        . '<div class="bz-form-row"><label>Имя *<input type="text" name="author" required maxlength="80"></label></div>'
+        . '<div class="bz-form-row"><label>E-mail (не публикуется)<input type="email" name="mail" maxlength="120"></label></div>'
+        . '<div class="bz-form-row"><label>Комментарий *<textarea name="comment" rows="4" required maxlength="4000"></textarea></label></div>'
+        . '<button type="submit" class="bz-btn">Отправить комментарий</button>'
+        . '</form>';
+}

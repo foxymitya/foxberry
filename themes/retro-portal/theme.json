@@ -1,0 +1,8 @@
+{
+  "name": "Retro Portal",
+  "slug": "retro-portal",
+  "version": "1.0.0",
+  "author": "Blogzilla Community",
+  "description": "Ретро-портал и standalone-блог середины 2000-х: контрастная графитовая шапка с оранжевым акцентом, плотная типографика, кнопки 88x31 и интерактивная плашка-спойлер для комментариев автора.",
+  "license": "GPL-2.0-or-later"
+}

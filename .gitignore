@@ -1,0 +1,27 @@
+# Real blog database & personal archive data (NEVER commit personal posts!)
+data/db/base/*
+!data/db/base/.gitkeep
+
+# Local configuration & secrets
+data/config.php
+
+# Uploaded media & attachments
+data/upimages/*
+!data/upimages/.gitkeep
+data/attach/*
+!data/attach/.gitkeep
+data/userpics/*
+!data/userpics/.gitkeep
+
+# Cache, backups & logs
+cache/*
+!cache/.gitkeep
+backup/*
+!backup/.gitkeep
+*.log
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

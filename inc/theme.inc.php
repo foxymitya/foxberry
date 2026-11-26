@@ -1,0 +1,236 @@
+<?php
+/**
+ * Blogzilla — система тем и шаблонизатор в стиле CuteNews / Strawberry.
+ *
+ * Каждая тема — самодостаточная папка themes/<theme-name>/ с файлами:
+ *   theme.json, layout.tpl, active.tpl, full.tpl, comment.tpl, sidebar.tpl, style.css, assets/
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+function bz_sanitize_theme_slug(string $slug): string
+{
+    $clean = preg_replace('/[^a-zA-Z0-9_\-]/', '', $slug);
+    return $clean !== '' ? $clean : 'default';
+}
+
+function bz_theme_exists(string $slug): bool
+{
+    $safe = bz_sanitize_theme_slug($slug);
+    return is_dir(themes_directory . '/' . $safe);
+}
+
+/**
+ * Возвращает список всех установленных тем в themes/.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function bz_list_themes(): array
+{
+    $themes = [];
+    if (!is_dir(themes_directory)) {
+        return $themes;
+    }
+    foreach (scandir(themes_directory) ?: [] as $entry) {
+        if ($entry === '.' || $entry === '..') {
+            continue;
+        }
+        $dir = themes_directory . '/' . $entry;
+        if (!is_dir($dir)) {
+            continue;
+        }
+        $meta = [
+            'slug'        => $entry,
+            'name'        => ucfirst($entry),
+            'version'     => '1.0',
+            'author'      => 'Unknown',
+            'description' => '',
+            'license'     => 'GPL-2.0-or-later',
+            'path'        => $dir,
+        ];
+        $jsonFile = $dir . '/theme.json';
+        if (is_file($jsonFile)) {
+            $parsed = json_decode((string) file_get_contents($jsonFile), true);
+            if (is_array($parsed)) {
+                $meta = array_merge($meta, $parsed);
+                $meta['slug'] = $entry;
+                $meta['path'] = $dir;
+            }
+        }
+        $themes[$entry] = $meta;
+    }
+    ksort($themes);
+    return $themes;
+}
+
+/**
+ * Определяет активную тему: явный override -> ?theme=... (если разрешено) -> config['theme'] -> default.
+ */
+function bz_active_theme(?string $override = null): string
+{
+    if ($override !== null && $override !== '' && bz_theme_exists($override)) {
+        return bz_sanitize_theme_slug($override);
+    }
+    if (bz_config('allow_theme_preview', true) && !empty($_GET['theme'])) {
+        $req = bz_sanitize_theme_slug((string) $_GET['theme']);
+        if (bz_theme_exists($req)) {
+            return $req;
+        }
+    }
+    $cfgTheme = bz_sanitize_theme_slug((string) bz_config('theme', 'default'));
+    return bz_theme_exists($cfgTheme) ? $cfgTheme : 'default';
+}
+
+function bz_theme_url(string $theme, string $asset = ''): string
+{
+    $base = bz_base_url();
+    $prefix = ($base !== '' ? $base . '/' : '') . 'themes/' . rawurlencode($theme);
+    return $asset !== '' ? $prefix . '/' . ltrim($asset, '/') : $prefix;
+}
+
+function bz_load_tpl(string $theme, string $tplName): string
+{
+    $safeTheme = bz_sanitize_theme_slug($theme);
+    $safeTpl = basename($tplName);
+    $primary = themes_directory . '/' . $safeTheme . '/' . $safeTpl;
+    if (is_file($primary)) {
+        return (string) file_get_contents($primary);
+    }
+    $fallback = themes_directory . '/default/' . $safeTpl;
+    if (is_file($fallback)) {
+        return (string) file_get_contents($fallback);
+    }
+    return '';
+}
+
+/**
+ * Рендерит условный блок [tag]...[/tag]: оставляет содержимое при $condition=true, иначе удаляет блок.
+ */
+function bz_tpl_block(string $tpl, string $blockName, bool $condition, ?string $wrapOpen = null, ?string $wrapClose = null): string
+{
+    $pattern = '#\[' . preg_quote($blockName, '#') . '\](.*?)\[/' . preg_quote($blockName, '#') . '\]#s';
+    return (string) preg_replace_callback($pattern, function (array $m) use ($condition, $wrapOpen, $wrapClose): string {
+        if (!$condition) {
+            return '';
+        }
+        $inner = $m[1];
+        if ($wrapOpen !== null && $wrapClose !== null) {
+            return $wrapOpen . $inner . $wrapClose;
+        }
+        return $inner;
+    }, $tpl);
+}
+
+/**
+ * Подстановка всех классических тегов CuteNews/Strawberry + архивных тегов Blogzilla для поста.
+ */
+function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $categoriesById = [], array $extraVars = []): string
+{
+    $tpl = bz_load_tpl($theme, $tplFile);
+    if ($tpl === '') {
+        return '';
+    }
+
+    $id = (int) ($post['id'] ?? 0);
+    $postUrl = bz_post_url($post);
+    $printUrl = bz_url('print.php', ['id' => $id]);
+    $shortStory = (string) ($post['short_story'] ?? '');
+    $fullStory = (string) ($post['full_story'] ?? '');
+    $hasFull = trim($fullStory) !== '';
+
+    $catId = (string) ($post['category'] ?? '');
+    $catName = '';
+    if ($catId !== '' && isset($categoriesById[$catId])) {
+        $catName = (string) $categoriesById[$catId]['name'];
+    } elseif ($catId !== '') {
+        $catName = $catId;
+    }
+
+    $sourceKey = (string) ($post['source'] ?? 'manual');
+    $sourceLabel = bz_source_label($sourceKey);
+    $sourceUrl = trim((string) ($post['source_url'] ?? ''));
+
+    $tagsList = bz_parse_tags($post['tags'] ?? []);
+    $tagsHtmlParts = [];
+    foreach ($tagsList as $tag) {
+        $tagHref = bz_e(bz_url('index.php', ['tag' => $tag]));
+        $tagsHtmlParts[] = '<a class="bz-tag" href="' . $tagHref . '">#' . bz_e($tag) . '</a>';
+    }
+    $tagsHtml = implode(' ', $tagsHtmlParts);
+
+    $authorNote = trim((string) ($post['author_note'] ?? ''));
+    $modStatus = (string) ($post['moderation_status'] ?? 'approved');
+    $commentsNum = (int) ($post['comments'] ?? 0);
+
+    // Ссылочные блоки CuteNews/Strawberry
+    $tpl = bz_tpl_block($tpl, 'full-link', true, '<a href="' . bz_e($postUrl) . '">', '</a>');
+    $tpl = bz_tpl_block($tpl, 'com-link', true, '<a href="' . bz_e($postUrl . '#comments') . '">', '</a>');
+    $tpl = bz_tpl_block($tpl, 'print-link', true, '<a href="' . bz_e($printUrl) . '" target="_blank" rel="noopener">', '</a>');
+
+    // Условные блоки Blogzilla
+    $tpl = bz_tpl_block($tpl, 'author-note', $authorNote !== '');
+    $tpl = bz_tpl_block($tpl, 'source-url', $sourceUrl !== '');
+    $tpl = bz_tpl_block($tpl, 'tags', !empty($tagsList));
+    $tpl = bz_tpl_block($tpl, 'category', $catName !== '');
+    $tpl = bz_tpl_block($tpl, 'has-full', $hasFull);
+
+    // xfields: {xfield:key}
+    $xfields = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
+    $tpl = (string) preg_replace_callback('/\{xfield:([a-zA-Z0-9_\-]+)\}/', function (array $m) use ($xfields): string {
+        return bz_e($xfields[$m[1]] ?? '');
+    }, $tpl);
+
+    $vars = array_merge([
+        '{id}'                => (string) $id,
+        '{title}'             => bz_e($post['title'] ?? 'Без заголовка'),
+        '{short-story}'       => $shortStory,
+        '{full-story}'        => $hasFull ? $fullStory : $shortStory,
+        '{date}'              => bz_e(bz_format_date($post['date'] ?? 0)),
+        '{date-iso}'          => bz_e(bz_format_date($post['date'] ?? 0, 'Y-m-d')),
+        '{year}'              => bz_e(bz_format_date($post['date'] ?? 0, 'Y')),
+        '{author}'            => bz_e($post['author'] ?? 'admin'),
+        '{category}'          => bz_e($catName),
+        '{category-id}'       => bz_e($catId),
+        '{category-url}'      => bz_e(bz_url('index.php', ['category' => $catId])),
+        '{comments-num}'      => (string) $commentsNum,
+        '{views}'             => (string) ((int) ($post['views'] ?? 0)),
+        '{url}'               => bz_e($postUrl),
+        '{avatar}'            => bz_e($post['avatar'] ?? ''),
+        '{source}'            => bz_e($sourceLabel),
+        '{source-key}'        => bz_e($sourceKey),
+        '{source-url}'        => bz_e($sourceUrl),
+        '{tags}'              => $tagsHtml,
+        '{tags-raw}'          => bz_e(implode(', ', $tagsList)),
+        '{author-note}'       => nl2br(bz_e($authorNote)),
+        '{moderation-status}' => bz_e($modStatus),
+        '{theme-url}'         => bz_e(bz_theme_url($theme)),
+    ], $extraVars);
+
+    return strtr($tpl, $vars);
+}
+
+function bz_render_layout(string $theme, array $vars): string
+{
+    $tpl = bz_load_tpl($theme, 'layout.tpl');
+    $themeUrl = bz_theme_url($theme);
+
+    $defaults = [
+        '{site-title}'       => bz_e(bz_config('site_title', 'Blogzilla')),
+        '{site-subtitle}'    => bz_e(bz_config('site_subtitle', '')),
+        '{site-description}' => bz_e(bz_config('site_description', '')),
+        '{page-title}'       => bz_e(bz_config('site_title', 'Blogzilla')),
+        '{theme-name}'       => bz_e($theme),
+        '{theme-url}'        => bz_e($themeUrl),
+        '{base-url}'         => bz_e(bz_url('index.php')),
+        '{rss-url}'          => bz_e(bz_url('rss.php')),
+        '{admin-url}'        => bz_e(bz_url('admin.php')),
+        '{head}'             => '',
+        '{content}'          => '',
+        '{sidebar}'          => '',
+        '{footer}'           => '&copy; ' . date('Y') . ' ' . bz_e(bz_config('site_title', 'Blogzilla')),
+        '{powered-by}'       => 'Powered by <a href="https://github.com/" rel="noopener">Blogzilla</a> (fork of Strawberry 1.1.3 / CuteNews.RU, GPLv2)',
+    ];
+
+    return strtr($tpl, array_merge($defaults, $vars));
+}

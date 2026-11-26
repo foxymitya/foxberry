@@ -1,0 +1,127 @@
+<?php
+/**
+ * Blogzilla Admin Module: Добавление записи (с полями архива).
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+$cats = bz_get_categories_map();
+$sources = (array) bz_config('sources', ['manual' => 'Блог']);
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $title = trim((string) ($_POST['title'] ?? ''));
+        $short = trim((string) ($_POST['short_story'] ?? ''));
+        $full = trim((string) ($_POST['full_story'] ?? ''));
+        $dateRaw = trim((string) ($_POST['date'] ?? ''));
+        $ts = $dateRaw !== '' ? (strtotime($dateRaw) ?: time()) : time();
+        $source = trim((string) ($_POST['source'] ?? 'manual'));
+        $sourceUrl = trim((string) ($_POST['source_url'] ?? ''));
+        $category = trim((string) ($_POST['category'] ?? ''));
+        $tags = bz_parse_tags((string) ($_POST['tags'] ?? ''));
+        $status = (string) ($_POST['moderation_status'] ?? 'approved');
+        $authorNote = trim((string) ($_POST['author_note'] ?? ''));
+        $sticky = !empty($_POST['sticky']) ? 1 : 0;
+        $hidden = ($status === 'hidden' || $status === 'pending') ? 1 : 0;
+
+        $xfieldsRaw = trim((string) ($_POST['xfields_json'] ?? ''));
+        $xfields = [];
+        if ($xfieldsRaw !== '') {
+            $decoded = json_decode($xfieldsRaw, true);
+            if (is_array($decoded)) {
+                $xfields = $decoded;
+            }
+        }
+
+        if ($title === '' || $short === '') {
+            $flashError = 'Заполните заголовок и краткий текст записи.';
+        } else {
+            $newId = $sql->insert([
+                'table'  => 'news',
+                'values' => [
+                    'date'              => $ts,
+                    'author'            => (string) ($currentUser['username'] ?? 'admin'),
+                    'title'             => $title,
+                    'short'             => mb_strlen($short, 'UTF-8'),
+                    'full'              => mb_strlen($full, 'UTF-8'),
+                    'category'          => $category,
+                    'url'               => bz_slugify($title),
+                    'hidden'            => $hidden,
+                    'sticky'            => $sticky,
+                    'source'            => $source,
+                    'source_url'        => $sourceUrl,
+                    'tags'              => $tags,
+                    'moderation_status' => $status,
+                    'author_note'       => $authorNote,
+                    'xfields'           => $xfields,
+                ],
+            ]);
+
+            if ($newId) {
+                $sql->insert([
+                    'table'  => 'story',
+                    'values' => [
+                        'post_id' => (int) $newId,
+                        'short'   => $short,
+                        'full'    => $full,
+                    ],
+                ]);
+                $flashSuccess = 'Запись #' . (int) $newId . ' успешно добавлена.';
+            } else {
+                $flashError = 'Не удалось сохранить запись.';
+            }
+        }
+    }
+}
+?>
+<h2>Добавить запись</h2>
+<form method="post" class="card">
+    <?php echo bz_csrf_field(); ?>
+    <label>Заголовок *<input type="text" name="title" required></label>
+
+    <div class="row2">
+        <label>Дата публикации<input type="datetime-local" name="date" value="<?php echo date('Y-m-d\TH:i'); ?>"></label>
+        <label>Статус модерации
+            <select name="moderation_status">
+                <option value="approved">approved (опубликован)</option>
+                <option value="edited">edited (отредактирован)</option>
+                <option value="pending">pending (на модерации, скрыт)</option>
+                <option value="hidden">hidden (скрыт)</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="row2">
+        <label>Источник поста
+            <select name="source">
+                <?php foreach ($sources as $k => $label): ?>
+                    <option value="<?php echo bz_e($k); ?>" <?php echo $k === 'manual' ? 'selected' : ''; ?>><?php echo bz_e($label); ?> (<?php echo bz_e($k); ?>)</option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label>Оригинальный URL источника<input type="url" name="source_url" placeholder="https://..."></label>
+    </div>
+
+    <div class="row2">
+        <label>Категория
+            <select name="category">
+                <option value="">— без категории —</option>
+                <?php foreach ($cats as $cid => $c): ?>
+                    <option value="<?php echo bz_e($cid); ?>"><?php echo bz_e($c['name']); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label>Теги (через запятую)<input type="text" name="tags" placeholder="архив, мысли, 2008"></label>
+    </div>
+
+    <label>Краткий текст (HTML разрешён) *<textarea name="short_story" required></textarea></label>
+    <label>Полный текст (опционально)<textarea name="full_story"></textarea></label>
+    <label>Комментарий автора (плашка из 2026 года)<textarea name="author_note" placeholder="Контекст или ремарка из настоящего времени..."></textarea></label>
+    <label>Дополнительные поля xfields (JSON-объект, опционально)<input type="text" name="xfields_json" placeholder='{"mood": "ностальгия", "music": "..."}'></label>
+    <label><input type="checkbox" name="sticky" value="1" style="width:auto"> Закрепить запись сверху</label>
+
+    <button type="submit" class="btn">Опубликовать запись</button>
+</form>

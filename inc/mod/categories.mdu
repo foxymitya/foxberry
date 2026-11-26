@@ -1,0 +1,75 @@
+<?php
+/**
+ * Blogzilla Admin Module: Управление категориями.
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $act = (string) ($_POST['action'] ?? '');
+        if ($act === 'add') {
+            $name = trim((string) ($_POST['name'] ?? ''));
+            $desc = trim((string) ($_POST['description'] ?? ''));
+            if ($name === '') {
+                $flashError = 'Укажите название категории.';
+            } else {
+                $sql->insert([
+                    'table'  => 'categories',
+                    'values' => [
+                        'name'        => $name,
+                        'url'         => bz_slugify($name),
+                        'description' => $desc,
+                    ],
+                ]);
+                $flashSuccess = 'Категория добавлена.';
+            }
+        } elseif ($act === 'delete') {
+            $cid = (int) ($_POST['id'] ?? 0);
+            if ($cid > 0) {
+                $sql->delete(['table' => 'categories', 'where' => ['id' => $cid]]);
+                $flashSuccess = 'Категория #' . $cid . ' удалена.';
+            }
+        }
+    }
+}
+
+$cats = $sql->select(['table' => 'categories', 'orderby' => ['id', 'ASC']]);
+?>
+<h2>Категории</h2>
+<form method="post" class="card">
+    <?php echo bz_csrf_field(); ?>
+    <input type="hidden" name="action" value="add">
+    <div class="row2">
+        <label>Название *<input type="text" name="name" required></label>
+        <label>Описание<input type="text" name="description"></label>
+    </div>
+    <button type="submit" class="btn">Добавить категорию</button>
+</form>
+
+<div class="card">
+    <table>
+        <thead><tr><th>ID</th><th>Название</th><th>Slug</th><th>Описание</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($cats as $c): ?>
+            <tr>
+                <td><?php echo (int) ($c['id'] ?? 0); ?></td>
+                <td><strong><?php echo bz_e($c['name'] ?? ''); ?></strong></td>
+                <td><code><?php echo bz_e($c['url'] ?? ''); ?></code></td>
+                <td><?php echo bz_e($c['description'] ?? ''); ?></td>
+                <td>
+                    <form method="post" style="display:inline" onsubmit="return confirm('Удалить категорию?')">
+                        <?php echo bz_csrf_field(); ?>
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="<?php echo (int) ($c['id'] ?? 0); ?>">
+                        <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,20 @@
+# Blogzilla Apache configuration
+Options -Indexes
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Protect internal directories
+    RewriteRule ^(inc|data/db|data/demo|tools|cache|backup)/ - [F,L]
+    RewriteRule ^data/config(\.example)?\.php$ - [F,L]
+</IfModule>
+
+<FilesMatch "\.(json|ini|log|tpl|mdu)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

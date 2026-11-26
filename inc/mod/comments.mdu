@@ -1,0 +1,71 @@
+<?php
+/**
+ * Blogzilla Admin Module: Модерация комментариев.
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $act = (string) ($_POST['action'] ?? '');
+        $cid = (int) ($_POST['id'] ?? 0);
+        $postId = (int) ($_POST['post_id'] ?? 0);
+
+        if ($act === 'delete' && $cid > 0) {
+            $sql->delete(['table' => 'comments', 'where' => ['id' => $cid]]);
+            $flashSuccess = 'Комментарий #' . $cid . ' удалён.';
+        } elseif ($act === 'toggle' && $cid > 0) {
+            $approved = (int) ($_POST['approved'] ?? 1);
+            $sql->update(['table' => 'comments', 'where' => ['id' => $cid], 'values' => ['approved' => $approved]]);
+            $flashSuccess = 'Статус комментария обновлён.';
+        }
+        if ($postId > 0) {
+            $cnt = $sql->count(['table' => 'comments', 'where' => ['post_id' => $postId, 'approved' => 1]]);
+            $sql->update(['table' => 'news', 'where' => ['id' => $postId], 'values' => ['comments' => $cnt]]);
+        }
+    }
+}
+
+$comments = $sql->select(['table' => 'comments', 'orderby' => ['date', 'DESC'], 'limit' => [100]]);
+?>
+<h2>Комментарии (<?php echo count($comments); ?>)</h2>
+<div class="card">
+    <table>
+        <thead><tr><th>ID</th><th>Дата</th><th>Пост</th><th>Автор</th><th>Текст</th><th>Действия</th></tr></thead>
+        <tbody>
+        <?php foreach ($comments as $c):
+            $cid = (int) ($c['id'] ?? 0);
+            $pid = (int) ($c['post_id'] ?? 0);
+            $ok = !empty($c['approved']);
+        ?>
+            <tr>
+                <td><?php echo $cid; ?></td>
+                <td><?php echo bz_e(bz_format_date($c['date'] ?? 0)); ?></td>
+                <td><a href="index.php?id=<?php echo $pid; ?>" target="_blank">#<?php echo $pid; ?></a></td>
+                <td><?php echo bz_e($c['author'] ?? ''); ?></td>
+                <td><?php echo nl2br(bz_e(mb_substr((string) ($c['comment'] ?? ''), 0, 200, 'UTF-8'))); ?></td>
+                <td style="white-space:nowrap">
+                    <form method="post" style="display:inline">
+                        <?php echo bz_csrf_field(); ?>
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="id" value="<?php echo $cid; ?>">
+                        <input type="hidden" name="post_id" value="<?php echo $pid; ?>">
+                        <input type="hidden" name="approved" value="<?php echo $ok ? 0 : 1; ?>">
+                        <button type="submit" class="btn btn-sm btn-sec"><?php echo $ok ? 'Скрыть' : 'Одобрить'; ?></button>
+                    </form>
+                    <form method="post" style="display:inline" onsubmit="return confirm('Удалить комментарий?')">
+                        <?php echo bz_csrf_field(); ?>
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="<?php echo $cid; ?>">
+                        <input type="hidden" name="post_id" value="<?php echo $pid; ?>">
+                        <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

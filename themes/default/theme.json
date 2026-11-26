@@ -1,0 +1,8 @@
+{
+  "name": "Blogzilla Default",
+  "slug": "default",
+  "version": "1.0.0",
+  "author": "Blogzilla",
+  "description": "Чистая базовая тема Blogzilla с поддержкой всех архивных тегов, источников и комментариев автора.",
+  "license": "GPL-2.0-or-later"
+}

@@ -1,0 +1,54 @@
+<?php
+/**
+ * Blogzilla Admin Module: Дашборд.
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+$allNews = $sql->select(['table' => 'news']);
+$byStatus = ['approved' => 0, 'pending' => 0, 'hidden' => 0, 'edited' => 0];
+$bySource = [];
+foreach ($allNews as $n) {
+    $st = (string) ($n['moderation_status'] ?? 'approved');
+    $byStatus[$st] = ($byStatus[$st] ?? 0) + 1;
+    $src = (string) ($n['source'] ?? 'manual');
+    $bySource[$src] = ($bySource[$src] ?? 0) + 1;
+}
+arsort($bySource);
+$commentsTotal = $sql->table_count('comments');
+$activeTheme = bz_active_theme();
+?>
+<h2>Дашборд <?php echo bz_e(BLOGZILLA_NAME); ?></h2>
+<div class="grid">
+    <div class="stat"><div>Всего записей</div><div class="num"><?php echo count($allNews); ?></div></div>
+    <div class="stat"><div>Опубликовано</div><div class="num"><?php echo ($byStatus['approved'] ?? 0) + ($byStatus['edited'] ?? 0); ?></div></div>
+    <div class="stat"><div>На модерации / скрыто</div><div class="num"><?php echo ($byStatus['pending'] ?? 0) + ($byStatus['hidden'] ?? 0); ?></div></div>
+    <div class="stat"><div>Комментариев</div><div class="num"><?php echo $commentsTotal; ?></div></div>
+</div>
+
+<div class="card">
+    <h3>Источники архива</h3>
+    <?php if (empty($bySource)): ?>
+        <p>Записей пока нет. Добавьте первую запись или запустите <code>php tools/import_archive.php</code>.</p>
+    <?php else: ?>
+        <table>
+            <thead><tr><th>Источник</th><th>Ключ</th><th>Записей</th></tr></thead>
+            <tbody>
+            <?php foreach ($bySource as $k => $cnt): ?>
+                <tr>
+                    <td><?php echo bz_e(bz_source_label($k)); ?></td>
+                    <td><code><?php echo bz_e($k); ?></code></td>
+                    <td><strong><?php echo $cnt; ?></strong></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>
+
+<div class="card">
+    <h3>Система</h3>
+    <p>Движок: <strong><?php echo bz_e(BLOGZILLA_NAME . ' ' . BLOGZILLA_VERSION); ?></strong> (форк <?php echo bz_e(BLOGZILLA_BASED_ON); ?>, GPLv2)</p>
+    <p>PHP: <strong><?php echo bz_e(PHP_VERSION); ?></strong> &middot; Хранилище: <strong>FlatFileDB (JSON, без СУБД)</strong> &middot; Активная тема: <strong><?php echo bz_e($activeTheme); ?></strong> (<a href="admin.php?mod=themes">сменить</a>)</p>
+</div>

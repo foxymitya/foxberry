@@ -1,0 +1,60 @@
+<?php
+/**
+ * Blogzilla Admin Module: Менеджер тем оформления (themes/<slug>/).
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'activate_theme') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $slug = bz_sanitize_theme_slug((string) ($_POST['theme_slug'] ?? 'default'));
+        if (!bz_theme_exists($slug)) {
+            $flashError = 'Тема не найдена в папке themes/.';
+        } else {
+            $config['theme'] = $slug;
+            if (bz_save_config($config)) {
+                $flashSuccess = 'Активная тема изменена на «' . $slug . '».';
+            } else {
+                $flashError = 'Не удалось записать data/config.php. Проверьте права на папку data/.';
+            }
+        }
+    }
+}
+
+$themes = bz_list_themes();
+$currentTheme = (string) bz_config('theme', 'default');
+?>
+<h2>Темы оформления</h2>
+<p>Чтобы установить новую тему, просто скопируйте её папку в <code>themes/&lt;theme-name&gt;/</code> и нажмите «Активировать» (или укажите <code>'theme' =&gt; '&lt;theme-name&gt;'</code> в <code>data/config.php</code>).</p>
+
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+<?php foreach ($themes as $slug => $meta):
+    $isActive = ($slug === $currentTheme);
+?>
+    <div class="card" style="<?php echo $isActive ? 'border-color:#2563eb;border-width:2px;' : ''; ?>">
+        <h3 style="margin-top:0">
+            <?php echo bz_e($meta['name']); ?>
+            <?php if ($isActive): ?><span class="badge badge-approved">Активна</span><?php endif; ?>
+        </h3>
+        <p style="font-size:.88rem;color:#475569"><?php echo bz_e($meta['description'] ?: 'Без описания'); ?></p>
+        <p style="font-size:.8rem;color:#64748b">
+            Папка: <code>themes/<?php echo bz_e($slug); ?>/</code><br>
+            Версия: <?php echo bz_e($meta['version']); ?> &middot; Автор: <?php echo bz_e($meta['author']); ?>
+        </p>
+        <div style="display:flex;gap:.5rem;margin-top:.75rem">
+            <?php if (!$isActive): ?>
+                <form method="post">
+                    <?php echo bz_csrf_field(); ?>
+                    <input type="hidden" name="action" value="activate_theme">
+                    <input type="hidden" name="theme_slug" value="<?php echo bz_e($slug); ?>">
+                    <button type="submit" class="btn btn-sm">Активировать</button>
+                </form>
+            <?php endif; ?>
+            <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php', ['theme' => $slug])); ?>" target="_blank">Предпросмотр &nearr;</a>
+        </div>
+    </div>
+<?php endforeach; ?>
+</div>

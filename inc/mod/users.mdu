@@ -1,0 +1,57 @@
+<?php
+/**
+ * Blogzilla Admin Module: Пользователи и смена пароля.
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $act = (string) ($_POST['action'] ?? '');
+        if ($act === 'change_password') {
+            $newPass = (string) ($_POST['new_password'] ?? '');
+            if (mb_strlen($newPass) < 6) {
+                $flashError = 'Пароль должен быть не короче 6 символов.';
+            } else {
+                $sql->update([
+                    'table'  => 'users',
+                    'where'  => ['id' => (int) ($currentUser['id'] ?? 0)],
+                    'values' => ['password' => password_hash($newPass, PASSWORD_DEFAULT)],
+                ]);
+                $flashSuccess = 'Пароль успешно обновлён.';
+            }
+        }
+    }
+}
+
+$users = $sql->select(['table' => 'users', 'where' => ['deleted' => 0]]);
+?>
+<h2>Пользователи</h2>
+<div class="card">
+    <h3>Сменить свой пароль (<?php echo bz_e($currentUser['username'] ?? ''); ?>)</h3>
+    <form method="post" style="max-width:360px">
+        <?php echo bz_csrf_field(); ?>
+        <input type="hidden" name="action" value="change_password">
+        <label>Новый пароль (от 6 символов)<input type="password" name="new_password" required minlength="6"></label>
+        <button type="submit" class="btn">Обновить пароль</button>
+    </form>
+</div>
+
+<div class="card">
+    <table>
+        <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>Последний визит</th></tr></thead>
+        <tbody>
+        <?php foreach ($users as $u): ?>
+            <tr>
+                <td><?php echo (int) ($u['id'] ?? 0); ?></td>
+                <td><strong><?php echo bz_e($u['username'] ?? ''); ?></strong></td>
+                <td><?php echo bz_e($u['name'] ?? ''); ?></td>
+                <td><?php echo bz_e(bz_format_date($u['last_visit'] ?? 0)); ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

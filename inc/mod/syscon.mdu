@@ -1,0 +1,60 @@
+<?php
+/**
+ * Blogzilla Admin Module: Настройки сайта (data/config.php).
+ *
+ * @package Blogzilla
+ * @license GPL-2.0-or-later
+ */
+
+$themes = bz_list_themes();
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $config['site_title']          = trim((string) ($_POST['site_title'] ?? 'Blogzilla'));
+        $config['site_subtitle']       = trim((string) ($_POST['site_subtitle'] ?? ''));
+        $config['site_description']    = trim((string) ($_POST['site_description'] ?? ''));
+        $config['site_url']            = rtrim(trim((string) ($_POST['site_url'] ?? '')), '/');
+        $config['theme']               = bz_sanitize_theme_slug((string) ($_POST['theme'] ?? 'default'));
+        $config['allow_theme_preview'] = !empty($_POST['allow_theme_preview']);
+        $config['posts_per_page']      = max(1, min(100, (int) ($_POST['posts_per_page'] ?? 10)));
+        $config['date_format']         = trim((string) ($_POST['date_format'] ?? 'd.m.Y H:i')) ?: 'd.m.Y H:i';
+        $config['comments_enabled']    = !empty($_POST['comments_enabled']);
+        $config['comments_moderate']   = !empty($_POST['comments_moderate']);
+
+        if (bz_save_config($config)) {
+            $flashSuccess = 'Настройки сохранены в data/config.php.';
+        } else {
+            $flashError = 'Ошибка записи data/config.php.';
+        }
+    }
+}
+?>
+<h2>Настройки сайта</h2>
+<form method="post" class="card">
+    <?php echo bz_csrf_field(); ?>
+    <div class="row2">
+        <label>Название сайта<input type="text" name="site_title" value="<?php echo bz_e(bz_config('site_title', 'Blogzilla')); ?>"></label>
+        <label>Подзаголовок<input type="text" name="site_subtitle" value="<?php echo bz_e(bz_config('site_subtitle', '')); ?>"></label>
+    </div>
+    <label>Описание (meta / RSS)<input type="text" name="site_description" value="<?php echo bz_e(bz_config('site_description', '')); ?>"></label>
+    <div class="row2">
+        <label>URL сайта (опционально, без / в конце)<input type="url" name="site_url" value="<?php echo bz_e(bz_config('site_url', '')); ?>"></label>
+        <label>Активная тема (themes/)
+            <select name="theme">
+                <?php foreach ($themes as $slug => $meta): ?>
+                    <option value="<?php echo bz_e($slug); ?>" <?php echo bz_config('theme', 'default') === $slug ? 'selected' : ''; ?>><?php echo bz_e($meta['name'] . ' (' . $slug . ')'); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+    </div>
+    <div class="row2">
+        <label>Записей на страницу<input type="number" name="posts_per_page" min="1" max="100" value="<?php echo (int) bz_config('posts_per_page', 10); ?>"></label>
+        <label>Формат даты (PHP date)<input type="text" name="date_format" value="<?php echo bz_e(bz_config('date_format', 'd.m.Y H:i')); ?>"></label>
+    </div>
+    <label><input type="checkbox" name="allow_theme_preview" value="1" style="width:auto" <?php echo bz_config('allow_theme_preview', true) ? 'checked' : ''; ?>> Разрешить предпросмотр тем через <code>?theme=...</code></label>
+    <label><input type="checkbox" name="comments_enabled" value="1" style="width:auto" <?php echo bz_config('comments_enabled', true) ? 'checked' : ''; ?>> Включить комментарии</label>
+    <label><input type="checkbox" name="comments_moderate" value="1" style="width:auto" <?php echo bz_config('comments_moderate', false) ? 'checked' : ''; ?>> Премодерация комментариев</label>
+    <button type="submit" class="btn">Сохранить настройки</button>
+</form>
