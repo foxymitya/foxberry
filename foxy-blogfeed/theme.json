@@ -1,0 +1,8 @@
+{
+  "name": "Foxy Blogfeed",
+  "slug": "foxy-blogfeed",
+  "version": "1.0.0",
+  "author": "Blogzilla Community",
+  "description": "Историческая журнальная тема 2007 года: центрированная полоса 800px, заголовки с засечками Times New Roman / Georgia, красные ссылки #c00, золотистые линии #d4d496, чёрная шапка ленты и редакционная врезка для комментариев автора.",
+  "license": "GPL-2.0-or-later"
+}
