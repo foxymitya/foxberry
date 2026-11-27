@@ -38,6 +38,10 @@ return [
     'site_lock_title'         => 'Доступ ограничен',
     'site_lock_message'       => 'Сайт закрыт на технические работы или доступен только по паролю.',
 
+    // REST JSON API (api.php)
+    'api_enabled'             => false,
+    'api_token_hash'          => '', // SHA-256 хэш токена, генерируется в админке
+
     // Отображение источников (подписи для бейджей в шаблонах)
     'sources' => [
         'livejournal'    => 'LiveJournal',
@@ -45,6 +49,7 @@ return [
         'mitya_cutenews' => 'CuteNews Archive',
         'tumblr'         => 'Tumblr',
         'twitter'        => 'Twitter',
+        'api'            => 'API',
         'manual'         => 'Блог',
     ],
 ];

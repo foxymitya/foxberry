@@ -23,6 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $category = trim((string) ($_POST['category'] ?? ''));
         $tags = bz_parse_tags((string) ($_POST['tags'] ?? ''));
         $status = (string) ($_POST['moderation_status'] ?? 'approved');
+        $format = ($_POST['format'] ?? 'markdown') === 'html' ? 'html' : 'markdown';
         $authorNote = trim((string) ($_POST['author_note'] ?? ''));
         $sticky = !empty($_POST['sticky']) ? 1 : 0;
         $hidden = ($status === 'hidden' || $status === 'pending') ? 1 : 0;
@@ -56,6 +57,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'tags'              => $tags,
                     'moderation_status' => $status,
                     'author_note'       => $authorNote,
+                    'format'            => $format,
                     'xfields'           => $xfields,
                 ],
             ]);
@@ -117,11 +119,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         <label>Теги (через запятую)<input type="text" name="tags" placeholder="архив, мысли, 2008"></label>
     </div>
 
-    <label>Краткий текст (HTML разрешён) *<textarea name="short_story" required></textarea></label>
-    <label>Полный текст (опционально)<textarea name="full_story"></textarea></label>
+    <div class="row2">
+        <label>Формат текста
+            <select name="format">
+                <option value="markdown" selected>Markdown (рекомендуется)</option>
+                <option value="html">HTML</option>
+            </select>
+        </label>
+        <label>Дополнительные поля xfields (JSON-объект, опционально)<input type="text" name="xfields_json" placeholder='{"mood": "ностальгия", "music": "..."}'></label>
+    </div>
+
+    <label>Краткий текст *
+        <?php echo bz_markdown_toolbar_html('add_short_story'); ?>
+        <textarea id="add_short_story" name="short_story" required></textarea>
+    </label>
+    <label>Полный текст (опционально)
+        <?php echo bz_markdown_toolbar_html('add_full_story'); ?>
+        <textarea id="add_full_story" name="full_story"></textarea>
+    </label>
     <label>Комментарий автора (плашка из 2026 года)<textarea name="author_note" placeholder="Контекст или ремарка из настоящего времени..."></textarea></label>
-    <label>Дополнительные поля xfields (JSON-объект, опционально)<input type="text" name="xfields_json" placeholder='{"mood": "ностальгия", "music": "..."}'></label>
     <label><input type="checkbox" name="sticky" value="1" style="width:auto"> Закрепить запись сверху</label>
 
     <button type="submit" class="btn">Опубликовать запись</button>
 </form>
+<?php echo bz_markdown_toolbar_script(); ?>

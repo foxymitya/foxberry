@@ -20,7 +20,9 @@ if (empty($res['posts'])) {
 }
 
 $post = $res['posts'][0];
-$body = trim((string) ($post['full_story'] ?? '')) !== '' ? $post['full_story'] : $post['short_story'];
+$postFormat = (string) ($post['format'] ?? 'html');
+$rawBody = trim((string) ($post['full_story'] ?? '')) !== '' ? (string) $post['full_story'] : (string) ($post['short_story'] ?? '');
+$body = bz_format_post_content($rawBody, $postFormat);
 ?>
 <!DOCTYPE html>
 <html lang="ru">

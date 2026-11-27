@@ -74,6 +74,7 @@ return [
         'tags'              => ['type' => 'array', 'default' => []],
         'moderation_status' => ['type' => 'string', 'default' => 'approved'], // approved|pending|hidden|edited
         'author_note'       => ['type' => 'text', 'default' => ''],
+        'format'            => ['type' => 'string', 'default' => 'html'], // html|markdown
         'xfields'           => ['type' => 'array', 'default' => []],
     ],
 

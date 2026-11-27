@@ -135,9 +135,12 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
     $id = (int) ($post['id'] ?? 0);
     $postUrl = bz_post_url($post);
     $printUrl = bz_url('print.php', ['id' => $id]);
-    $shortStory = (string) ($post['short_story'] ?? '');
-    $fullStory = (string) ($post['full_story'] ?? '');
-    $hasFull = trim($fullStory) !== '';
+    $postFormat = (string) ($post['format'] ?? 'html');
+    $rawShort = (string) ($post['short_story'] ?? '');
+    $rawFull = (string) ($post['full_story'] ?? '');
+    $shortStory = bz_format_post_content($rawShort, $postFormat);
+    $fullStory = bz_format_post_content($rawFull, $postFormat);
+    $hasFull = trim($rawFull) !== '';
 
     $catId = (string) ($post['category'] ?? '');
     $catName = '';
@@ -202,7 +205,7 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
         '{source-url}'        => bz_e($sourceUrl),
         '{tags}'              => $tagsHtml,
         '{tags-raw}'          => bz_e(implode(', ', $tagsList)),
-        '{author-note}'       => nl2br(bz_e($authorNote)),
+        '{author-note}'       => $postFormat === 'markdown' ? bz_render_markdown($authorNote) : nl2br(bz_e($authorNote)),
         '{moderation-status}' => bz_e($modStatus),
         '{theme-url}'         => bz_e(bz_theme_url($theme)),
     ], $extraVars);

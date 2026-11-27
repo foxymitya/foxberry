@@ -18,6 +18,8 @@
 * **Нативная поддержка архивов:** встроенные поля `source` (источник поста), `source_url`, `tags`, `moderation_status`, `author_note` (комментарий автора из настоящего времени) и произвольные `xfields`.
 * **Безопасность:** `password_hash()` / `password_verify()`, CSRF-токены в формах админки и комментариев, экранирование вывода, `.htaccess` защита директорий `data/` и `inc/`.
 * **Приватный режим и `noindex`:** встроенный замок на сайт по паролю (для личного дневника или техработ) и отключение индексации поисковиками в один клик из админки.
+* **Markdown из коробки:** встроенный лёгкий и XSS-безопасный Markdown-парсер (`inc/markdown.inc.php`) без Composer + быстрая панель форматирования в админке (при полной обратной совместимости с HTML-постами из архива).
+* **REST JSON API (`api.php`):** публикация, чтение, обновление и удаление постов из Telegram-ботов, iOS Shortcuts, Obsidian и скриптов по Bearer-токену.
 * **Чистое разделение кода и контента:** в `.gitignore` вынесены `data/db/base/*`, `data/config.php`, загруженные медиа и кеш — репозиторий движка на GitHub остаётся чистым от личных постов.
 
 ## Приватный режим, техработы и `noindex`
@@ -31,6 +33,57 @@
   * `rss.php` и JSON-поиск (`show_search.php?format=json`) возвращают `403 Forbidden`, чтобы не сливать закрытые записи;
   * автоматически активируется `noindex`;
   * для выхода из гостевой сессии достаточно перейти по `?bz_lock_logout=1`.
+
+## Markdown
+
+Новые посты в админке и через API по умолчанию создаются в формате **`markdown`** (архивные посты сохраняют формат `html` для обратной совместимости). Встроенный парсер `inc/markdown.inc.php` поддерживает заголовки `#`..`######`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, блоки кода ```` ```lang ````, цитаты `>`, списки, ссылки, картинки, `---` и автоматически фильтрует опасные `javascript:`-ссылки и сырой HTML.
+
+## REST JSON API (`api.php`)
+
+Включите API и сгенерируйте токен в админке: **Настройки → REST JSON API (`api.php`)**. Токен хранится в виде SHA-256 хэша и показывается один раз при генерации.
+
+Передавайте токен в заголовке `Authorization: Bearer <TOKEN>` (или `X-API-Key: <TOKEN>`). При включённом `site_lock_enabled` токен обязателен и для `GET`-запросов.
+
+### Примеры `curl` (подходит для Telegram-бота, iOS Shortcuts, Obsidian)
+
+**Проверка статуса и токена:**
+```bash
+curl -H "Authorization: Bearer bz_YOUR_TOKEN" \
+  "https://example.com/api.php?action=ping"
+```
+
+**Список последних постов:**
+```bash
+curl "https://example.com/api.php?action=posts&limit=10&offset=0&source=livejournal"
+```
+
+**Создать пост в Markdown (например, из Telegram-бота или iOS Shortcuts):**
+```bash
+curl -X POST "https://example.com/api.php?action=create_post" \
+  -H "Authorization: Bearer bz_YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Заметка с телефона",
+    "content": "Привет из **iOS Shortcuts**!\n\n- пункт 1\n- пункт 2",
+    "format": "markdown",
+    "tags": ["telegram", "заметки"],
+    "source": "api"
+  }'
+```
+
+**Обновить пост (частично):**
+```bash
+curl -X PATCH "https://example.com/api.php?action=update_post&id=42" \
+  -H "Authorization: Bearer bz_YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"author_note": "Обновлено в 2026 году", "moderation_status": "edited"}'
+```
+
+**Удалить пост:**
+```bash
+curl -X DELETE "https://example.com/api.php?action=delete_post&id=42" \
+  -H "Authorization: Bearer bz_YOUR_TOKEN"
+```
 
 ## Быстрый старт
 

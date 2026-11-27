@@ -32,7 +32,7 @@ if ($format === 'json') {
         'source_name' => bz_source_label((string) ($p['source'] ?? 'manual')),
         'tags'        => bz_parse_tags($p['tags'] ?? []),
         'url'         => bz_post_url($p),
-        'snippet'     => mb_substr(trim(strip_tags((string) ($p['short_story'] ?? ''))), 0, 220, 'UTF-8'),
+        'snippet'     => mb_substr(trim(strip_tags(bz_format_post_content((string) ($p['short_story'] ?? ''), (string) ($p['format'] ?? 'html')))), 0, 220, 'UTF-8'),
     ], $res['posts']);
 
     echo json_encode([

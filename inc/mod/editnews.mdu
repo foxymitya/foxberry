@@ -40,6 +40,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $dateRaw = trim((string) ($_POST['date'] ?? ''));
             $ts = $dateRaw !== '' ? (strtotime($dateRaw) ?: time()) : time();
             $status = (string) ($_POST['moderation_status'] ?? 'approved');
+            $format = ($_POST['format'] ?? 'html') === 'markdown' ? 'markdown' : 'html';
             $hidden = ($status === 'hidden' || $status === 'pending') ? 1 : 0;
 
             $xfieldsRaw = trim((string) ($_POST['xfields_json'] ?? ''));
@@ -67,6 +68,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'tags'              => bz_parse_tags((string) ($_POST['tags'] ?? '')),
                     'moderation_status' => $status,
                     'author_note'       => trim((string) ($_POST['author_note'] ?? '')),
+                    'format'            => $format,
                     'xfields'           => $xfields,
                 ],
             ]);
@@ -137,13 +139,29 @@ if ($editId > 0) {
                 </label>
                 <label>Теги (через запятую)<input type="text" name="tags" value="<?php echo bz_e(implode(', ', bz_parse_tags($post['tags'] ?? []))); ?>"></label>
             </div>
-            <label>Краткий текст *<textarea name="short_story" required><?php echo bz_e($post['short_story'] ?? ''); ?></textarea></label>
-            <label>Полный текст<textarea name="full_story"><?php echo bz_e($post['full_story'] ?? ''); ?></textarea></label>
+            <div class="row2">
+                <label>Формат текста
+                    <?php $curFormat = (string) ($post['format'] ?? 'html'); ?>
+                    <select name="format">
+                        <option value="markdown" <?php echo $curFormat === 'markdown' ? 'selected' : ''; ?>>Markdown</option>
+                        <option value="html" <?php echo $curFormat !== 'markdown' ? 'selected' : ''; ?>>HTML</option>
+                    </select>
+                </label>
+                <label>Дополнительные поля xfields (JSON)<input type="text" name="xfields_json" value="<?php echo bz_e($xJson); ?>"></label>
+            </div>
+            <label>Краткий текст *
+                <?php echo bz_markdown_toolbar_html('edit_short_story'); ?>
+                <textarea id="edit_short_story" name="short_story" required><?php echo bz_e($post['short_story'] ?? ''); ?></textarea>
+            </label>
+            <label>Полный текст
+                <?php echo bz_markdown_toolbar_html('edit_full_story'); ?>
+                <textarea id="edit_full_story" name="full_story"><?php echo bz_e($post['full_story'] ?? ''); ?></textarea>
+            </label>
             <label>Комментарий автора (плашка из 2026 года)<textarea name="author_note"><?php echo bz_e($post['author_note'] ?? ''); ?></textarea></label>
-            <label>Дополнительные поля xfields (JSON)<input type="text" name="xfields_json" value="<?php echo bz_e($xJson); ?>"></label>
             <label><input type="checkbox" name="sticky" value="1" style="width:auto" <?php echo !empty($post['sticky']) ? 'checked' : ''; ?>> Закрепить сверху</label>
             <button type="submit" class="btn">Сохранить изменения</button>
         </form>
+        <?php echo bz_markdown_toolbar_script(); ?>
         <?php
     }
 } else {

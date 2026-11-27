@@ -32,7 +32,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         <link><?php echo bz_e(bz_post_url($post)); ?></link>
         <guid isPermaLink="false">blogzilla-post-<?php echo (int) ($post['id'] ?? 0); ?></guid>
         <pubDate><?php echo date(DATE_RSS, (int) ($post['date'] ?? time())); ?></pubDate>
-        <description><![CDATA[<?php echo (string) ($post['short_story'] ?? ''); ?>]]></description>
+        <description><![CDATA[<?php echo bz_format_post_content((string) ($post['short_story'] ?? ''), (string) ($post['format'] ?? 'html')); ?>]]></description>
     </item>
 <?php endforeach; ?>
 </channel>
