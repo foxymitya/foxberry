@@ -1,11 +1,11 @@
 <?php
 /**
- * Blogzilla — 2FA TOTP (RFC 6238 / RFC 4226) + Recovery Codes + 100% локальный SVG QR-код.
+ * Foxberry — 2FA TOTP (RFC 6238 / RFC 4226) + Recovery Codes + 100% локальный SVG QR-код.
  *
  * Никаких внешних зависимостей и НИКАКИХ сторонних QR API:
  * секрет otpauth:// никогда не покидает сервер.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -115,7 +115,7 @@ function bz_totp_verify(
 
 function bz_totp_otpauth_uri(string $issuer, string $account, string $secretBase32): string
 {
-    $safeIssuer = trim($issuer) !== '' ? trim($issuer) : 'Blogzilla';
+    $safeIssuer = trim($issuer) !== '' ? trim($issuer) : 'Foxberry';
     $label = rawurlencode($safeIssuer) . ':' . rawurlencode($account);
     return 'otpauth://totp/' . $label
         . '?secret=' . rawurlencode($secretBase32)

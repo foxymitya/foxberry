@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla — аутентификация (password_hash/verify) и CSRF-защита.
+ * Foxberry — аутентификация (password_hash/verify) и CSRF-защита.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -323,7 +323,7 @@ function bz_enforce_site_lock(bool $isFeed = false): void
 
     $lockTitle = trim((string) bz_config('site_lock_title', 'Доступ ограничен')) ?: 'Доступ ограничен';
     $lockMessage = trim((string) bz_config('site_lock_message', 'Сайт закрыт на технические работы или доступен только по паролю.'));
-    $siteTitle = (string) bz_config('site_title', 'Blogzilla');
+    $siteTitle = (string) bz_config('site_title', 'Foxberry');
     $adminUrl = bz_url('admin.php');
     $hasPassword = ($storedHash !== '');
 

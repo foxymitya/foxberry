@@ -1,12 +1,12 @@
 #!/usr/bin/env php
 <?php
 /**
- * Blogzilla CLI: Инициализация чистой или демо-базы и создание администратора.
+ * Foxberry CLI: Инициализация чистой или демо-базы и создание администратора.
  *
  * Использование:
  *   php tools/init_demo.php --admin=admin --password=changeme --with-demo
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

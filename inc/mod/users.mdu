@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla Admin Module: Пользователи, смена пароля и 2FA (TOTP RFC 6238).
+ * Foxberry Admin Module: Пользователи, смена пароля и 2FA (TOTP RFC 6238).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -113,7 +113,7 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
             <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Отключить 2FA для вашего аккаунта?')">Отключить 2FA</button>
         </form>
     <?php elseif ($setupSecret !== ''):
-        $issuer = (string) bz_config('site_title', 'Blogzilla');
+        $issuer = (string) bz_config('site_title', 'Foxberry');
         $account = (string) ($currentUser['username'] ?? 'admin');
         $otpUri = bz_totp_otpauth_uri($issuer, $account, $setupSecret);
         $qrSvg = bz_qr_render_svg($otpUri, 200);

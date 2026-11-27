@@ -1,6 +1,6 @@
 <?php
 /**
- * Blogzilla — классическая точка входа show_news.php в стиле CuteNews / Strawberry.
+ * Foxberry — классическая точка входа show_news.php в стиле CuteNews / Strawberry.
  *
  * Пример встраивания в любую PHP-страницу:
  *   <?php
@@ -12,7 +12,7 @@
  *   include __DIR__ . '/show_news.php';
  *   ?>
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

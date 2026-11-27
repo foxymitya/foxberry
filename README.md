@@ -1,6 +1,6 @@
-# Blogzilla
+# Foxberry
 
-**Blogzilla** — модернизированный легковесный **flat-file PHP 8.x** движок для блогов и цифровых архивов без требования к MySQL/СУБД.
+**Foxberry** — модернизированный легковесный **flat-file PHP 8.x** движок для блогов и цифровых архивов без требования к MySQL/СУБД.
 
 Форк и переосмысление классической русскоязычной CMS **Strawberry 1.1.3 (CuteNews.RU)** с сохранением простоты плоских файлов, классической системы тем и шаблонных тегов, но на чистом современном PHP 8.x, в UTF-8 и без legacy-уязвимостей.
 
@@ -14,7 +14,7 @@
 
 * **Никакой СУБД:** все данные хранятся в человекочитаемых JSON-файлах (`data/db/base/*.json`) с файловой блокировкой `flock()` и атомарной записью.
 * **PHP 8.0 – 8.4 / UTF-8:** без `short_open_tag`, `ereg*`, `mysql_*`, `preg_replace /e`, `eval()`, `windows-1251`.
-* **Удобная система тем (`themes/`):** как в старом добром CuteNews — любая тема живёт в своей самодостаточной папке `themes/<theme-name>/`. В базовом пакете идут 2 темы (`default` и `simple-modern`), а дополнительные ретро-темы (`retro-ikigai`, `retro-portal`, `foxy-blogfeed`) доступны в отдельной ветке **[`themes`](https://github.com/foxymitya/blogzilla/tree/themes)**. Чтобы установить тему, достаточно скопировать её папку в `themes/` и выбрать в `data/config.php` или в админке (`admin.php?mod=themes`). Подробнее — в [themes/README.md](themes/README.md).
+* **Удобная система тем (`themes/`):** как в старом добром CuteNews — любая тема живёт в своей самодостаточной папке `themes/<theme-name>/`. В базовом пакете идут 2 темы (`default` и `simple-modern`), а дополнительные ретро-темы (`retro-ikigai`, `retro-portal`, `foxy-blogfeed`) доступны в отдельной ветке **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**. Чтобы установить тему, достаточно скопировать её папку в `themes/` и выбрать в `data/config.php` или в админке (`admin.php?mod=themes`). Подробнее — в [themes/README.md](themes/README.md).
 * **Нативная поддержка архивов:** встроенные поля `source` (источник поста), `source_url`, `tags`, `moderation_status`, `author_note` (комментарий автора из настоящего времени) и произвольные `xfields`.
 * **Безопасность:** `password_hash()` / `password_verify()`, **2FA TOTP (RFC 6238)** с одноразовыми recovery-кодами и 100% локальным SVG QR-кодом (без сторонних QR API), CSRF-токены, экранирование вывода, `.htaccess` защита `data/` и `inc/`.
 * **Комментарии с Gravatar и гибридной капчей:** аватары Gravatar (SHA-256) + выбор антиспама (`builtin` арифметика + honeypot + таймер, Cloudflare Turnstile или hCaptcha).

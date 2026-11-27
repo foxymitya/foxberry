@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla — поиск по архиву (HTML редирект на index.php?q=... или JSON API ?format=json).
+ * Foxberry — поиск по архиву (HTML редирект на index.php?q=... или JSON API ?format=json).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

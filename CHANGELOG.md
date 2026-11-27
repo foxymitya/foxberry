@@ -1,6 +1,6 @@
 # Changelog
 
-Все заметные изменения в **Blogzilla** фиксируются в этом файле.
+Все заметные изменения в **Foxberry** фиксируются в этом файле.
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), нумерация версий соответствует [Semantic Versioning](https://semver.org/) (`0.x.y` до публичного релиза `1.0.0`).
 
 ## [Unreleased]
@@ -9,6 +9,13 @@
 - Живое тестирование всех модулей и тем на PHP 8.x (`php -l`, `php -S`)
 - Скриншоты тем в `README.md`
 - Публичный релиз `v1.0.0` + ZIP-дистрибутив в GitHub Releases
+
+---
+
+## [0.5.1] — 2026-11-27
+
+### Changed
+- **Ребрендинг проекта в Foxberry** (преемник Strawberry CMS): обновлены название, константы `FOXBERRY_*`, документация, ссылки на репозиторий (`github.com/foxymitya/foxberry`) и базовые темы.
 
 ---
 

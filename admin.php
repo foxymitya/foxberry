@@ -1,9 +1,9 @@
 <?php
 /**
- * Blogzilla — панель управления (PHP 8.x, UTF-8, CSRF).
+ * Foxberry — панель управления (PHP 8.x, UTF-8, CSRF).
  * Модульная структура inc/mod/*.mdu в традициях Strawberry 1.1.3 (GPLv2).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -79,7 +79,7 @@ if (!bz_is_logged_in()) {
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Вход — <?php echo bz_e(BLOGZILLA_NAME); ?></title>
+    <title>Вход — <?php echo bz_e(FOXBERRY_NAME); ?></title>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background: #f2f4f7; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
         .box { background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.08); width: 100%; max-width: 380px; }
@@ -106,7 +106,7 @@ if (!bz_is_logged_in()) {
         </form>
         <div class="foot"><a href="admin.php?cancel_2fa=1">&larr; Вернуться к вводу пароля</a></div>
     <?php else: ?>
-        <h1><?php echo $hasUsers ? 'Вход в Blogzilla' : 'Первичная настройка'; ?></h1>
+        <h1><?php echo $hasUsers ? 'Вход в Foxberry' : 'Первичная настройка'; ?></h1>
         <?php if ($loginError !== ''): ?><div class="err"><?php echo bz_e($loginError); ?></div><?php endif; ?>
         <form method="post">
             <?php echo bz_csrf_field(); ?>
@@ -141,7 +141,7 @@ $moduleOutput = ob_get_clean();
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Админка — <?php echo bz_e(bz_config('site_title', 'Blogzilla')); ?></title>
+    <title>Админка — <?php echo bz_e(bz_config('site_title', 'Foxberry')); ?></title>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f4f6f9; color: #1e293b; }
         .topbar { background: #1e293b; color: #fff; padding: .75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
@@ -181,7 +181,7 @@ $moduleOutput = ob_get_clean();
 </head>
 <body>
 <div class="topbar">
-    <div><strong><?php echo bz_e(BLOGZILLA_NAME); ?></strong> <small>v<?php echo bz_e(BLOGZILLA_VERSION); ?></small></div>
+    <div><strong><?php echo bz_e(FOXBERRY_NAME); ?></strong> <small>v<?php echo bz_e(FOXBERRY_VERSION); ?></small></div>
     <div>
         <span><?php echo bz_e($currentUser['username'] ?? 'admin'); ?></span>
         <a href="<?php echo bz_e(bz_url('index.php')); ?>" target="_blank">Открыть сайт &nearr;</a>

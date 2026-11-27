@@ -1,9 +1,9 @@
 <?php
 /**
- * Blogzilla — выборка и рендер постов и сайдбара.
+ * Foxberry — выборка и рендер постов и сайдбара.
  * Переосмыслено на базе inc/show.news.php из Strawberry 1.1.3 (GPLv2).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

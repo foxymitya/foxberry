@@ -1,9 +1,9 @@
 <?php
 /**
- * Blogzilla — базовые утилиты и хелперы (PHP 8.x, UTF-8).
+ * Foxberry — базовые утилиты и хелперы (PHP 8.x, UTF-8).
  * Частично переосмыслено на базе inc/functions.inc.php из Strawberry 1.1.3 (GPLv2).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -100,7 +100,7 @@ function bz_parse_tags(string|array $raw): array
 function bz_save_config(array $newConfig): bool
 {
     $export = var_export($newConfig, true);
-    $php = "<?php\n/**\n * Blogzilla — локальная конфигурация (генерируется автоматически).\n */\n\nreturn " . $export . ";\n";
+    $php = "<?php\n/**\n * Foxberry — локальная конфигурация (генерируется автоматически).\n */\n\nreturn " . $export . ";\n";
     $tmp = config_file . '.tmp.' . getmypid();
     if (@file_put_contents($tmp, $php, LOCK_EX) === false) {
         return false;

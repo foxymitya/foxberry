@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla — единая точка инициализации ядра.
+ * Foxberry — единая точка инициализации ядра.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

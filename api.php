@@ -1,6 +1,6 @@
 <?php
 /**
- * Blogzilla — лёгкий REST JSON API для сторонних приложений
+ * Foxberry — лёгкий REST JSON API для сторонних приложений
  * (Telegram-боты, iOS Shortcuts, Obsidian, CLI-скрипты и т.д.).
  *
  * Авторизация:
@@ -15,7 +15,7 @@
  *   POST|PUT|PATCH  api.php?action=update_post&id=N    (требует токен)
  *   POST|DELETE     api.php?action=delete_post&id=N    (требует токен)
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -130,8 +130,8 @@ if ($action === 'ping') {
     }
     bz_api_json(200, [
         'ok'            => true,
-        'engine'        => BLOGZILLA_NAME,
-        'version'       => BLOGZILLA_VERSION,
+        'engine'        => FOXBERRY_NAME,
+        'version'       => FOXBERRY_VERSION,
         'authenticated' => $isAuthed,
         'site_lock'     => (bool) bz_config('site_lock_enabled', false),
         'noindex'       => bz_is_noindex_active(),

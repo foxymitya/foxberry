@@ -1,6 +1,6 @@
 <?php
 /**
- * Blogzilla — публичный фронт-контроллер блога-архива.
+ * Foxberry — публичный фронт-контроллер блога-архива.
  *
  * Поддерживает:
  *   index.php                  — лента постов
@@ -12,7 +12,7 @@
  *   index.php?q=слово          — поиск по архиву
  *   index.php?theme=retro-portal — предпросмотр темы (если allow_theme_preview=true)
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -36,7 +36,7 @@ $filters = [
     'page'     => max(1, (int) ($_GET['page'] ?? 1)),
 ];
 
-$siteTitle = (string) bz_config('site_title', 'Blogzilla');
+$siteTitle = (string) bz_config('site_title', 'Foxberry');
 $pageTitle = $siteTitle;
 $contentHtml = '';
 

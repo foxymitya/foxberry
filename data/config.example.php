@@ -1,15 +1,15 @@
 <?php
 /**
- * Blogzilla — пример конфигурации.
+ * Foxberry — пример конфигурации.
  * Скопируйте этот файл в data/config.php и настройте под свой блог.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
 return [
     // Основные настройки сайта
-    'site_title'       => 'Blogzilla',
+    'site_title'       => 'Foxberry',
     'site_subtitle'    => 'Олдскульный flat-file блог на PHP 8',
     'site_description' => 'Архивный блог и дневник без СУБД',
     'site_url'         => '', // Например: https://example.com (без завершающего слэша)

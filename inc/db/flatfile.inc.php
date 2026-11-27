@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla — инициализация flat-file хранилища ($sql).
+ * Foxberry — инициализация flat-file хранилища ($sql).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Blogzilla — гибридная капча для комментариев без внешних зависимостей.
+ * Foxberry — гибридная капча для комментариев без внешних зависимостей.
  *
  * Режимы (config['captcha_mode']):
  *   - 'none'      — отключено (работает только скрытый honeypot)
@@ -8,7 +8,7 @@
  *   - 'turnstile' — Cloudflare Turnstile (siteverify)
  *   - 'hcaptcha'  — hCaptcha (siteverify)
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

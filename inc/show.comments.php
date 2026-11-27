@@ -1,9 +1,9 @@
 <?php
 /**
- * Blogzilla — рендер и добавление комментариев.
+ * Foxberry — рендер и добавление комментариев.
  * Переосмыслено на базе inc/show.comments.php и inc/show.add-comment.php из Strawberry 1.1.3 (GPLv2).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

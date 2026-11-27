@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla Admin Module: Добавление записи (с полями архива).
+ * Foxberry Admin Module: Добавление записи (с полями архива).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

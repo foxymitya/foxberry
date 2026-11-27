@@ -1,10 +1,10 @@
 <?php
 /**
- * Blogzilla — схема flat-file таблиц.
+ * Foxberry — схема flat-file таблиц.
  * Портировано и расширено на базе inc/db/database.inc.php из Strawberry 1.1.3 (GPLv2).
  * Добавлены нативные архивные поля: source, source_url, tags, moderation_status, author_note, xfields.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -72,7 +72,7 @@ return [
         'comments'          => ['type' => 'int', 'default' => 0],
         'hidden'            => ['type' => 'bool', 'default' => 0],
         'sticky'            => ['type' => 'bool', 'default' => 0],
-        // Нативные поля архива Blogzilla:
+        // Нативные поля архива Foxberry:
         'source'            => ['type' => 'string', 'default' => 'manual'],
         'source_url'        => ['type' => 'string', 'default' => ''],
         'external_id'       => ['type' => 'string', 'default' => ''],

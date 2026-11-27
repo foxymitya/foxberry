@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla Admin Module: Управление категориями.
+ * Foxberry Admin Module: Управление категориями.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

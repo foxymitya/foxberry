@@ -1,6 +1,6 @@
-# Система тем Blogzilla (`themes/`)
+# Система тем Foxberry (`themes/`)
 
-Темы в **Blogzilla** устроены максимально просто — в духе классического CuteNews / Strawberry:
+Темы в **Foxberry** устроены максимально просто — в духе классического CuteNews / Strawberry:
 каждая тема живёт в своей самодостаточной папке `themes/<theme-slug>/`.
 
 Чтобы установить новую тему, достаточно скопировать её папку в `themes/` и либо:
@@ -36,7 +36,7 @@ themes/<theme-slug>/
   "name": "Retro Portal",
   "slug": "retro-portal",
   "version": "1.0.0",
-  "author": "Blogzilla Community",
+  "author": "Foxberry Community",
   "description": "Классический ретро-портал середины 2000-х",
   "license": "GPL-2.0-or-later"
 }
@@ -62,7 +62,7 @@ themes/<theme-slug>/
 | `{content}` | Основной контент (лента постов или полный пост) |
 | `{sidebar}` | Отрендеренный `sidebar.tpl` |
 | `{footer}` | Подвал сайта |
-| `{powered-by}` | Строка атрибуции Blogzilla / Strawberry (GPLv2) |
+| `{powered-by}` | Строка атрибуции Foxberry / Strawberry (GPLv2) |
 
 ### 2. `active.tpl` и `full.tpl` (карточка и страница поста)
 
@@ -77,7 +77,7 @@ themes/<theme-slug>/
 * `[has-full]...[/has-full]` — показывается только если у поста есть отдельный `full_story`
 * `[category]...[/category]` — показывается только если задана категория
 
-**Архивные теги Blogzilla:**
+**Архивные теги Foxberry:**
 * `{source}` — человекочитаемое имя источника (`LiveJournal`, `foxhaund.org`, `Tumblr`, `Twitter`, `CuteNews Archive`, `Блог`)
 * `{source-key}` — машинный ключ источника (`livejournal`, `foxhaund_org`, `tumblr`, `twitter`, `mitya_cutenews`, `manual`) — удобно для CSS-модификаторов (`class="source-badge source-{source-key}"`)
 * `{source-url}` — оригинальная ссылка на пост; условный блок `[source-url]...[/source-url]`

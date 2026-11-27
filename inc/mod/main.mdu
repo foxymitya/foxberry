@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla Admin Module: Дашборд.
+ * Foxberry Admin Module: Дашборд.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -19,7 +19,7 @@ arsort($bySource);
 $commentsTotal = $sql->table_count('comments');
 $activeTheme = bz_active_theme();
 ?>
-<h2>Дашборд <?php echo bz_e(BLOGZILLA_NAME); ?></h2>
+<h2>Дашборд <?php echo bz_e(FOXBERRY_NAME); ?></h2>
 <div class="grid">
     <div class="stat"><div>Всего записей</div><div class="num"><?php echo count($allNews); ?></div></div>
     <div class="stat"><div>Опубликовано</div><div class="num"><?php echo ($byStatus['approved'] ?? 0) + ($byStatus['edited'] ?? 0); ?></div></div>
@@ -49,6 +49,6 @@ $activeTheme = bz_active_theme();
 
 <div class="card">
     <h3>Система</h3>
-    <p>Движок: <strong><?php echo bz_e(BLOGZILLA_NAME . ' ' . BLOGZILLA_VERSION); ?></strong> (форк <?php echo bz_e(BLOGZILLA_BASED_ON); ?>, GPLv2)</p>
+    <p>Движок: <strong><?php echo bz_e(FOXBERRY_NAME . ' ' . FOXBERRY_VERSION); ?></strong> (форк <?php echo bz_e(FOXBERRY_BASED_ON); ?>, GPLv2)</p>
     <p>PHP: <strong><?php echo bz_e(PHP_VERSION); ?></strong> &middot; Хранилище: <strong>FlatFileDB (JSON, без СУБД)</strong> &middot; Активная тема: <strong><?php echo bz_e($activeTheme); ?></strong> (<a href="admin.php?mod=themes">сменить</a>)</p>
 </div>

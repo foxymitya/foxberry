@@ -1,9 +1,9 @@
 <?php
 /**
- * Blogzilla — системные константы путей и версия движка.
+ * Foxberry — системные константы путей и версия движка.
  * Основано на inc/defined.inc.php из Strawberry 1.1.3 (GPLv2).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -11,9 +11,9 @@ if (!defined('root_directory')) {
     define('root_directory', dirname(__DIR__));
 }
 
-define('BLOGZILLA_NAME', 'Blogzilla');
-define('BLOGZILLA_VERSION', '0.5.0');
-define('BLOGZILLA_BASED_ON', 'Strawberry 1.1.3 (CuteNews.RU)');
+define('FOXBERRY_NAME', 'Foxberry');
+define('FOXBERRY_VERSION', '0.5.1');
+define('FOXBERRY_BASED_ON', 'Strawberry 1.1.3 (CuteNews.RU)');
 
 define('BZ_CHMOD_DIR', 0755);
 define('BZ_CHMOD_FILE', 0644);

@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla Admin Module: Настройки сайта (data/config.php).
+ * Foxberry Admin Module: Настройки сайта (data/config.php).
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -13,7 +13,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
         $flashError = 'Ошибка CSRF.';
     } else {
-        $config['site_title']          = trim((string) ($_POST['site_title'] ?? 'Blogzilla'));
+        $config['site_title']          = trim((string) ($_POST['site_title'] ?? 'Foxberry'));
         $config['site_subtitle']       = trim((string) ($_POST['site_subtitle'] ?? ''));
         $config['site_description']    = trim((string) ($_POST['site_description'] ?? ''));
         $config['site_url']            = rtrim(trim((string) ($_POST['site_url'] ?? '')), '/');
@@ -82,7 +82,7 @@ $hasApiToken = trim((string) bz_config('api_token_hash', '')) !== '';
 <form method="post" class="card">
     <?php echo bz_csrf_field(); ?>
     <div class="row2">
-        <label>Название сайта<input type="text" name="site_title" value="<?php echo bz_e(bz_config('site_title', 'Blogzilla')); ?>"></label>
+        <label>Название сайта<input type="text" name="site_title" value="<?php echo bz_e(bz_config('site_title', 'Foxberry')); ?>"></label>
         <label>Подзаголовок<input type="text" name="site_subtitle" value="<?php echo bz_e(bz_config('site_subtitle', '')); ?>"></label>
     </div>
     <label>Описание (meta / RSS)<input type="text" name="site_description" value="<?php echo bz_e(bz_config('site_description', '')); ?>"></label>

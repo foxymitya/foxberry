@@ -1,6 +1,6 @@
 <?php
 /**
- * Blogzilla — современный PHP 8.x Flat-File драйвер БД на JSON.
+ * Foxberry — современный PHP 8.x Flat-File драйвер БД на JSON.
  *
  * Полностью заменяет устаревший txtSQL (который использовал eval() и cp1251),
  * сохраняя совместимость с 18-методным контрактом объекта $sql из Strawberry 1.1.3:
@@ -13,7 +13,7 @@
  * - UTF-8 JSON с человекочитаемым форматированием
  * - Файловые блокировки flock() + атомарная запись (tmp -> rename)
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

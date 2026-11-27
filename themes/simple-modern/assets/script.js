@@ -1,5 +1,5 @@
 /**
- * Blogzilla — Simple Modern Theme Script
+ * Foxberry — Simple Modern Theme Script
  * 1. Раскрытие/скрытие плашки-спойлера [author-note].
  * 2. Переключение мобильного меню сайдбара.
  */

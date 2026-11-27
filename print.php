@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla — версия записи для печати.
+ * Foxberry — версия записи для печати.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

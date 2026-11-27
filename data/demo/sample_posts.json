@@ -1,15 +1,15 @@
 [
   {
     "external_id": "demo-001",
-    "title": "Добро пожаловать в Blogzilla!",
+    "title": "Добро пожаловать в Foxberry!",
     "date": "2026-01-15 12:00:00",
     "author": "admin",
     "source": "manual",
     "source_url": "",
-    "tags": ["blogzilla", "flat-file", "php8"],
+    "tags": ["foxberry", "flat-file", "php8"],
     "moderation_status": "approved",
-    "short_story": "<p>Это демонстрационная запись <strong>Blogzilla</strong> — модернизированного flat-file PHP 8.x движка, основанного на Strawberry 1.1.3 (CuteNews.RU) под лицензией GPLv2.</p>",
-    "full_story": "<p>Blogzilla не требует MySQL: все записи, категории и комментарии хранятся в плоских JSON-файлах в <code>data/db/base/</code> с файловой блокировкой <code>flock()</code> и атомарной записью.</p><p>Темы оформления живут в <code>themes/&lt;theme-name&gt;/</code> и переключаются одной строкой в конфиге или в админке.</p>",
+    "short_story": "<p>Это демонстрационная запись <strong>Foxberry</strong> — модернизированного flat-file PHP 8.x движка, основанного на Strawberry 1.1.3 (CuteNews.RU) под лицензией GPLv2.</p>",
+    "full_story": "<p>Foxberry не требует MySQL: все записи, категории и комментарии хранятся в плоских JSON-файлах в <code>data/db/base/</code> с файловой блокировкой <code>flock()</code> и атомарной записью.</p><p>Темы оформления живут в <code>themes/&lt;theme-name&gt;/</code> и переключаются одной строкой в конфиге или в админке.</p>",
     "author_note": "Ремарка из 2026 года: сюда можно добавлять современный контекст к старым постам из архива.",
     "xfields": {
       "mood": "бодрое"
@@ -24,7 +24,7 @@
     "source_url": "https://example.livejournal.com/12345.html",
     "tags": ["архив", "2008", "web20"],
     "moderation_status": "approved",
-    "short_story": "<p>Пример того, как в Blogzilla отображаются импортированные записи из внешних источников: с бейджем платформы, оригинальной датой, тегами и ссылкой на первоисточник.</p>",
+    "short_story": "<p>Пример того, как в Foxberry отображаются импортированные записи из внешних источников: с бейджем платформы, оригинальной датой, тегами и ссылкой на первоисточник.</p>",
     "full_story": "",
     "author_note": "",
     "xfields": {}

@@ -1,11 +1,11 @@
 <?php
 /**
- * Blogzilla — система тем и шаблонизатор в стиле CuteNews / Strawberry.
+ * Foxberry — система тем и шаблонизатор в стиле CuteNews / Strawberry.
  *
  * Каждая тема — самодостаточная папка themes/<theme-name>/ с файлами:
  *   theme.json, layout.tpl, active.tpl, full.tpl, comment.tpl, sidebar.tpl, style.css, assets/
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
@@ -123,7 +123,7 @@ function bz_tpl_block(string $tpl, string $blockName, bool $condition, ?string $
 }
 
 /**
- * Подстановка всех классических тегов CuteNews/Strawberry + архивных тегов Blogzilla для поста.
+ * Подстановка всех классических тегов CuteNews/Strawberry + архивных тегов Foxberry для поста.
  */
 function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $categoriesById = [], array $extraVars = []): string
 {
@@ -171,7 +171,7 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
     $tpl = bz_tpl_block($tpl, 'com-link', true, '<a href="' . bz_e($postUrl . '#comments') . '">', '</a>');
     $tpl = bz_tpl_block($tpl, 'print-link', true, '<a href="' . bz_e($printUrl) . '" target="_blank" rel="noopener">', '</a>');
 
-    // Условные блоки Blogzilla
+    // Условные блоки Foxberry
     $tpl = bz_tpl_block($tpl, 'author-note', $authorNote !== '');
     $tpl = bz_tpl_block($tpl, 'source-url', $sourceUrl !== '');
     $tpl = bz_tpl_block($tpl, 'tags', !empty($tagsList));
@@ -235,10 +235,10 @@ function bz_render_layout(string $theme, array $vars): string
     $vars['{head}'] = $mergedHead;
 
     $defaults = [
-        '{site-title}'       => bz_e(bz_config('site_title', 'Blogzilla')),
+        '{site-title}'       => bz_e(bz_config('site_title', 'Foxberry')),
         '{site-subtitle}'    => bz_e(bz_config('site_subtitle', '')),
         '{site-description}' => bz_e(bz_config('site_description', '')),
-        '{page-title}'       => bz_e(bz_config('site_title', 'Blogzilla')),
+        '{page-title}'       => bz_e(bz_config('site_title', 'Foxberry')),
         '{theme-name}'       => bz_e($theme),
         '{theme-url}'        => bz_e($themeUrl),
         '{base-url}'         => bz_e(bz_url('index.php')),
@@ -247,8 +247,8 @@ function bz_render_layout(string $theme, array $vars): string
         '{head}'             => $mergedHead,
         '{content}'          => '',
         '{sidebar}'          => '',
-        '{footer}'           => '&copy; ' . date('Y') . ' ' . bz_e(bz_config('site_title', 'Blogzilla')),
-        '{powered-by}'       => 'Powered by <a href="https://github.com/" rel="noopener">Blogzilla</a> (fork of Strawberry 1.1.3 / CuteNews.RU, GPLv2)',
+        '{footer}'           => '&copy; ' . date('Y') . ' ' . bz_e(bz_config('site_title', 'Foxberry')),
+        '{powered-by}'       => 'Powered by <a href="https://github.com/foxymitya/foxberry" rel="noopener">Foxberry</a> (fork of Strawberry 1.1.3 / CuteNews.RU, GPLv2)',
     ];
 
     $html = strtr($tpl, array_merge($defaults, $vars));

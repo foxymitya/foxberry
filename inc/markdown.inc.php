@@ -1,6 +1,6 @@
 <?php
 /**
- * Blogzilla — лёгкий и безопасный PHP 8.x Markdown-парсер без внешних зависимостей.
+ * Foxberry — лёгкий и безопасный PHP 8.x Markdown-парсер без внешних зависимостей.
  *
  * Поддерживает:
  * - Заголовки # .. ######
@@ -13,7 +13,7 @@
  * - Параграфы и переносы строк
  * - Защиту от XSS (экранирование сырого HTML и фильтрация javascript:/vbscript: в URL)
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

@@ -1,4 +1,4 @@
-# Blogzilla Apache configuration
+# Foxberry Apache configuration
 Options -Indexes
 AddDefaultCharset UTF-8
 

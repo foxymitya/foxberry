@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /**
- * Blogzilla CLI: Импортер нормализованной базы архива (JSON) в FlatFileDB.
+ * Foxberry CLI: Импортер нормализованной базы архива (JSON) в FlatFileDB.
  *
  * Поддерживает входной JSON:
  *   - либо массив постов: [ { ... }, { ... } ]
@@ -17,7 +17,7 @@
  * Использование:
  *   php tools/import_archive.php /path/to/normalized.json [--author=admin] [--default-status=approved] [--reset] [--dry-run]
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 

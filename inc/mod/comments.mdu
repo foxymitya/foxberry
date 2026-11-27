@@ -1,8 +1,8 @@
 <?php
 /**
- * Blogzilla Admin Module: Модерация комментариев.
+ * Foxberry Admin Module: Модерация комментариев.
  *
- * @package Blogzilla
+ * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
