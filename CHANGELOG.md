@@ -50,4 +50,4 @@
 - Базовые темы **`Default`** и **`Retro Portal`**.
 - Нативная поддержка архивных полей (`source`, `source_url`, `tags`, `moderation_status`, `author_note`, `xfields`) и условных плашек `[author-note]...[/author-note]`.
 - CLI-инструменты `tools/init_demo.php` и `tools/import_archive.php`.
-- Безопасная авторизация (`password_hash()`, CSRF-токены) и строгий `.gitignore` для разделения кода движка и личных данных.
+- Безопасная авторизация (`password_hash()`, CSRF-токены) и защита директорий `.htaccess`.
