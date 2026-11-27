@@ -12,7 +12,7 @@ if (!defined('root_directory')) {
 }
 
 define('BLOGZILLA_NAME', 'Blogzilla');
-define('BLOGZILLA_VERSION', '0.4.0');
+define('BLOGZILLA_VERSION', '0.4.1');
 define('BLOGZILLA_BASED_ON', 'Strawberry 1.1.3 (CuteNews.RU)');
 
 define('BZ_CHMOD_DIR', 0755);
