@@ -1,0 +1,53 @@
+# Changelog
+
+Все заметные изменения в **Blogzilla** фиксируются в этом файле.
+Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), нумерация версий соответствует [Semantic Versioning](https://semver.org/) (`0.x.y` до публичного релиза `1.0.0`).
+
+## [Unreleased]
+
+### Planned
+- Живое тестирование всех модулей и тем на PHP 8.x (`php -l`, `php -S`)
+- Скриншоты всех тем в `README.md`
+- Публичный релиз `v1.0.0` + ZIP-дистрибутив в GitHub Releases
+
+---
+
+## [0.4.0] — 2026-11-27
+
+### Added
+- **Нативный Markdown (`inc/markdown.inc.php`):** самодостаточный PHP 8.x парсер без внешних зависимостей (заголовки, списки, цитаты, блоки кода, ссылки, картинки, защита от XSS).
+- Поле `format` (`markdown` | `html`) у записей с полной обратной совместимостью для импортированных HTML-постов.
+- Панель быстрых кнопок Markdown (`B`, `I`, `H2`, `Link`, `Img`, `Quote`, `Code`) в админке (`addnews.mdu`, `editnews.mdu`).
+- **Лёгкий REST JSON API (`api.php`):** эндпоинты `ping`, `posts`, `post`, `create_post`, `update_post`, `delete_post` с авторизацией по Bearer-токену (`bz_...`, хранение SHA-256 хэша) и управлением токенами в `admin.php?mod=syscon`.
+- Файл `CHANGELOG.md` и версионирование `0.x.y`.
+
+---
+
+## [0.3.0] — 2026-11-27
+
+### Added
+- **Приватный режим «Замок на сайт / техработы» (`site_lock_enabled`):** закрытие всех публичных точек входа (`index.php`, `show_news.php`, `print.php`, `rss.php`, `show_search.php`) гостевым паролем (`password_hash()`, CSRF-защита, защита от перебора, автоматический проход для залогиненного админа).
+- **Защита от индексации (`noindex_enabled`):** автоматический HTTP-заголовок `X-Robots-Tag: noindex, nofollow, noarchive` и `<meta name="robots" content="noindex, nofollow">` во всех темах.
+- Управление `Site Lock` и `noindex` в админ-панели (`admin.php?mod=syscon`).
+
+---
+
+## [0.2.0] — 2026-11-27
+
+### Added
+- Тема **`Retro Ikigai`** (`themes/retro-ikigai/`): Web 2.0 / Lagom эстетика, шалфейно-пергаментная палитра, SVG-декор, пиксельные кнопки `88×31` в сайдбаре, липкая (`sticky`) панель утилит читателя (избранное в `localStorage`, заметки автора, поиск, случайный пост, RSS, наверх).
+- Тема **`Foxy Blogfeed`** (`themes/foxy-blogfeed/`): оммаж журнальной вёрстке 2007 года с компактным чередующимся фидом заголовков и дат на главной (`#d1daf9` / `#fff`) и полной статьёй по клику.
+- Тема **`Simple Modern`** (`themes/simple-modern/`): лаконичный современный редакторский минимализм с левым сайдбаром и воздушными карточками.
+
+---
+
+## [0.1.0] — 2026-11-26
+
+### Added
+- Первый чистый форк **Strawberry 1.1.3 (CuteNews.RU)** под **GNU GPLv2** и **PHP 8.x + UTF-8**.
+- Новый безопасный flat-file драйвер **`FlatFileDB`** (`inc/db/flatfile.class.php`) на JSON + `flock()` + атомарная запись без `eval()` и СУБД.
+- Модульная система тем `themes/` с переключением в 1 клик из админки (`themes.mdu`) и спецификацией `themes/README.md`.
+- Базовые темы **`Default`** и **`Retro Portal`**.
+- Нативная поддержка архивных полей (`source`, `source_url`, `tags`, `moderation_status`, `author_note`, `xfields`) и условных плашек `[author-note]...[/author-note]`.
+- CLI-инструменты `tools/init_demo.php` и `tools/import_archive.php`.
+- Безопасная авторизация (`password_hash()`, CSRF-токены) и строгий `.gitignore` для разделения кода движка и личных данных.
