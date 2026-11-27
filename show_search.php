@@ -7,10 +7,11 @@
  */
 
 require_once __DIR__ . '/inc/bootstrap.inc.php';
+$format = strtolower((string) ($_GET['format'] ?? 'html'));
+bz_enforce_site_lock($format === 'json');
 require_once includes_directory . '/show.news.php';
 
 $q = trim((string) ($_GET['q'] ?? $_GET['story'] ?? ''));
-$format = strtolower((string) ($_GET['format'] ?? 'html'));
 
 if ($format === 'json') {
     header('Content-Type: application/json; charset=UTF-8');

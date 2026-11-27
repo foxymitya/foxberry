@@ -210,10 +210,26 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
     return strtr($tpl, $vars);
 }
 
+/**
+ * Возвращает системные мета-теги для <head> (например, noindex/nofollow).
+ */
+function bz_head_meta(): string
+{
+    if (function_exists('bz_is_noindex_active') && bz_is_noindex_active()) {
+        return '<meta name="robots" content="noindex, nofollow">';
+    }
+    return '';
+}
+
 function bz_render_layout(string $theme, array $vars): string
 {
     $tpl = bz_load_tpl($theme, 'layout.tpl');
     $themeUrl = bz_theme_url($theme);
+
+    $sysHead = bz_head_meta();
+    $customHead = (string) ($vars['{head}'] ?? '');
+    $mergedHead = trim($sysHead . ($sysHead !== '' && $customHead !== '' ? "\n    " : '') . $customHead);
+    $vars['{head}'] = $mergedHead;
 
     $defaults = [
         '{site-title}'       => bz_e(bz_config('site_title', 'Blogzilla')),
@@ -225,12 +241,19 @@ function bz_render_layout(string $theme, array $vars): string
         '{base-url}'         => bz_e(bz_url('index.php')),
         '{rss-url}'          => bz_e(bz_url('rss.php')),
         '{admin-url}'        => bz_e(bz_url('admin.php')),
-        '{head}'             => '',
+        '{head}'             => $mergedHead,
         '{content}'          => '',
         '{sidebar}'          => '',
         '{footer}'           => '&copy; ' . date('Y') . ' ' . bz_e(bz_config('site_title', 'Blogzilla')),
         '{powered-by}'       => 'Powered by <a href="https://github.com/" rel="noopener">Blogzilla</a> (fork of Strawberry 1.1.3 / CuteNews.RU, GPLv2)',
     ];
 
-    return strtr($tpl, array_merge($defaults, $vars));
+    $html = strtr($tpl, array_merge($defaults, $vars));
+
+    // Фолбэк: если в layout.tpl темы нет тега {head}, инжектируем <meta name="robots"> перед </head>
+    if ($sysHead !== '' && stripos($html, 'name="robots"') === false && stripos($html, '</head>') !== false) {
+        $html = (string) preg_replace('#</head>#i', "    " . $sysHead . "\n</head>", $html, 1);
+    }
+
+    return $html;
 }

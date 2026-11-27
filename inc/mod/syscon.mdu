@@ -23,6 +23,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $config['comments_enabled']    = !empty($_POST['comments_enabled']);
         $config['comments_moderate']   = !empty($_POST['comments_moderate']);
 
+        // Приватный режим, техработы и noindex
+        $config['noindex_enabled']     = !empty($_POST['noindex_enabled']);
+        $config['site_lock_enabled']   = !empty($_POST['site_lock_enabled']);
+        $config['site_lock_title']     = trim((string) ($_POST['site_lock_title'] ?? 'Доступ ограничен')) ?: 'Доступ ограничен';
+        $config['site_lock_message']   = trim((string) ($_POST['site_lock_message'] ?? ''));
+
+        $newLockPass = (string) ($_POST['site_lock_password'] ?? '');
+        if (!empty($_POST['site_lock_clear_password'])) {
+            $config['site_lock_password_hash'] = '';
+        } elseif ($newLockPass !== '') {
+            $config['site_lock_password_hash'] = password_hash($newLockPass, PASSWORD_DEFAULT);
+        }
+
         if (bz_save_config($config)) {
             $flashSuccess = 'Настройки сохранены в data/config.php.';
         } else {
@@ -30,6 +43,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
     }
 }
+$hasLockPass = trim((string) bz_config('site_lock_password_hash', '')) !== '';
 ?>
 <h2>Настройки сайта</h2>
 <form method="post" class="card">
@@ -56,5 +70,23 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <label><input type="checkbox" name="allow_theme_preview" value="1" style="width:auto" <?php echo bz_config('allow_theme_preview', true) ? 'checked' : ''; ?>> Разрешить предпросмотр тем через <code>?theme=...</code></label>
     <label><input type="checkbox" name="comments_enabled" value="1" style="width:auto" <?php echo bz_config('comments_enabled', true) ? 'checked' : ''; ?>> Включить комментарии</label>
     <label><input type="checkbox" name="comments_moderate" value="1" style="width:auto" <?php echo bz_config('comments_moderate', false) ? 'checked' : ''; ?>> Премодерация комментариев</label>
+
+    <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
+    <h3 style="margin-top:0">Приватность, техработы и индексация</h3>
+    <label><input type="checkbox" name="noindex_enabled" value="1" style="width:auto" <?php echo bz_config('noindex_enabled', false) ? 'checked' : ''; ?>> Запретить индексацию сайта поисковиками (<code>noindex, nofollow</code> + <code>X-Robots-Tag</code>)</label>
+    <label><input type="checkbox" name="site_lock_enabled" value="1" style="width:auto" <?php echo bz_config('site_lock_enabled', false) ? 'checked' : ''; ?>> Закрыть сайт паролем (личный дневник / техработы; автоматически включает <code>noindex</code> и закрывает RSS)</label>
+
+    <div class="row2">
+        <label>Новый пароль доступа к сайту
+            <span class="badge <?php echo $hasLockPass ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $hasLockPass ? 'Пароль задан' : 'Пароль не задан'; ?></span>
+            <input type="password" name="site_lock_password" autocomplete="new-password" placeholder="Оставьте пустым, чтобы не менять">
+        </label>
+        <label>Заголовок экрана блокировки<input type="text" name="site_lock_title" value="<?php echo bz_e(bz_config('site_lock_title', 'Доступ ограничен')); ?>"></label>
+    </div>
+    <label>Сообщение на экране блокировки<textarea name="site_lock_message" style="min-height:70px"><?php echo bz_e(bz_config('site_lock_message', 'Сайт закрыт на технические работы или доступен только по паролю.')); ?></textarea></label>
+    <?php if ($hasLockPass): ?>
+        <label><input type="checkbox" name="site_lock_clear_password" value="1" style="width:auto"> Сбросить гостевой пароль (доступ останется только у администратора)</label>
+    <?php endif; ?>
+
     <button type="submit" class="btn">Сохранить настройки</button>
 </form>

@@ -31,6 +31,13 @@ return [
     'comments_moderate'=> false,
     'flood_time'       => 30, // Секунд между комментариями с одного IP
 
+    // Приватный режим, техработы и защита от индексации
+    'noindex_enabled'         => false,
+    'site_lock_enabled'       => false,
+    'site_lock_password_hash' => '', // Хэш пароля (password_hash), задаётся в админке
+    'site_lock_title'         => 'Доступ ограничен',
+    'site_lock_message'       => 'Сайт закрыт на технические работы или доступен только по паролю.',
+
     // Отображение источников (подписи для бейджей в шаблонах)
     'sources' => [
         'livejournal'    => 'LiveJournal',

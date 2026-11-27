@@ -107,3 +107,262 @@ function bz_logout(): void
     $_SESSION = [];
     session_destroy();
 }
+
+/**
+ * Проверяет, активен ли запрет индексации (явно или при включённом замке на сайт).
+ */
+function bz_is_noindex_active(): bool
+{
+    return (bool) bz_config('noindex_enabled', false)
+        || (bool) bz_config('site_lock_enabled', false);
+}
+
+/**
+ * Отправляет HTTP-заголовок X-Robots-Tag при активном noindex / site_lock.
+ */
+function bz_send_noindex_header(): void
+{
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    if (bz_is_noindex_active()) {
+        header('X-Robots-Tag: noindex, nofollow, noarchive');
+    }
+}
+
+/**
+ * Единый гейт приватного режима («Замок на сайт / техработы»).
+ * Вызывается в начале всех публичных точек входа: index.php, show_news.php,
+ * show_search.php, print.php, rss.php.
+ *
+ * @param bool $isFeed true для RSS / JSON-фидов — возвращает 403 Forbidden без HTML.
+ */
+function bz_enforce_site_lock(bool $isFeed = false): void
+{
+    bz_send_noindex_header();
+
+    if (PHP_SAPI === 'cli' || !bz_config('site_lock_enabled', false)) {
+        return;
+    }
+
+    bz_session_start();
+
+    // Выход из гостевого доступа по ?bz_lock_logout=1
+    if (isset($_GET['bz_lock_logout'])) {
+        unset($_SESSION['bz_site_unlocked'], $_SESSION['bz_site_unlock_fp']);
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? bz_url('index.php'));
+        $cleanUri = preg_replace('/([?&])bz_lock_logout=[^&]*(&?)/', '$1', $uri);
+        $cleanUri = rtrim((string) $cleanUri, '?&');
+        bz_redirect($cleanUri !== '' ? $cleanUri : bz_url('index.php'));
+    }
+
+    // Авторизованные пользователи админки проходят без ввода гостевого пароля
+    if (bz_current_user() !== null) {
+        return;
+    }
+
+    $storedHash = (string) bz_config('site_lock_password_hash', '');
+    $expectedFp = $storedHash !== '' ? hash('sha256', $storedHash) : '';
+
+    // Проверяем активную гостевую сессию (и что пароль не был сменён админом)
+    if (
+        !empty($_SESSION['bz_site_unlocked'])
+        && $expectedFp !== ''
+        && hash_equals($expectedFp, (string) ($_SESSION['bz_site_unlock_fp'] ?? ''))
+    ) {
+        return;
+    }
+
+    // Для RSS / JSON-фидов не показываем HTML-форму — сразу 403 Forbidden
+    if ($isFeed) {
+        http_response_code(403);
+        header('X-Robots-Tag: noindex, nofollow, noarchive');
+        exit;
+    }
+
+    $error = '';
+    $now = time();
+    $lockUntil = (int) ($_SESSION['bz_lock_until'] ?? 0);
+
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'site_unlock') {
+        if (!bz_csrf_verify()) {
+            $error = 'Ошибка безопасности (CSRF). Обновите страницу и попробуйте снова.';
+        } elseif ($lockUntil > $now) {
+            $wait = $lockUntil - $now;
+            $error = 'Слишком много неудачных попыток. Повторите через ' . $wait . ' сек.';
+        } elseif ($storedHash === '') {
+            $error = 'Гостевой пароль не задан — доступ открыт только администратору.';
+        } else {
+            // Задержка для защиты от перебора
+            usleep(350000);
+            $inputPass = (string) ($_POST['site_password'] ?? '');
+            if ($inputPass !== '' && password_verify($inputPass, $storedHash)) {
+                session_regenerate_id(true);
+                $_SESSION['bz_site_unlocked'] = true;
+                $_SESSION['bz_site_unlock_fp'] = $expectedFp;
+                unset($_SESSION['bz_lock_fails'], $_SESSION['bz_lock_until']);
+
+                $target = (string) ($_SERVER['REQUEST_URI'] ?? bz_url('index.php'));
+                bz_redirect($target !== '' ? $target : bz_url('index.php'));
+            } else {
+                $fails = (int) ($_SESSION['bz_lock_fails'] ?? 0) + 1;
+                $_SESSION['bz_lock_fails'] = $fails;
+                if ($fails >= 5) {
+                    $_SESSION['bz_lock_until'] = $now + 60;
+                    $_SESSION['bz_lock_fails'] = 0;
+                    $error = 'Слишком много неудачных попыток. Вход заблокирован на 60 секунд.';
+                } else {
+                    $error = 'Неверный пароль.';
+                }
+            }
+        }
+    }
+
+    $lockTitle = trim((string) bz_config('site_lock_title', 'Доступ ограничен')) ?: 'Доступ ограничен';
+    $lockMessage = trim((string) bz_config('site_lock_message', 'Сайт закрыт на технические работы или доступен только по паролю.'));
+    $siteTitle = (string) bz_config('site_title', 'Blogzilla');
+    $adminUrl = bz_url('admin.php');
+    $hasPassword = ($storedHash !== '');
+
+    http_response_code(403);
+    header('Content-Type: text/html; charset=UTF-8');
+    header('X-Robots-Tag: noindex, nofollow, noarchive');
+    ?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title><?php echo bz_e($lockTitle . ' — ' . $siteTitle); ?></title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #0f172a;
+        }
+        .lock-card {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 2rem 1.85rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            text-align: center;
+        }
+        .lock-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 1rem;
+            border-radius: 50%;
+            background: #eff6ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .lock-site {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #64748b;
+            margin-bottom: 0.35rem;
+        }
+        h1 {
+            margin: 0 0 0.65rem;
+            font-size: 1.4rem;
+            line-height: 1.3;
+        }
+        .lock-msg {
+            margin: 0 0 1.4rem;
+            font-size: 0.95rem;
+            line-height: 1.55;
+            color: #475569;
+        }
+        .lock-err {
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem;
+            margin-bottom: 1rem;
+            font-size: 0.88rem;
+            text-align: left;
+        }
+        .lock-form { text-align: left; }
+        .lock-form input[type="password"] {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.98rem;
+            margin-bottom: 0.8rem;
+        }
+        .lock-form input[type="password"]:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .lock-form button {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            background: #2563eb;
+            color: #fff;
+            border: 0;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .lock-form button:hover { background: #1d4ed8; }
+        .lock-foot {
+            margin-top: 1.35rem;
+            padding-top: 1rem;
+            border-top: 1px solid #f1f5f9;
+            font-size: 0.84rem;
+            color: #64748b;
+        }
+        .lock-foot a { color: #2563eb; text-decoration: none; }
+        .lock-foot a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">&#128274;</div>
+    <div class="lock-site"><?php echo bz_e($siteTitle); ?></div>
+    <h1><?php echo bz_e($lockTitle); ?></h1>
+    <?php if ($lockMessage !== ''): ?>
+        <p class="lock-msg"><?php echo nl2br(bz_e($lockMessage)); ?></p>
+    <?php endif; ?>
+
+    <?php if ($error !== ''): ?>
+        <div class="lock-err"><?php echo bz_e($error); ?></div>
+    <?php endif; ?>
+
+    <?php if ($hasPassword): ?>
+        <form method="post" class="lock-form">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="site_unlock">
+            <input type="password" name="site_password" placeholder="Введите пароль доступа" required autofocus>
+            <button type="submit">Войти</button>
+        </form>
+    <?php else: ?>
+        <p class="lock-msg" style="margin-bottom:0;font-size:.86rem;color:#64748b">Вход открыт только для администратора.</p>
+    <?php endif; ?>
+
+    <div class="lock-foot">
+        <a href="<?php echo bz_e($adminUrl); ?>">Вход для администратора &rarr;</a>
+    </div>
+</div>
+</body>
+</html>
+    <?php
+    exit;
+}

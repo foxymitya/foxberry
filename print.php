@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/inc/bootstrap.inc.php';
+bz_enforce_site_lock(false);
 require_once includes_directory . '/show.news.php';
 
 header('Content-Type: text/html; charset=UTF-8');
@@ -25,6 +26,7 @@ $body = trim((string) ($post['full_story'] ?? '')) !== '' ? $post['full_story'] 
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <?php echo bz_head_meta(); ?>
     <title><?php echo bz_e($post['title'] ?? ''); ?> — печать</title>
     <style>
         body { font-family: Georgia, serif; max-width: 720px; margin: 2rem auto; line-height: 1.6; color: #111; }

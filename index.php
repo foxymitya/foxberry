@@ -17,6 +17,7 @@
  */
 
 require_once __DIR__ . '/inc/bootstrap.inc.php';
+bz_enforce_site_lock(false);
 require_once includes_directory . '/show.news.php';
 require_once includes_directory . '/show.comments.php';
 

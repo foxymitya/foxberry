@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/inc/bootstrap.inc.php';
+bz_enforce_site_lock(true);
 require_once includes_directory . '/show.news.php';
 
 header('Content-Type: application/rss+xml; charset=UTF-8');
