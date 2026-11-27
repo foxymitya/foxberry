@@ -1,0 +1,771 @@
+/* ==========================================================================
+   Blogzilla Theme: Simple Modern
+   Чистый современный редакторский минимализм
+   License: GPL-2.0-or-later
+   ========================================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body.sm-body {
+    margin: 0;
+    padding: 0;
+    font-family: Georgia, "Noto Serif", "Times New Roman", serif;
+    font-size: 16.5px;
+    line-height: 1.72;
+    color: #333333;
+    background: #f1f1f1;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: #222222;
+    text-decoration: underline;
+    text-decoration-color: rgba(51, 51, 51, 0.35);
+    text-underline-offset: 3px;
+    transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+a:hover {
+    color: #000000;
+    text-decoration-color: #000000;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* --------------------------------------------------------------------------
+   Двухколоночная editorial-раскладка: белый сайдбар слева + светло-серая лента
+   -------------------------------------------------------------------------- */
+.sm-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 295px minmax(0, 1fr);
+}
+
+.sm-sidebar-col {
+    background: #ffffff;
+    border-right: 1px solid rgba(51, 51, 51, 0.08);
+    padding: 42px 32px 36px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.sm-site-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.sm-site-title a {
+    color: #222222;
+    text-decoration: none;
+}
+
+.sm-site-subtitle {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    color: #707070;
+}
+
+.sm-menu-toggle {
+    display: none;
+    appearance: none;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    color: #333333;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sm-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 22px 0 28px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #eeeeee;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sm-quick-links a {
+    color: #555555;
+    text-decoration: none;
+}
+
+.sm-quick-links a:hover {
+    color: #111111;
+}
+
+/* Виджеты сайдбара */
+.sm-widget {
+    margin-bottom: 28px;
+}
+
+.sm-widget-title {
+    margin: 0 0 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #777777;
+}
+
+.sm-widget-stats {
+    padding-top: 16px;
+    border-top: 1px solid #eeeeee;
+    font-size: 12.5px;
+    color: #707070;
+}
+
+.bz-search-form {
+    display: flex;
+    gap: 6px;
+}
+
+.bz-search-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid #dcdcdc;
+    background: #f9f9f9;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 13.5px;
+    color: #222222;
+}
+
+.bz-search-form input:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: #777777;
+}
+
+.bz-search-form button {
+    appearance: none;
+    border: 1px solid #222222;
+    background: #222222;
+    color: #ffffff;
+    padding: 0 12px;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bz-search-form button:hover {
+    background: #444444;
+    border-color: #444444;
+}
+
+.bz-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.bz-list li {
+    margin-bottom: 5px;
+}
+
+.bz-list li a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 0;
+    color: #444444;
+    text-decoration: none;
+}
+
+.bz-list li a:hover {
+    color: #000000;
+}
+
+.bz-list li.is-active a {
+    color: #000000;
+    font-weight: 700;
+}
+
+.bz-count {
+    font-size: 12px;
+    color: #999999;
+}
+
+.bz-tags-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.bz-tag {
+    display: inline-block;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 12px;
+    color: #555555;
+    background: #f3f3f3;
+    padding: 2px 8px;
+    border-radius: 3px;
+    text-decoration: none;
+}
+
+.bz-tag:hover {
+    background: #222222;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.bz-tags-cloud .bz-tag span {
+    color: #999999;
+    font-size: 11px;
+}
+
+.bz-tags-cloud .bz-tag:hover span {
+    color: #cccccc;
+}
+
+/* --------------------------------------------------------------------------
+   Правая контентная область и воздушные карточки постов
+   -------------------------------------------------------------------------- */
+.sm-content-col {
+    padding: 46px 48px 40px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sm-main {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    flex: 1;
+}
+
+.bz-filter-bar {
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    padding: 14px 24px;
+    margin-bottom: 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    color: #555555;
+}
+
+.bz-empty {
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    padding: 40px 44px;
+    margin-bottom: 28px;
+}
+
+.bz-empty h2 {
+    margin: 0 0 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 24px;
+}
+
+.bz-muted {
+    color: #777777;
+}
+
+/* Карточка поста */
+.sm-card {
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
+    margin-bottom: 36px;
+}
+
+.sm-card-main {
+    padding: 40px 48px 34px;
+}
+
+.sm-entry-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.sm-source-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #666666;
+}
+
+.sm-source-dot::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #666666;
+    display: inline-block;
+}
+
+.sm-src-livejournal::before { background: #2b6cb0; }
+.sm-src-twitter::before { background: #1da1f2; }
+.sm-src-mitya_cutenews::before,
+.sm-src-cutenews::before { background: #38a169; }
+.sm-src-foxhaund_org::before,
+.sm-src-foxhaund::before { background: #dd6b20; }
+.sm-src-tumblr::before { background: #4a5568; }
+
+.sm-cat-label {
+    color: #888888;
+    text-decoration: none;
+}
+
+.sm-cat-label:hover {
+    color: #222222;
+}
+
+.sm-entry-title {
+    margin: 0 0 22px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    color: #222222;
+    overflow-wrap: anywhere;
+}
+
+.sm-card-full .sm-entry-title {
+    font-size: 34px;
+}
+
+.sm-entry-title a {
+    color: #222222;
+    text-decoration: none;
+}
+
+.sm-entry-title a:hover {
+    color: #555555;
+}
+
+.sm-entry-content {
+    overflow-wrap: anywhere;
+}
+
+.sm-story p {
+    margin: 0 0 20px;
+}
+
+.sm-story p:last-child {
+    margin-bottom: 0;
+}
+
+.sm-story blockquote {
+    margin: 22px 0;
+    padding: 4px 0 4px 20px;
+    border-left: 3px solid #222222;
+    color: #555555;
+    font-style: italic;
+}
+
+.sm-story pre,
+.sm-story code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f5f5f5;
+    font-size: 14px;
+}
+
+.sm-story code {
+    padding: 2px 5px;
+    border-radius: 3px;
+}
+
+.sm-story pre {
+    padding: 14px 16px;
+    overflow-x: auto;
+    border-radius: 4px;
+}
+
+/* Особый ритм для коротких постов Twitter */
+.sm-card[data-source="twitter"] .sm-story {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 19px;
+    line-height: 1.55;
+    color: #222222;
+}
+
+.sm-more-wrap {
+    margin: 20px 0 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+/* Нижняя светло-серая полоса метаданных карточки */
+.sm-entry-footer {
+    background: #f7f7f7;
+    border-top: 1px solid #eeeeee;
+    padding: 16px 48px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    color: #707070;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+}
+
+.sm-entry-footer a {
+    color: #555555;
+    text-decoration: none;
+}
+
+.sm-entry-footer a:hover {
+    color: #111111;
+    text-decoration: underline;
+}
+
+.sm-meta-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+/* --------------------------------------------------------------------------
+   Современная плашка-спойлер [author-note]...[/author-note]
+   -------------------------------------------------------------------------- */
+.sm-spoiler {
+    position: relative;
+    border-radius: 6px;
+}
+
+.sm-spoiler:has(.sm-spoiler-overlay):not(.is-unlocked),
+.sm-spoiler.is-locked {
+    min-height: 175px;
+    border: 1px solid #e5e7eb;
+    background: #fafafa;
+}
+
+.sm-spoiler:has(.sm-spoiler-overlay):not(.is-unlocked) .sm-story,
+.sm-spoiler.is-locked .sm-story {
+    filter: blur(6px);
+    opacity: 0.25;
+    user-select: none;
+    pointer-events: none;
+    max-height: 190px;
+    overflow: hidden;
+    padding: 16px;
+}
+
+.sm-spoiler-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(250, 250, 250, 0.88);
+    border-radius: 6px;
+}
+
+.sm-note-box {
+    width: 100%;
+    max-width: 560px;
+    background: #ffffff;
+    border: 1px solid #e2e4e8;
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.sm-note-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #222222;
+}
+
+.sm-note-pill {
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #666666;
+    background: #f1f1f1;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.sm-note-body {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: #444444;
+    margin-bottom: 14px;
+}
+
+.sm-reveal-btn {
+    appearance: none;
+    border: 1px solid #222222;
+    background: #222222;
+    color: #ffffff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.sm-reveal-btn:hover {
+    background: #444444;
+    border-color: #444444;
+}
+
+.sm-spoiler.is-unlocked .sm-spoiler-overlay {
+    position: static;
+    display: block;
+    padding: 0;
+    background: transparent;
+    margin-bottom: 22px;
+}
+
+.sm-spoiler.is-unlocked .sm-note-box {
+    max-width: none;
+    background: #f8f9fa;
+    box-shadow: none;
+    padding: 14px 18px;
+}
+
+.sm-spoiler.is-unlocked .sm-story {
+    filter: none;
+    opacity: 1;
+    max-height: none;
+    pointer-events: auto;
+    user-select: auto;
+    padding: 0;
+}
+
+.sm-spoiler.is-unlocked .sm-reveal-btn {
+    background: #ffffff;
+    color: #333333;
+    border-color: #cccccc;
+    font-size: 12px;
+    padding: 5px 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Пагинация и комментарии
+   -------------------------------------------------------------------------- */
+.bz-pagination {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 12px 0 36px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+}
+
+.bz-page-link,
+.bz-page-current {
+    padding: 6px 13px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    color: #333333;
+    text-decoration: none;
+    border-radius: 3px;
+}
+
+.bz-page-current {
+    background: #222222;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.sm-comments-card {
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
+    padding: 36px 48px;
+    margin-bottom: 36px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.sm-comments-title {
+    margin: 0 0 18px;
+    font-size: 20px;
+}
+
+.sm-comment {
+    padding: 16px 0;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.sm-comment-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.sm-comment-date {
+    color: #888888;
+    font-size: 13px;
+}
+
+.sm-comment-body {
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.sm-comment-reply {
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: #f7f7f7;
+    border-left: 3px solid #222222;
+    font-size: 14px;
+}
+
+.sm-comments-subtitle {
+    margin: 26px 0 12px;
+    font-size: 16px;
+}
+
+.bz-comment-form .bz-form-row {
+    margin-bottom: 14px;
+}
+
+.bz-comment-form label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #444444;
+}
+
+.bz-comment-form input,
+.bz-comment-form textarea {
+    width: 100%;
+    margin-top: 5px;
+    padding: 9px 11px;
+    border: 1px solid #d8d8d8;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14.5px;
+}
+
+.bz-btn {
+    appearance: none;
+    border: 0;
+    background: #222222;
+    color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bz-btn:hover {
+    background: #444444;
+}
+
+.bz-alert {
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    font-size: 14px;
+}
+
+.bz-alert-error { background: #fef2f2; color: #991b1b; }
+.bz-alert-success { background: #f0fdf4; color: #166534; }
+
+/* Подвал */
+.sm-footer {
+    width: 100%;
+    max-width: 780px;
+    margin: 10px auto 0;
+    padding-top: 18px;
+    border-top: 1px solid #dddddd;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    color: #777777;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Адаптивность для планшетов и мобильных
+   -------------------------------------------------------------------------- */
+@media (max-width: 920px) {
+    .sm-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .sm-sidebar-col {
+        border-right: none;
+        border-bottom: 1px solid rgba(51, 51, 51, 0.08);
+        padding: 18px 20px;
+    }
+
+    .sm-site-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .sm-menu-toggle {
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .sm-secondary {
+        display: none;
+        padding-top: 14px;
+    }
+
+    .sm-secondary.is-open {
+        display: block;
+    }
+
+    .sm-content-col {
+        padding: 24px 16px 32px;
+    }
+
+    .sm-card-main {
+        padding: 26px 22px 22px;
+    }
+
+    .sm-entry-footer {
+        padding: 14px 22px;
+    }
+
+    .sm-comments-card {
+        padding: 24px 22px;
+    }
+
+    .sm-entry-title {
+        font-size: 24px;
+    }
+}

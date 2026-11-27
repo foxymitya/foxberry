@@ -1,0 +1,12 @@
+<div class="sm-comment" id="comment-{id}">
+    <div class="sm-comment-head">
+        <strong>{author}</strong>
+        <span class="sm-comment-date">{date}</span>
+    </div>
+    <div class="sm-comment-body">{comment}</div>
+    [reply]
+    <div class="sm-comment-reply">
+        <strong>Ответ автора:</strong> {reply}
+    </div>
+    [/reply]
+</div>
