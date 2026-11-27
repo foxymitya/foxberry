@@ -22,10 +22,11 @@ function bz_handle_comment_submit(int $postId): array
     $mail = trim((string) ($_POST['mail'] ?? ''));
     $homepage = trim((string) ($_POST['homepage'] ?? ''));
     $comment = trim((string) ($_POST['comment'] ?? ''));
-    $honeypot = trim((string) ($_POST['website_hp'] ?? ''));
 
-    if ($honeypot !== '') {
-        return ['error' => 'Сработала защита от спама.'];
+    // Проверка гибридной капчи (honeypot + builtin/turnstile/hcaptcha; админы обходят)
+    $captchaErr = bz_captcha_verify();
+    if ($captchaErr !== null) {
+        return ['error' => $captchaErr];
     }
     if ($author === '' || $comment === '') {
         return ['error' => 'Укажите имя и текст комментария.'];
@@ -97,16 +98,29 @@ function bz_render_comments(string $theme, int $postId): string
         return '<p class="bz-muted">Комментариев пока нет.</p>';
     }
 
+    $gravatarEnabled = (bool) bz_config('gravatar_enabled', true);
+    $gravatarSize = max(16, min(256, (int) bz_config('gravatar_size', 48)));
+    $gravatarDefault = (string) bz_config('gravatar_default', 'retro');
+
     $out = '';
     foreach ($comments as $c) {
         $reply = trim((string) ($c['reply'] ?? ''));
+        $authorName = (string) ($c['author'] ?? 'Гость');
+        $avatarUrl = '';
+        $avatarImg = '';
+        if ($gravatarEnabled) {
+            $avatarUrl = bz_gravatar_url((string) ($c['mail'] ?? ''), $gravatarSize, $gravatarDefault);
+            $avatarImg = '<img class="bz-avatar" src="' . bz_e($avatarUrl) . '" alt="' . bz_e($authorName) . '" width="' . $gravatarSize . '" height="' . $gravatarSize . '" loading="lazy">';
+        }
         $item = bz_tpl_block($tpl, 'reply', $reply !== '');
         $out .= strtr($item, [
-            '{id}'      => (string) ((int) ($c['id'] ?? 0)),
-            '{author}'  => bz_e($c['author'] ?? 'Гость'),
-            '{date}'    => bz_e(bz_format_date($c['date'] ?? 0)),
-            '{comment}' => nl2br(bz_e($c['comment'] ?? '')),
-            '{reply}'   => nl2br(bz_e($reply)),
+            '{id}'         => (string) ((int) ($c['id'] ?? 0)),
+            '{author}'     => bz_e($authorName),
+            '{date}'       => bz_e(bz_format_date($c['date'] ?? 0)),
+            '{comment}'    => nl2br(bz_e($c['comment'] ?? '')),
+            '{reply}'      => nl2br(bz_e($reply)),
+            '{avatar}'     => bz_e($avatarUrl),
+            '{avatar-img}' => $avatarImg,
         ]);
     }
     return $out;
@@ -135,6 +149,7 @@ function bz_render_comment_form(int $postId, array $flash = []): string
         . '<div class="bz-form-row"><label>Имя *<input type="text" name="author" required maxlength="80"></label></div>'
         . '<div class="bz-form-row"><label>E-mail (не публикуется)<input type="email" name="mail" maxlength="120"></label></div>'
         . '<div class="bz-form-row"><label>Комментарий *<textarea name="comment" rows="4" required maxlength="4000"></textarea></label></div>'
+        . bz_captcha_render_html()
         . '<button type="submit" class="bz-btn">Отправить комментарий</button>'
         . '</form>';
 }

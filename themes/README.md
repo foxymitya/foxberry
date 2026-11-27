@@ -93,6 +93,8 @@ themes/<theme-slug>/
 
 ### 3. `comment.tpl`
 * `{id}`, `{author}`, `{date}`, `{comment}`, `{reply}`
+* `{avatar}` — URL аватара Gravatar (SHA-256, пустая строка если `gravatar_enabled = false`)
+* `{avatar-img}` — готовый `<img class="bz-avatar" ...>` (пустая строка если Gravatar отключён)
 * `[reply]...[/reply]` — условный блок ответа автора на комментарий
 
 ### 4. `sidebar.tpl`

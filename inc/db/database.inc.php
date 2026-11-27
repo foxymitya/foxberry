@@ -22,9 +22,14 @@ return [
         'avatar'       => ['type' => 'string', 'default' => ''],
         'last_visit'   => ['type' => 'int', 'default' => 0],
         'homepage'     => ['type' => 'string', 'default' => ''],
-        'location'     => ['type' => 'string', 'default' => ''],
-        'about'        => ['type' => 'text', 'default' => ''],
-        'deleted'      => ['type' => 'bool', 'default' => 0],
+        'location'             => ['type' => 'string', 'default' => ''],
+        'about'                => ['type' => 'text', 'default' => ''],
+        'deleted'              => ['type' => 'bool', 'default' => 0],
+        // 2FA (TOTP RFC 6238)
+        'totp_enabled'         => ['type' => 'bool', 'default' => 0],
+        'totp_secret'          => ['type' => 'string', 'default' => ''],
+        'totp_recovery_hashes' => ['type' => 'array', 'default' => []],
+        'totp_last_step'       => ['type' => 'int', 'default' => 0],
     ],
 
     'categories' => [

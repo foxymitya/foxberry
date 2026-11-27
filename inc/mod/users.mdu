@@ -1,16 +1,20 @@
 <?php
 /**
- * Blogzilla Admin Module: Пользователи и смена пароля.
+ * Blogzilla Admin Module: Пользователи, смена пароля и 2FA (TOTP RFC 6238).
  *
  * @package Blogzilla
  * @license GPL-2.0-or-later
  */
+
+$uid = (int) ($currentUser['id'] ?? 0);
+$newRecoveryCodes = [];
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
         $flashError = 'Ошибка CSRF.';
     } else {
         $act = (string) ($_POST['action'] ?? '');
+
         if ($act === 'change_password') {
             $newPass = (string) ($_POST['new_password'] ?? '');
             if (mb_strlen($newPass) < 6) {
@@ -18,18 +22,131 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } else {
                 $sql->update([
                     'table'  => 'users',
-                    'where'  => ['id' => (int) ($currentUser['id'] ?? 0)],
+                    'where'  => ['id' => $uid],
                     'values' => ['password' => password_hash($newPass, PASSWORD_DEFAULT)],
                 ]);
                 $flashSuccess = 'Пароль успешно обновлён.';
+            }
+        } elseif ($act === 'totp_start') {
+            $_SESSION['bz_totp_setup_secret'] = bz_totp_generate_secret(20);
+        } elseif ($act === 'totp_cancel') {
+            unset($_SESSION['bz_totp_setup_secret']);
+        } elseif ($act === 'totp_confirm') {
+            $setupSecret = (string) ($_SESSION['bz_totp_setup_secret'] ?? '');
+            $code = trim((string) ($_POST['totp_code'] ?? ''));
+            if ($setupSecret === '') {
+                $flashError = 'Сессия настройки 2FA истекла. Начните настройку заново.';
+            } else {
+                $matchedStep = bz_totp_verify($setupSecret, $code, 0);
+                if ($matchedStep === null) {
+                    $flashError = 'Неверный 6-значный код. Проверьте время на устройстве и повторите ввод.';
+                } else {
+                    $rec = bz_totp_generate_recovery_codes(8);
+                    $sql->update([
+                        'table'  => 'users',
+                        'where'  => ['id' => $uid],
+                        'values' => [
+                            'totp_enabled'         => 1,
+                            'totp_secret'          => $setupSecret,
+                            'totp_recovery_hashes' => $rec['hashes'],
+                            'totp_last_step'       => $matchedStep,
+                        ],
+                    ]);
+                    unset($_SESSION['bz_totp_setup_secret']);
+                    $newRecoveryCodes = $rec['plain'];
+                    $currentUser = bz_current_user() ?? $currentUser;
+                    $flashSuccess = 'Двухфакторная аутентификация (2FA / TOTP) успешно активирована! Сохраните одноразовые recovery-коды ниже.';
+                }
+            }
+        } elseif ($act === 'totp_disable') {
+            $confirmPass = (string) ($_POST['confirm_password'] ?? '');
+            $confirmCode = trim((string) ($_POST['confirm_totp'] ?? ''));
+            $passOk = ($confirmPass !== '' && bz_verify_user_password($currentUser, $confirmPass));
+            $codeOk = ($confirmCode !== '' && bz_totp_verify((string) ($currentUser['totp_secret'] ?? ''), $confirmCode, (int) ($currentUser['totp_last_step'] ?? 0)) !== null);
+
+            if (!$passOk && !$codeOk) {
+                $flashError = 'Для отключения 2FA введите текущий пароль или действующий 6-значный код TOTP.';
+            } else {
+                $sql->update([
+                    'table'  => 'users',
+                    'where'  => ['id' => $uid],
+                    'values' => [
+                        'totp_enabled'         => 0,
+                        'totp_secret'          => '',
+                        'totp_recovery_hashes' => [],
+                        'totp_last_step'       => 0,
+                    ],
+                ]);
+                $currentUser = bz_current_user() ?? $currentUser;
+                $flashSuccess = 'Двухфакторная аутентификация отключена.';
             }
         }
     }
 }
 
 $users = $sql->select(['table' => 'users', 'where' => ['deleted' => 0]]);
+$totpEnabled = !empty($currentUser['totp_enabled']) && trim((string) ($currentUser['totp_secret'] ?? '')) !== '';
+$setupSecret = (string) ($_SESSION['bz_totp_setup_secret'] ?? '');
+$recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($currentUser['totp_recovery_hashes']) : 0;
 ?>
-<h2>Пользователи</h2>
+<h2>Пользователи и безопасность</h2>
+
+<?php if (!empty($newRecoveryCodes)): ?>
+<div class="alert alert-ok" style="border:2px solid #16a34a">
+    <strong>Одноразовые Recovery-коды (показываются один раз!):</strong><br>
+    <p style="margin:.4rem 0">Сохраните их в надёжном месте (например, в менеджере паролей). Каждый код можно использовать один раз вместо TOTP при потере телефона:</p>
+    <pre style="background:#fff;padding:.75rem 1rem;border:1px solid #86efac;border-radius:6px;margin:.5rem 0 0;font-size:.95rem;user-select:all"><?php echo bz_e(implode("\n", $newRecoveryCodes)); ?></pre>
+</div>
+<?php endif; ?>
+
+<div class="card">
+    <h3>Двухфакторная аутентификация (2FA / TOTP) для <code><?php echo bz_e($currentUser['username'] ?? ''); ?></code></h3>
+    <?php if ($totpEnabled): ?>
+        <p>Статус: <span class="badge badge-approved">Включена (RFC 6238)</span> &middot; Осталось recovery-кодов: <strong><?php echo $recoveryLeft; ?></strong></p>
+        <form method="post" style="max-width:460px;margin-top:.75rem">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="totp_disable">
+            <div class="row2">
+                <label>Текущий пароль<input type="password" name="confirm_password" placeholder="Или введите код TOTP справа"></label>
+                <label>Либо 6-значный код TOTP<input type="text" name="confirm_totp" inputmode="numeric" placeholder="123456"></label>
+            </div>
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Отключить 2FA для вашего аккаунта?')">Отключить 2FA</button>
+        </form>
+    <?php elseif ($setupSecret !== ''):
+        $issuer = (string) bz_config('site_title', 'Blogzilla');
+        $account = (string) ($currentUser['username'] ?? 'admin');
+        $otpUri = bz_totp_otpauth_uri($issuer, $account, $setupSecret);
+        $qrSvg = bz_qr_render_svg($otpUri, 200);
+    ?>
+        <p>Отсканируйте локальный QR-код (секрет <strong>не отправляется</strong> на внешние сервисы) в Google Authenticator, Apple Passwords, 1Password или Bitwarden, затем введите первый 6-значный код:</p>
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:flex-start;margin:1rem 0">
+            <div style="background:#fff;padding:.6rem;border:1px solid #cbd5e1;border-radius:8px"><?php echo $qrSvg; ?></div>
+            <div style="flex:1;min-width:240px">
+                <p style="margin-top:0"><strong>Текстовый ключ (Base32):</strong><br><code style="font-size:1rem;user-select:all;background:#f1f5f9;padding:.25rem .45rem;border-radius:4px"><?php echo bz_e($setupSecret); ?></code></p>
+                <p><a class="btn btn-sm btn-sec" href="<?php echo bz_e($otpUri); ?>">Открыть в менеджере паролей (otpauth://)</a></p>
+                <form method="post" style="max-width:300px;margin-top:1rem">
+                    <?php echo bz_csrf_field(); ?>
+                    <input type="hidden" name="action" value="totp_confirm">
+                    <label>Введите 6-значный код для активации *<input type="text" name="totp_code" required autofocus inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
+                    <button type="submit" class="btn">Подтвердить и включить 2FA</button>
+                </form>
+                <form method="post" style="margin-top:.5rem">
+                    <?php echo bz_csrf_field(); ?>
+                    <input type="hidden" name="action" value="totp_cancel">
+                    <button type="submit" class="btn btn-sm btn-sec">Отмена</button>
+                </form>
+            </div>
+        </div>
+    <?php else: ?>
+        <p>Статус: <span class="badge badge-pending">Отключена</span>. Рекомендуется включить 2FA для защиты админ-панели.</p>
+        <form method="post">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="totp_start">
+            <button type="submit" class="btn">Настроить 2FA (TOTP)</button>
+        </form>
+    <?php endif; ?>
+</div>
+
 <div class="card">
     <h3>Сменить свой пароль (<?php echo bz_e($currentUser['username'] ?? ''); ?>)</h3>
     <form method="post" style="max-width:360px">
@@ -42,13 +159,14 @@ $users = $sql->select(['table' => 'users', 'where' => ['deleted' => 0]]);
 
 <div class="card">
     <table>
-        <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>Последний визит</th></tr></thead>
+        <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>2FA</th><th>Последний визит</th></tr></thead>
         <tbody>
         <?php foreach ($users as $u): ?>
             <tr>
                 <td><?php echo (int) ($u['id'] ?? 0); ?></td>
                 <td><strong><?php echo bz_e($u['username'] ?? ''); ?></strong></td>
                 <td><?php echo bz_e($u['name'] ?? ''); ?></td>
+                <td><?php echo !empty($u['totp_enabled']) ? '<span class="badge badge-approved">TOTP</span>' : '<span class="badge">off</span>'; ?></td>
                 <td><?php echo bz_e(bz_format_date($u['last_visit'] ?? 0)); ?></td>
             </tr>
         <?php endforeach; ?>

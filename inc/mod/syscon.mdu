@@ -24,6 +24,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $config['comments_enabled']    = !empty($_POST['comments_enabled']);
         $config['comments_moderate']   = !empty($_POST['comments_moderate']);
 
+        // Gravatar для комментариев
+        $config['gravatar_enabled']    = !empty($_POST['gravatar_enabled']);
+        $gravDef = (string) ($_POST['gravatar_default'] ?? 'retro');
+        $config['gravatar_default']    = in_array($gravDef, ['retro', 'identicon', 'mp', 'wavatar', 'monsterid'], true) ? $gravDef : 'retro';
+        $config['gravatar_size']       = max(16, min(256, (int) ($_POST['gravatar_size'] ?? 48)));
+
+        // Гибридная капча
+        $capMode = (string) ($_POST['captcha_mode'] ?? 'builtin');
+        $config['captcha_mode']        = in_array($capMode, ['none', 'builtin', 'turnstile', 'hcaptcha'], true) ? $capMode : 'builtin';
+        $config['captcha_site_key']    = trim((string) ($_POST['captcha_site_key'] ?? ''));
+        $newCapSecret = trim((string) ($_POST['captcha_secret_key'] ?? ''));
+        if ($newCapSecret !== '') {
+            $config['captcha_secret_key'] = $newCapSecret;
+        }
+
         // Приватный режим, техработы и noindex
         $config['noindex_enabled']     = !empty($_POST['noindex_enabled']);
         $config['site_lock_enabled']   = !empty($_POST['site_lock_enabled']);
@@ -88,6 +103,36 @@ $hasApiToken = trim((string) bz_config('api_token_hash', '')) !== '';
     <label><input type="checkbox" name="allow_theme_preview" value="1" style="width:auto" <?php echo bz_config('allow_theme_preview', true) ? 'checked' : ''; ?>> Разрешить предпросмотр тем через <code>?theme=...</code></label>
     <label><input type="checkbox" name="comments_enabled" value="1" style="width:auto" <?php echo bz_config('comments_enabled', true) ? 'checked' : ''; ?>> Включить комментарии</label>
     <label><input type="checkbox" name="comments_moderate" value="1" style="width:auto" <?php echo bz_config('comments_moderate', false) ? 'checked' : ''; ?>> Премодерация комментариев</label>
+
+    <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
+    <h3 style="margin-top:0">Gravatar и антиспам-капча комментариев</h3>
+    <label><input type="checkbox" name="gravatar_enabled" value="1" style="width:auto" <?php echo bz_config('gravatar_enabled', true) ? 'checked' : ''; ?>> Показывать аватары Gravatar (SHA-256) в комментариях</label>
+    <div class="row2">
+        <label>Стиль Gravatar по умолчанию
+            <?php $curGrav = (string) bz_config('gravatar_default', 'retro'); ?>
+            <select name="gravatar_default">
+                <?php foreach (['retro' => 'retro (пиксель-арт)', 'identicon' => 'identicon', 'mp' => 'mp (силуэт)', 'wavatar' => 'wavatar', 'monsterid' => 'monsterid'] as $gk => $gl): ?>
+                    <option value="<?php echo $gk; ?>" <?php echo $curGrav === $gk ? 'selected' : ''; ?>><?php echo $gl; ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label>Размер аватара (px)<input type="number" name="gravatar_size" min="16" max="256" value="<?php echo (int) bz_config('gravatar_size', 48); ?>"></label>
+    </div>
+    <div class="row2">
+        <label>Режим капчи для комментариев
+            <?php $curCap = (string) bz_config('captcha_mode', 'builtin'); ?>
+            <select name="captcha_mode">
+                <option value="builtin" <?php echo $curCap === 'builtin' ? 'selected' : ''; ?>>builtin — встроенная (арифметика + honeypot + таймер)</option>
+                <option value="turnstile" <?php echo $curCap === 'turnstile' ? 'selected' : ''; ?>>turnstile — Cloudflare Turnstile</option>
+                <option value="hcaptcha" <?php echo $curCap === 'hcaptcha' ? 'selected' : ''; ?>>hcaptcha — hCaptcha</option>
+                <option value="none" <?php echo $curCap === 'none' ? 'selected' : ''; ?>>none — отключено (только honeypot)</option>
+            </select>
+        </label>
+        <label>Captcha Site Key (для Turnstile / hCaptcha)<input type="text" name="captcha_site_key" value="<?php echo bz_e(bz_config('captcha_site_key', '')); ?>"></label>
+    </div>
+    <label>Captcha Secret Key (оставьте пустым, чтобы не менять; <?php echo trim((string) bz_config('captcha_secret_key', '')) !== '' ? 'задан' : 'не задан'; ?>)
+        <input type="password" name="captcha_secret_key" autocomplete="new-password" placeholder="Только для Turnstile / hCaptcha">
+    </label>
 
     <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
     <h3 style="margin-top:0">Приватность, техработы и индексация</h3>

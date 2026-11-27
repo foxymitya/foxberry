@@ -769,3 +769,7 @@ img {
         font-size: 24px;
     }
 }
+
+/* Gravatar in comments */
+.sm-comment-author { display: flex; align-items: center; gap: 10px; }
+.bz-avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e5e5e5; background: #f5f5f5; }

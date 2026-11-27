@@ -1,6 +1,9 @@
 <div class="bz-comment" id="comment-{id}">
     <div class="bz-comment-head">
-        <strong>{author}</strong>
+        <div class="bz-comment-author">
+            {avatar-img}
+            <strong>{author}</strong>
+        </div>
         <span class="bz-muted">{date}</span>
     </div>
     <div class="bz-comment-body">{comment}</div>

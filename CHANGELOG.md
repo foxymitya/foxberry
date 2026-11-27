@@ -12,6 +12,16 @@
 
 ---
 
+## [0.5.0] — 2026-11-27
+
+### Added
+- **Gravatar для комментариев:** генерация SHA-256 URL (`bz_gravatar_url()`), настройка стиля (`retro`, `identicon`, `mp`, `wavatar`, `monsterid`) и размера в админке (`admin.php?mod=syscon`), шаблонные теги `{avatar}` и `{avatar-img}` в `comment.tpl` (`themes/default/` и `themes/simple-modern/`).
+- **Гибридная капча (`inc/captcha.inc.php`):** выбор режима в админке — `builtin` (100% локальная арифметика в сессии + `honeypot` + проверка времени заполнения `>= 2` сек), `turnstile` (Cloudflare Turnstile `siteverify`), `hcaptcha` (hCaptcha `siteverify`) или `none`. Авторизованные админы обходят капчу.
+- **2FA для админки — TOTP (RFC 6238, `inc/totp.inc.php`):** 6-значные коды (период 30с, допуск `±1` шаг, защита от replay через `totp_last_step`), 8 одноразовых recovery-кодов (`XXXX-XXXX`, хранятся как `password_hash()`), 2-шаговый вход в `admin.php` с TTL 5 минут и лимитом попыток, UI настройки и отключения в `admin.php?mod=users`.
+- **100% локальный SVG QR-код:** встроенный PHP QR-энкодер (Byte mode, ECC Level L, Versions 1..10) без отправки `otpauth://` секрета на сторонние серверы.
+
+---
+
 ## [0.4.1] — 2026-11-27
 
 ### Changed

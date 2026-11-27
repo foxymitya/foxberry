@@ -59,7 +59,43 @@ function bz_is_logged_in(): bool
     return bz_current_user() !== null;
 }
 
-function bz_attempt_login(string $username, string $password): bool
+function bz_finalize_user_session(int $userId): void
+{
+    global $sql;
+    bz_session_start();
+    session_regenerate_id(true);
+    $_SESSION['bz_user_id'] = $userId;
+    unset($_SESSION['bz_2fa_pending']);
+    $sql->update([
+        'table'  => 'users',
+        'where'  => ['id' => $userId],
+        'values' => ['last_visit' => time()],
+    ]);
+}
+
+function bz_verify_user_password(array $user, string $password): bool
+{
+    global $sql;
+    $storedHash = (string) ($user['password'] ?? '');
+    if (str_starts_with($storedHash, '$2y$') || str_starts_with($storedHash, '$argon2')) {
+        return password_verify($password, $storedHash);
+    }
+    if ($storedHash !== '' && hash_equals($storedHash, md5($password))) {
+        $sql->update([
+            'table'  => 'users',
+            'where'  => ['id' => (int) $user['id']],
+            'values' => ['password' => password_hash($password, PASSWORD_DEFAULT)],
+        ]);
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Шаг 1 входа в админку.
+ * Возвращает: 'ok' | '2fa' | 'fail'.
+ */
+function bz_attempt_login(string $username, string $password): string
 {
     global $sql;
     bz_session_start();
@@ -69,36 +105,103 @@ function bz_attempt_login(string $username, string $password): bool
         'limit' => [1],
     ]);
     if (empty($rows)) {
-        return false;
+        return 'fail';
     }
     $user = $rows[0];
-    $storedHash = (string) ($user['password'] ?? '');
+    if (!bz_verify_user_password($user, $password)) {
+        return 'fail';
+    }
 
-    $ok = false;
-    if (str_starts_with($storedHash, '$2y$') || str_starts_with($storedHash, '$argon2')) {
-        $ok = password_verify($password, $storedHash);
-    } elseif ($storedHash !== '' && hash_equals($storedHash, md5($password))) {
-        // Плавная миграция legacy MD5-хэша в современный password_hash()
-        $ok = true;
+    if (!empty($user['totp_enabled']) && trim((string) ($user['totp_secret'] ?? '')) !== '') {
+        session_regenerate_id(true);
+        $_SESSION['bz_2fa_pending'] = [
+            'user_id' => (int) $user['id'],
+            'ts'      => time(),
+            'fails'   => 0,
+        ];
+        return '2fa';
+    }
+
+    bz_finalize_user_session((int) $user['id']);
+    return 'ok';
+}
+
+/**
+ * Возвращает пользователя, ожидающего ввод 2FA (TTL 5 минут), либо null.
+ */
+function bz_2fa_pending_user(): ?array
+{
+    global $sql;
+    bz_session_start();
+    $pending = $_SESSION['bz_2fa_pending'] ?? null;
+    if (!is_array($pending) || empty($pending['user_id'])) {
+        return null;
+    }
+    if (time() - (int) ($pending['ts'] ?? 0) > 300) {
+        unset($_SESSION['bz_2fa_pending']);
+        return null;
+    }
+    $rows = $sql->select([
+        'table' => 'users',
+        'where' => ['id' => (int) $pending['user_id'], 'deleted' => 0],
+        'limit' => [1],
+    ]);
+    return $rows[0] ?? null;
+}
+
+/**
+ * Шаг 2 входа: проверка 6-значного TOTP кода или одноразового recovery-кода.
+ *
+ * @return array{ok: bool, error: string}
+ */
+function bz_complete_2fa_login(string $code): array
+{
+    global $sql;
+    bz_session_start();
+    $user = bz_2fa_pending_user();
+    if ($user === null) {
+        return ['ok' => false, 'error' => 'Время ожидания 2FA истекло. Войдите снова.'];
+    }
+
+    usleep(300000);
+    $uid = (int) $user['id'];
+    $secret = (string) ($user['totp_secret'] ?? '');
+    $lastStep = (int) ($user['totp_last_step'] ?? 0);
+
+    // 1. Проверка 6-значного TOTP
+    $matchedStep = bz_totp_verify($secret, $code, $lastStep);
+    if ($matchedStep !== null) {
         $sql->update([
             'table'  => 'users',
-            'where'  => ['id' => (int) $user['id']],
-            'values' => ['password' => password_hash($password, PASSWORD_DEFAULT)],
+            'where'  => ['id' => $uid],
+            'values' => ['totp_last_step' => $matchedStep],
         ]);
+        bz_finalize_user_session($uid);
+        return ['ok' => true, 'error' => ''];
     }
 
-    if (!$ok) {
-        return false;
+    // 2. Проверка одноразового recovery-кода XXXX-XXXX
+    $hashes = is_array($user['totp_recovery_hashes'] ?? null) ? $user['totp_recovery_hashes'] : [];
+    $remaining = bz_totp_consume_recovery_code($code, $hashes);
+    if ($remaining !== null) {
+        $sql->update([
+            'table'  => 'users',
+            'where'  => ['id' => $uid],
+            'values' => ['totp_recovery_hashes' => $remaining],
+        ]);
+        bz_finalize_user_session($uid);
+        return ['ok' => true, 'error' => ''];
     }
 
-    session_regenerate_id(true);
-    $_SESSION['bz_user_id'] = (int) $user['id'];
-    $sql->update([
-        'table'  => 'users',
-        'where'  => ['id' => (int) $user['id']],
-        'values' => ['last_visit' => time()],
-    ]);
-    return true;
+    // Лимит неудачных попыток (5 попыток -> сброс 2FA сессии)
+    $fails = (int) ($_SESSION['bz_2fa_pending']['fails'] ?? 0) + 1;
+    $_SESSION['bz_2fa_pending']['fails'] = $fails;
+    if ($fails >= 5) {
+        unset($_SESSION['bz_2fa_pending']);
+        return ['ok' => false, 'error' => 'Слишком много неверных кодов. Введите логин и пароль заново.'];
+    }
+
+    return ['ok' => false, 'error' => 'Неверный код TOTP или recovery-код.'];
 }
 
 function bz_logout(): void

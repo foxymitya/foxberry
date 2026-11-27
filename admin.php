@@ -21,12 +21,27 @@ if ($mod === 'logout') {
     bz_redirect(bz_url('admin.php'));
 }
 
-// Обработка входа
+// Обработка входа (включая 2-шаговый 2FA TOTP)
 if (!bz_is_logged_in()) {
+    if (isset($_GET['cancel_2fa'])) {
+        unset($_SESSION['bz_2fa_pending']);
+        bz_redirect(bz_url('admin.php'));
+    }
+
     $hasUsers = $sql->table_count('users') > 0;
+    $pending2faUser = bz_2fa_pending_user();
+
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if (!bz_csrf_verify()) {
             $loginError = 'Ошибка CSRF. Обновите страницу.';
+        } elseif (($_POST['action'] ?? '') === 'verify_2fa') {
+            $code = trim((string) ($_POST['totp_code'] ?? ''));
+            $res2fa = bz_complete_2fa_login($code);
+            if ($res2fa['ok']) {
+                bz_redirect(bz_url('admin.php'));
+            }
+            $loginError = $res2fa['error'];
+            $pending2faUser = bz_2fa_pending_user();
         } elseif (!$hasUsers && ($_POST['action'] ?? '') === 'setup_admin') {
             $u = trim((string) ($_POST['username'] ?? 'admin'));
             $p = (string) ($_POST['password'] ?? '');
@@ -49,10 +64,14 @@ if (!bz_is_logged_in()) {
         } else {
             $u = trim((string) ($_POST['username'] ?? ''));
             $p = (string) ($_POST['password'] ?? '');
-            if (bz_attempt_login($u, $p)) {
+            $status = bz_attempt_login($u, $p);
+            if ($status === 'ok') {
                 bz_redirect(bz_url('admin.php'));
+            } elseif ($status === '2fa') {
+                $pending2faUser = bz_2fa_pending_user();
+            } else {
+                $loginError = 'Неверный логин или пароль.';
             }
-            $loginError = 'Неверный логин или пароль.';
         }
     }
     ?>
@@ -63,27 +82,41 @@ if (!bz_is_logged_in()) {
     <title>Вход — <?php echo bz_e(BLOGZILLA_NAME); ?></title>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background: #f2f4f7; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-        .box { background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.08); width: 100%; max-width: 360px; }
+        .box { background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.08); width: 100%; max-width: 380px; }
         h1 { margin: 0 0 1rem; font-size: 1.4rem; }
         label { display: block; margin-bottom: .75rem; font-size: .9rem; }
         input[type=text], input[type=password] { width: 100%; box-sizing: border-box; padding: .55rem .7rem; margin-top: .25rem; border: 1px solid #cbd5e1; border-radius: 5px; }
         button { width: 100%; padding: .65rem; background: #2563eb; color: #fff; border: 0; border-radius: 5px; font-weight: 600; cursor: pointer; }
         .err { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 5px; margin-bottom: 1rem; font-size: .9rem; }
+        .hint { font-size: .84rem; color: #475569; margin: 0 0 1rem; line-height: 1.45; }
         .foot { margin-top: 1rem; font-size: .8rem; color: #64748b; text-align: center; }
     </style>
 </head>
 <body>
 <div class="box">
-    <h1><?php echo $hasUsers ? 'Вход в Blogzilla' : 'Первичная настройка'; ?></h1>
-    <?php if ($loginError !== ''): ?><div class="err"><?php echo bz_e($loginError); ?></div><?php endif; ?>
-    <form method="post">
-        <?php echo bz_csrf_field(); ?>
-        <?php if (!$hasUsers): ?><input type="hidden" name="action" value="setup_admin"><?php endif; ?>
-        <label>Логин<input type="text" name="username" required autofocus value="<?php echo $hasUsers ? '' : 'admin'; ?>"></label>
-        <label>Пароль<input type="password" name="password" required></label>
-        <button type="submit"><?php echo $hasUsers ? 'Войти' : 'Создать администратора'; ?></button>
-    </form>
-    <div class="foot"><a href="<?php echo bz_e(bz_url('index.php')); ?>">&larr; На сайт</a></div>
+    <?php if ($pending2faUser !== null): ?>
+        <h1>Подтверждение 2FA</h1>
+        <p class="hint">Введите 6-значный код из приложения-аутентификатора или одноразовый recovery-код (<code>XXXX-XXXX</code>) для <strong><?php echo bz_e($pending2faUser['username'] ?? ''); ?></strong>.</p>
+        <?php if ($loginError !== ''): ?><div class="err"><?php echo bz_e($loginError); ?></div><?php endif; ?>
+        <form method="post">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="verify_2fa">
+            <label>Код 2FA / Recovery-код<input type="text" name="totp_code" required autofocus autocomplete="one-time-code" placeholder="123456 или XXXX-XXXX"></label>
+            <button type="submit">Подтвердить вход</button>
+        </form>
+        <div class="foot"><a href="admin.php?cancel_2fa=1">&larr; Вернуться к вводу пароля</a></div>
+    <?php else: ?>
+        <h1><?php echo $hasUsers ? 'Вход в Blogzilla' : 'Первичная настройка'; ?></h1>
+        <?php if ($loginError !== ''): ?><div class="err"><?php echo bz_e($loginError); ?></div><?php endif; ?>
+        <form method="post">
+            <?php echo bz_csrf_field(); ?>
+            <?php if (!$hasUsers): ?><input type="hidden" name="action" value="setup_admin"><?php endif; ?>
+            <label>Логин<input type="text" name="username" required autofocus value="<?php echo $hasUsers ? '' : 'admin'; ?>"></label>
+            <label>Пароль<input type="password" name="password" required></label>
+            <button type="submit"><?php echo $hasUsers ? 'Войти' : 'Создать администратора'; ?></button>
+        </form>
+        <div class="foot"><a href="<?php echo bz_e(bz_url('index.php')); ?>">&larr; На сайт</a></div>
+    <?php endif; ?>
 </div>
 </body>
 </html>

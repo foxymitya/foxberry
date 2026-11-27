@@ -31,6 +31,16 @@ return [
     'comments_moderate'=> false,
     'flood_time'       => 30, // Секунд между комментариями с одного IP
 
+    // Gravatar для комментариев
+    'gravatar_enabled' => true,
+    'gravatar_default' => 'retro', // retro | identicon | mp | wavatar | monsterid
+    'gravatar_size'    => 48,
+
+    // Гибридная капча для комментариев
+    'captcha_mode'       => 'builtin', // none | builtin | turnstile | hcaptcha
+    'captcha_site_key'   => '',
+    'captcha_secret_key' => '',
+
     // Приватный режим, техработы и защита от индексации
     'noindex_enabled'         => false,
     'site_lock_enabled'       => false,

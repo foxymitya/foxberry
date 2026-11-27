@@ -164,3 +164,15 @@ function bz_redirect(string $url): never
     header('Location: ' . $url);
     exit;
 }
+
+/**
+ * Возвращает URL аватара Gravatar (SHA-256) для e-mail адреса.
+ */
+function bz_gravatar_url(string $email, int $size = 48, string $default = 'retro'): string
+{
+    $allowedDefaults = ['retro', 'identicon', 'mp', 'wavatar', 'monsterid'];
+    $safeDefault = in_array($default, $allowedDefaults, true) ? $default : 'retro';
+    $safeSize = max(16, min(256, $size));
+    $hash = hash('sha256', strtolower(trim($email)));
+    return 'https://www.gravatar.com/avatar/' . $hash . '?s=' . $safeSize . '&d=' . $safeDefault . '&r=g';
+}

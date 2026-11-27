@@ -84,3 +84,6 @@ img { max-width: 100%; height: auto; }
 
 .bz-footer { border-top: 1px solid #e2e8f0; background: #fff; padding: 1.25rem 0; margin-top: 2rem; font-size: .86rem; color: #64748b; }
 .bz-footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+
+.bz-comment-author { display: flex; align-items: center; gap: .55rem; }
+.bz-avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e2e8f0; background: #f1f5f9; }

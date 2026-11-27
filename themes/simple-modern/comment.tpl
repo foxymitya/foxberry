@@ -1,6 +1,9 @@
 <div class="sm-comment" id="comment-{id}">
     <div class="sm-comment-head">
-        <strong>{author}</strong>
+        <div class="sm-comment-author">
+            {avatar-img}
+            <strong>{author}</strong>
+        </div>
         <span class="sm-comment-date">{date}</span>
     </div>
     <div class="sm-comment-body">{comment}</div>
