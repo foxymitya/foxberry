@@ -1,5 +1,5 @@
 /**
- * Blogzilla — Foxy Blogfeed Theme Script
+ * Foxberry — Foxy Blogfeed Theme Script
  * Интерактивное раскрытие/скрытие оригинала под редакционной врезкой [author-note].
  */
 (function () {

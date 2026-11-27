@@ -51,7 +51,7 @@
     <h3 class="ri-widget-title">Ссылки и баннеры</h3>
     <div class="ri-widget-body">
         <div class="ri-px88-grid">
-            <a class="ri-px88 ri-px88-sage" href="{base-url}" title="Blogzilla Engine">
+            <a class="ri-px88 ri-px88-sage" href="{base-url}" title="Foxberry Engine">
                 <span class="ri-px88-ico">
                     <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
                         <rect x="3" y="1" width="2" height="1" fill="#f7f4ec"/>

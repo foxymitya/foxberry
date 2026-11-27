@@ -1,5 +1,5 @@
 /**
- * Blogzilla — Retro Ikigai Theme Script
+ * Foxberry — Retro Ikigai Theme Script
  * 1. Интерактивное раскрытие/скрытие постов под открыткой [author-note].
  * 2. Панель быстрых утилит читателя (избранное в localStorage, заметки автора, поиск, случайный пост, наверх).
  */
@@ -8,7 +8,7 @@
 
     var REVEAL_TEXT = 'Всё равно прочитать оригинал (на свой страх и риск)';
     var HIDE_TEXT = 'Спрятать оригинал под открытку';
-    var FAV_STORAGE_KEY = 'ri_blogzilla_favorites_v1';
+    var FAV_STORAGE_KEY = 'ri_foxberry_favorites_v1';
 
     function loadFavorites() {
         try {

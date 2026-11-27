@@ -53,7 +53,7 @@
     <h3 class="rp-side-title">Кнопки 88&times;31</h3>
     <div class="rp-side-body">
         <div class="rp-buttons-88">
-            <a class="rp-btn88 rp-btn88-bz" href="{base-url}"><span>POWERED BY</span><span>BLOGZILLA</span></a>
+            <a class="rp-btn88 rp-btn88-bz" href="{base-url}"><span>POWERED BY</span><span>FOXBERRY</span></a>
             <a class="rp-btn88 rp-btn88-rss" href="{rss-url}"><span>RSS 2.0</span><span>SYNDICATE</span></a>
             <span class="rp-btn88 rp-btn88-css"><span>VALID</span><span>CSS 2.1</span></span>
             <span class="rp-btn88 rp-btn88-rp"><span>RETRO</span><span>PORTAL</span></span>

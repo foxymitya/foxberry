@@ -1,6 +1,6 @@
-# Blogzilla — Дополнительные темы (Extra Themes)
+# Foxberry — Дополнительные темы (Extra Themes)
 
-Официальный каталог дополнительных тем оформления для движка **[Blogzilla](https://github.com/foxymitya/blogzilla)** (GPLv2).
+Официальный каталог дополнительных тем оформления для движка **[Foxberry](https://github.com/foxymitya/foxberry)** (GPLv2).
 
 В базовом пакете ветки `main` поставляются две универсальные темы (`default` и `simple-modern`). Здесь собраны дополнительные стилизованные и ретро-темы.
 
@@ -14,9 +14,9 @@
 
 1. Скачайте эту ветку (`Code → Download ZIP` на ветке `themes`) или склонируйте только её:
    ```bash
-   git clone --branch themes --single-branch https://github.com/foxymitya/blogzilla.git blogzilla-themes
+   git clone --branch themes --single-branch https://github.com/foxymitya/foxberry.git foxberry-themes
    ```
-2. Скопируйте папку нужной темы (например, `retro-ikigai/`) в каталог `themes/` вашего установленного **Blogzilla**.
+2. Скопируйте папку нужной темы (например, `retro-ikigai/`) в каталог `themes/` вашего установленного **Foxberry**.
 3. Активируйте тему в админ-панели (**Темы → Активировать**) или пропишите `'theme' => 'retro-ikigai'` в `data/config.php`.
 
 ## Лицензия

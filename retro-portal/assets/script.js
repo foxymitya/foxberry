@@ -1,5 +1,5 @@
 /**
- * Blogzilla — Retro Portal Theme Script
+ * Foxberry — Retro Portal Theme Script
  * Интерактивное раскрытие/скрытие постов под плашкой [author-note]...[/author-note].
  */
 (function () {
