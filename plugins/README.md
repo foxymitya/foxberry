@@ -23,12 +23,19 @@ plugins/<plugin-slug>/
 | Хук | Аргументы | Назначение |
 | :--- | :--- | :--- |
 | `head_html` | `(string $html)` | Добавление `<link rel="stylesheet">`, `<script>` и мета-тегов в `<head>` |
-| `post_content` | `(string $html, array $post, string $field)` | Обработка текста поста (`short` / `full`), например шорткоды `[audio url="..."]` |
+| `post_before_content` | `(string $html, array $post, string $tplFile)` | Вывод блока перед текстом поста (например, адаптивной обложки `image-uploader`) |
+| `post_content` | `(string $html, array $post, string $field)` | Обработка текста поста (`short` / `full`), например шорткоды `[audio url="..."]` или спойлер |
 | `post_after_content` | `(string $html, array $post, string $tplFile)` | Вывод дополнительного HTML-блока после тела поста (например, аудиоплеера) |
+| `post_author_note_enabled` | `(bool $enabled, array $post)` | Включает рендер шаблонного блока `[author-note]...[/author-note]` |
 | `rss_item` | `(string $extraXml, array $post)` | Добавление XML-тегов внутрь `<item>` в `rss.php` (например, `<enclosure .../>`) |
 | `admin_post_save` | `(array $xfields, array $postData, array $files)` | Обработка полей/загрузок плагина при сохранении поста в админке и запись в `xfields` |
+| `api_capabilities` | `(array $capabilities)` | Регистрация возможностей активного плагина в `GET api.php?action=ping` / `capabilities` |
+| `api_serialize_post` | `(array $payload, array $post)` | Добавление структурированных полей плагина (`audio`, `cover_image`, `author_note`) в JSON ответа API |
+| `api_save_post` | `(array $xfields, array $data, ?array $existingPost)` | Валидация и сохранение полей плагина при `create_post` / `update_post` через `api.php` |
 
 ### Действия (`bz_add_action($hook, $callback, $priority = 10)`)
 | Хук | Аргументы | Назначение |
 | :--- | :--- | :--- |
 | `admin_post_form` | `(?array $post)` | Вывод дополнительных полей плагина внутри формы добавления/редактирования поста (`multipart/form-data`) |
+| `admin_ajax_<name>` | `(?array $currentUser)` | Регистрация защищённого AJAX-эндпоинта `admin.php?ajax=<name>` |
+| `api_action_<name>` | `(array $ctx)` | Регистрация собственного эндпоинта `api.php?action=<name>` (`method`, `is_authed`, `data`, `files`) |

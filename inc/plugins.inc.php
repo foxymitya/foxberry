@@ -54,6 +54,18 @@ function bz_do_action(string $hook, mixed ...$args): void
     }
 }
 
+function bz_has_action(string $hook): bool
+{
+    return !empty($GLOBALS['bz_hooks']['actions'][$hook]);
+}
+
+function bz_is_plugin_active(string $slug): bool
+{
+    $safe = bz_sanitize_plugin_slug($slug);
+    $active = array_map('strval', (array) bz_config('active_plugins', []));
+    return $safe !== '' && in_array($safe, $active, true);
+}
+
 function bz_sanitize_plugin_slug(string $slug): string
 {
     return (string) preg_replace('/[^a-zA-Z0-9_\-]/', '', $slug);

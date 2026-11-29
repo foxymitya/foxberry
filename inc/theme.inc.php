@@ -144,6 +144,19 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
         : '';
     $hasFull = trim($rawFull) !== '';
 
+    $beforeHtml = (string) bz_apply_filters('post_before_content', '', $post, $tplFile);
+    if ($beforeHtml !== '') {
+        if ($tplFile === 'full.tpl') {
+            if ($hasFull) {
+                $fullStory = $beforeHtml . $fullStory;
+            } else {
+                $shortStory = $beforeHtml . $shortStory;
+            }
+        } else {
+            $shortStory = $beforeHtml . $shortStory;
+        }
+    }
+
     $afterHtml = (string) bz_apply_filters('post_after_content', '', $post, $tplFile);
     if ($afterHtml !== '') {
         if ($tplFile === 'full.tpl') {
@@ -181,7 +194,9 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
     }
     $tagsHtml = implode(' ', $tagsHtmlParts);
 
-    $authorNote = trim((string) ($post['author_note'] ?? ''));
+    $authorNoteEnabled = (bool) bz_apply_filters('post_author_note_enabled', false, $post);
+    $authorNoteRaw = trim((string) (($post['xfields']['author_note'] ?? '') !== '' ? $post['xfields']['author_note'] : ($post['author_note'] ?? '')));
+    $authorNote = $authorNoteEnabled ? $authorNoteRaw : '';
     $modStatus = (string) ($post['moderation_status'] ?? 'approved');
     $commentsNum = (int) ($post['comments'] ?? 0);
 

@@ -90,10 +90,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'source_url'        => trim((string) ($_POST['source_url'] ?? '')),
                     'tags'              => bz_parse_tags((string) ($_POST['tags'] ?? '')),
                     'moderation_status' => $status,
-                    'author_note'       => trim((string) ($_POST['author_note'] ?? '')),
                     'format'            => $format,
                     'xfields'           => $xfields,
                 ];
+                if (array_key_exists('author_note', $xfields)) {
+                    $updateValues['author_note'] = trim((string) $xfields['author_note']);
+                }
                 if (bz_user_role($currentUser) === BZ_ROLE_AUTHOR) {
                     $updateValues['author'] = bz_user_display_name($currentUser);
                     $updateValues['author_id'] = (int) ($currentUser['id'] ?? 0);
@@ -200,7 +202,6 @@ if ($editId > 0) {
                 <?php echo bz_markdown_toolbar_html('edit_full_story'); ?>
                 <textarea id="edit_full_story" name="full_story"><?php echo bz_e($post['full_story'] ?? ''); ?></textarea>
             </label>
-            <label>Комментарий автора (плашка из 2026 года)<textarea name="author_note"><?php echo bz_e($post['author_note'] ?? ''); ?></textarea></label>
             <?php bz_do_action('admin_post_form', $post); ?>
             <label><input type="checkbox" name="sticky" value="1" style="width:auto" <?php echo !empty($post['sticky']) ? 'checked' : ''; ?>> Закрепить сверху</label>
             <button type="submit" class="btn">Сохранить изменения</button>

@@ -71,14 +71,25 @@ function bz_api_read_input(): array
     return is_array($_POST) ? $_POST : [];
 }
 
+function bz_api_capabilities(): array
+{
+    $base = [
+        'markdown'        => true,
+        'scheduled_posts' => true,
+        'rbac'            => true,
+    ];
+    return (array) bz_apply_filters('api_capabilities', $base);
+}
+
 function bz_api_serialize_post(array $p): array
 {
     $format = (string) ($p['format'] ?? 'html');
     $shortRaw = (string) ($p['short_story'] ?? '');
     $fullRaw = (string) ($p['full_story'] ?? '');
-    $srcKey = (string) ($p['source'] ?? 'manual');
+    $srcKey = (string) ($p['source'] ?? '');
+    $srcUrl = (string) ($p['source_url'] ?? '');
 
-    return [
+    $payload = [
         'id'                => (int) ($p['id'] ?? 0),
         'title'             => (string) ($p['title'] ?? ''),
         'date'              => (int) ($p['date'] ?? 0),
@@ -92,9 +103,8 @@ function bz_api_serialize_post(array $p): array
         'category'          => (string) ($p['category'] ?? ''),
         'tags'              => bz_parse_tags($p['tags'] ?? []),
         'source'            => $srcKey,
-        'source_label'      => bz_source_label($srcKey),
-        'source_url'        => (string) ($p['source_url'] ?? ''),
-        'author_note'       => (string) ($p['author_note'] ?? ''),
+        'source_label'      => bz_source_label($srcKey, $srcUrl),
+        'source_url'        => $srcUrl,
         'moderation_status' => (string) ($p['moderation_status'] ?? 'approved'),
         'scheduled'         => bz_is_post_scheduled($p),
         'hidden'            => !empty($p['hidden']),
@@ -104,6 +114,8 @@ function bz_api_serialize_post(array $p): array
         'xfields'           => is_array($p['xfields'] ?? null) ? $p['xfields'] : [],
         'url'               => bz_post_url($p),
     ];
+
+    return (array) bz_apply_filters('api_serialize_post', $payload, $p);
 }
 
 // 1. Проверяем, включён ли API
@@ -125,17 +137,19 @@ if (bz_config('site_lock_enabled', false) && !$isAuthed) {
 }
 
 // 4. Роутинг эндпоинтов
-if ($action === 'ping') {
+if ($action === 'ping' || $action === 'capabilities') {
     if ($method !== 'GET') {
         bz_api_json(405, ['ok' => false, 'error' => 'Method not allowed. Use GET.']);
     }
     bz_api_json(200, [
-        'ok'            => true,
-        'engine'        => FOXBERRY_NAME,
-        'version'       => FOXBERRY_VERSION,
-        'authenticated' => $isAuthed,
-        'site_lock'     => (bool) bz_config('site_lock_enabled', false),
-        'noindex'       => bz_is_noindex_active(),
+        'ok'             => true,
+        'engine'         => FOXBERRY_NAME,
+        'version'        => FOXBERRY_VERSION,
+        'authenticated'  => $isAuthed,
+        'site_lock'      => (bool) bz_config('site_lock_enabled', false),
+        'noindex'        => bz_is_noindex_active(),
+        'active_plugins' => array_values(array_map('strval', (array) bz_config('active_plugins', []))),
+        'capabilities'   => bz_api_capabilities(),
     ]);
 }
 
@@ -240,6 +254,9 @@ if ($action === 'create_post') {
     }
     $hidden = ($status === 'hidden' || $status === 'pending') ? 1 : 0;
 
+    $xfields = is_array($data['xfields'] ?? null) ? $data['xfields'] : [];
+    $xfields = (array) bz_apply_filters('api_save_post', $xfields, $data, null);
+
     $newId = $sql->insert([
         'table'  => 'news',
         'values' => [
@@ -256,9 +273,9 @@ if ($action === 'create_post') {
             'source_url'        => trim((string) ($data['source_url'] ?? '')),
             'tags'              => bz_parse_tags($data['tags'] ?? []),
             'moderation_status' => $status,
-            'author_note'       => trim((string) ($data['author_note'] ?? '')),
+            'author_note'       => trim((string) ($xfields['author_note'] ?? '')),
             'format'            => $format,
-            'xfields'           => is_array($data['xfields'] ?? null) ? $data['xfields'] : [],
+            'xfields'           => $xfields,
         ],
     ]);
 
@@ -327,9 +344,6 @@ if ($action === 'update_post') {
     if (array_key_exists('tags', $data)) {
         $newsValues['tags'] = bz_parse_tags($data['tags']);
     }
-    if (array_key_exists('author_note', $data)) {
-        $newsValues['author_note'] = trim((string) $data['author_note']);
-    }
     if (array_key_exists('format', $data)) {
         $fmt = strtolower(trim((string) $data['format']));
         if (in_array($fmt, ['markdown', 'html'], true)) {
@@ -346,8 +360,17 @@ if ($action === 'update_post') {
     if (array_key_exists('sticky', $data)) {
         $newsValues['sticky'] = !empty($data['sticky']) ? 1 : 0;
     }
+
+    $curXfields = is_array($cur['xfields'] ?? null) ? $cur['xfields'] : [];
     if (array_key_exists('xfields', $data) && is_array($data['xfields'])) {
-        $newsValues['xfields'] = $data['xfields'];
+        $curXfields = array_merge($curXfields, $data['xfields']);
+    }
+    $newXfields = (array) bz_apply_filters('api_save_post', $curXfields, $data, $cur);
+    if ($newXfields !== ($cur['xfields'] ?? [])) {
+        $newsValues['xfields'] = $newXfields;
+        if (array_key_exists('author_note', $newXfields)) {
+            $newsValues['author_note'] = trim((string) $newXfields['author_note']);
+        }
     }
 
     $storyValues = [];
@@ -412,6 +435,18 @@ if ($action === 'delete_post') {
     bz_cache_clear();
 
     bz_api_json(200, ['ok' => true, 'deleted_id' => $id]);
+}
+
+// Пользовательские эндпоинты активных плагинов: api_action_<action>
+$safeAction = preg_replace('/[^a-z0-9_\-]/', '', $action);
+if ($safeAction !== '' && bz_has_action('api_action_' . $safeAction)) {
+    bz_do_action('api_action_' . $safeAction, [
+        'method'    => $method,
+        'is_authed' => $isAuthed,
+        'data'      => bz_api_read_input(),
+        'files'     => $_FILES,
+    ]);
+    exit;
 }
 
 bz_api_json(400, ['ok' => false, 'error' => 'Unknown action: ' . $action]);

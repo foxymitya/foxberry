@@ -141,6 +141,19 @@ if (!array_key_exists($mod, $modCaps)) {
     $mod = 'main';
 }
 
+// Защищённые AJAX-эндпоинты для активных плагинов (admin.php?ajax=<action>)
+if (!empty($_GET['ajax'])) {
+    $ajaxAction = preg_replace('/[^a-zA-Z0-9_\-]/', '', (string) $_GET['ajax']);
+    if ($ajaxAction !== '' && bz_has_action('admin_ajax_' . $ajaxAction)) {
+        bz_do_action('admin_ajax_' . $ajaxAction, $currentUser);
+        exit;
+    }
+    http_response_code(404);
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['ok' => false, 'error' => 'Unknown AJAX action']);
+    exit;
+}
+
 // Безопасное скачивание файла резервной копии до вывода HTML
 if ($mod === 'backup' && !empty($_GET['download'])) {
     if (!bz_can('manage_backups', null, $currentUser)) {

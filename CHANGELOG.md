@@ -13,6 +13,20 @@
 
 ---
 
+## [0.9.0] — 2026-11-29
+
+### Added
+- **REST API хуки и динамические `capabilities` (`api.php`):** добавлены хуки `api_capabilities` (`GET api.php?action=ping` и `action=capabilities` возвращают `active_plugins` и словарь `capabilities`), `api_serialize_post`, `api_save_post` и `api_action_<name>` для пользовательских эндпоинтов активных плагинов.
+- Хук `post_before_content` в `inc/theme.inc.php`, защищённый хук `admin_ajax_<name>` в `admin.php`, хелперы `bz_has_action()` и `bz_is_plugin_active()` в `inc/plugins.inc.php`.
+- **Новый официальный плагин `image-uploader` (ветка `plugins`):** безопасная загрузка JPEG/PNG/WebP/GIF (строгий запрет SVG, двойная проверка `finfo` + `getimagesize`, 10 МБ, 6000×6000, `data/upimages/.htaccess`), GD-оптимизация в WebP с EXIF-автоповоротом и удалением метаданных, адаптивные размеры (`large` 1600px, `medium` 900px, `cover` 1200×675 16:9, `thumb` 480px) с `srcset`/`sizes`/`object-fit: cover`, AJAX-вставка фото в редактор и `POST api.php?action=upload_image`.
+- **Новый официальный плагин `author-note` (ветка `plugins`):** плашка-комментарий автора с опциональным спойлером до клика и поддержкой в REST API (`capabilities.author_note`).
+- Плагин `audio-player` обновлён под новые API-хуки (`capabilities.audio_podcast`, сериализация `audio`, `POST api.php?action=upload_audio`).
+
+### Changed
+- Поле «Плашка-комментарий автора» (`author_note`) вынесено из базовых форм ядра (`addnews.mdu`, `editnews.mdu`, `api.php`) в опциональный плагин `author-note` (с сохранением обратной совместимости шаблонов и `tools/import_archive.php`).
+
+---
+
 ## [0.8.0] — 2026-11-29
 
 ### Added

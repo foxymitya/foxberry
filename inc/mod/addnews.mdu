@@ -29,7 +29,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $tags = bz_parse_tags((string) ($_POST['tags'] ?? ''));
         $status = (string) ($_POST['moderation_status'] ?? 'approved');
         $format = ($_POST['format'] ?? 'markdown') === 'html' ? 'html' : 'markdown';
-        $authorNote = trim((string) ($_POST['author_note'] ?? ''));
         $sticky = !empty($_POST['sticky']) ? 1 : 0;
         $hidden = ($status === 'hidden' || $status === 'pending') ? 1 : 0;
 
@@ -42,6 +41,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
         }
         $xfields = (array) bz_apply_filters('admin_post_save', $xfields, $_POST, $_FILES);
+        $authorNote = trim((string) ($xfields['author_note'] ?? ''));
 
         if ($title === '' || $short === '') {
             $flashError = 'Заполните заголовок и краткий текст записи.';
@@ -150,7 +150,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         <?php echo bz_markdown_toolbar_html('add_full_story'); ?>
         <textarea id="add_full_story" name="full_story"></textarea>
     </label>
-    <label>Комментарий автора (плашка из 2026 года)<textarea name="author_note" placeholder="Контекст или ремарка из настоящего времени..."></textarea></label>
     <?php bz_do_action('admin_post_form', null); ?>
     <label><input type="checkbox" name="sticky" value="1" style="width:auto"> Закрепить запись сверху</label>
 
