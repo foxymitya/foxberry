@@ -4,5 +4,5 @@
   "version": "1.0.0",
   "description": "Кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать ссылку) под постами с живым счётчиком репостов и поддержкой REST API.",
   "author": "foxymitya",
-  "license": "MIT"
+  "license": "GPL-2.0-or-later"
 }

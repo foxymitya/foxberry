@@ -4,7 +4,8 @@
  * Privacy-friendly встроенная аналитика: топ постов, комментариев, рефереры и роботы.
  *
  * @package Foxberry
- * @license MIT
+ * @copyright Copyright (C) 2026 foxymitya
+ * @license GPL-2.0-or-later
  */
 
 function bz_stats_file(): string

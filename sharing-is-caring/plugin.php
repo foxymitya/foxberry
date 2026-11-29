@@ -4,7 +4,8 @@
  * Кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать) + счётчик репостов.
  *
  * @package Foxberry
- * @license MIT
+ * @copyright Copyright (C) 2026 foxymitya
+ * @license GPL-2.0-or-later
  */
 
 function bz_sharing_settings(): array
