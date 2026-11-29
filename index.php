@@ -57,8 +57,8 @@ if ($postId > 0) {
 
     if (empty($res['posts'])) {
         http_response_code(404);
-        $pageTitle = 'Запись не найдена — ' . $siteTitle;
-        $contentHtml = '<div class="bz-empty"><h2>Запись не найдена</h2><p>Возможно, она скрыта или удалена.</p><p><a href="' . bz_e(bz_url('index.php')) . '">&larr; Вернуться к ленте</a></p></div>';
+        $pageTitle = '404 — Запись не найдена — ' . $siteTitle;
+        $contentHtml = bz_render_404_content($theme, 'Запись не найдена — возможно, она скрыта или удалена.');
     } else {
         $post = $res['posts'][0];
         $flash = [];

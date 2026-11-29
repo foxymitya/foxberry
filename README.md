@@ -120,8 +120,8 @@ php -S localhost:8080
 
 В базовом пакете (`main`) поставляются только 2 универсальные темы (`default`, `simple-modern`) и чистое ядро без лишних плагинов.
 
-* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai`, `retro-portal`, `foxy-blogfeed`. Установка: скопируйте папку темы в `themes/` и активируйте в **Админка → Темы оформления**.
-* **Официальные плагины** — ветка **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)**:
+* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai`, `retro-portal`, `foxy-blogfeed`. Установка: скопируйте папку темы в `themes/` и активируйте в **Админка → Темы оформления**. Полное руководство по созданию собственных тем — в **[docs/THEMES.md](docs/THEMES.md)**.
+* **Официальные плагины** — ветка **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** (руководство разработчика плагинов — **[docs/PLUGINS.md](docs/PLUGINS.md)**):
   * `image-uploader` — загрузка обложек и фото в посты (WebP, адаптивный `srcset`, кроп 16:9, удаление EXIF, запрет SVG, API `upload_image`);
   * `audio-player` — HTML5-плеер для подкастов (загрузка на сервер или внешняя ссылка, шорткод `[audio]`, RSS `<enclosure>`, API `upload_audio`);
   * `author-note` — плашка-комментарий автора поверх поста + опциональный спойлер оригинала;

@@ -300,3 +300,39 @@ function bz_render_layout(string $theme, array $vars): string
 
     return $html;
 }
+
+/**
+ * Рендерит содержимое страницы 404 (поддерживает 404.tpl темы или встроенный шаблон с лисой Foxberry).
+ */
+function bz_render_404_content(string $theme, string $reason = ''): string
+{
+    $homeUrl = bz_url('index.php');
+    $imgUrl = bz_url('assets/foxberry-404.jpg');
+    $reqUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    $searchForm = '<form class="bz-search-form" method="get" action="' . bz_e(bz_url('index.php')) . '" style="display:flex;gap:.5rem;justify-content:center;max-width:380px;margin:1rem auto 0;">'
+        . '<input type="search" name="q" placeholder="Поиск по сайту..." style="flex:1;padding:.5rem .75rem;border:1px solid #d5cfc4;border-radius:6px;">'
+        . '<button type="submit" style="padding:.5rem 1rem;background:#c84b31;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:600;">Найти</button>'
+        . '</form>';
+
+    $themeFile = themes_directory . '/' . bz_sanitize_theme_slug($theme) . '/404.tpl';
+    if (is_file($themeFile)) {
+        $tpl = (string) file_get_contents($themeFile);
+        return strtr($tpl, [
+            '{home-url}'    => bz_e($homeUrl),
+            '{404-image}'   => bz_e($imgUrl),
+            '{search-form}' => $searchForm,
+            '{request-uri}' => bz_e($reqUri),
+            '{reason}'      => bz_e($reason),
+            '{theme-url}'   => bz_e(bz_theme_url($theme)),
+        ]);
+    }
+
+    $subtitle = $reason !== '' ? $reason : 'Кажется, этой страницы здесь никогда не было — или она переехала в другой уголок архива.';
+    return '<div class="bz-empty bz-404" style="text-align:center;padding:2rem 1rem;">'
+        . '<img src="' . bz_e($imgUrl) . '" alt="404 — Foxberry" style="max-width:280px;width:100%;height:auto;border-radius:12px;margin:0 auto 1.25rem;display:block;">'
+        . '<h2 style="margin:0 0 .5rem;font-size:1.75rem;">404 — Страница не найдена</h2>'
+        . '<p style="color:#645d54;max-width:460px;margin:0 auto 1rem;">' . bz_e($subtitle) . '</p>'
+        . $searchForm
+        . '<p style="margin-top:1.25rem;"><a href="' . bz_e($homeUrl) . '" style="color:#c84b31;font-weight:600;text-decoration:none;">&larr; Вернуться на главную</a></p>'
+        . '</div>';
+}
