@@ -21,6 +21,8 @@ bz_enforce_site_lock(false);
 require_once includes_directory . '/show.news.php';
 require_once includes_directory . '/show.comments.php';
 
+bz_do_action('public_request', $_GET, $_SERVER);
+
 header('Content-Type: text/html; charset=UTF-8');
 
 $theme = bz_active_theme($theme ?? $template ?? null);
