@@ -60,7 +60,7 @@
                         <rect x="3" y="5" width="2" height="2" fill="#5e7364"/>
                     </svg>
                 </span>
-                <span class="ri-px88-txt"><strong>BLOG</strong><span>ZILLA</span></span>
+                <span class="ri-px88-txt"><strong>FOX</strong><span>BERRY</span></span>
             </a>
             <a class="ri-px88 ri-px88-sakura" href="{rss-url}" title="RSS 2.0 Feed">
                 <span class="ri-px88-ico">
