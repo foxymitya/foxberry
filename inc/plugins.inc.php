@@ -1,0 +1,144 @@
+<?php
+/**
+ * Foxberry — лёгкая система плагинов и хуков (filters / actions) без внешних зависимостей.
+ *
+ * Каждый плагин живёт в самодостаточной папке plugins/<slug>/:
+ *   plugin.json — метаданные (name, slug, version, author, description, license)
+ *   plugin.php  — точка входа, регистрирующая хуки через bz_add_filter / bz_add_action
+ *
+ * @package Foxberry
+ * @license GPL-2.0-or-later
+ */
+
+$GLOBALS['bz_hooks'] = [
+    'filters' => [],
+    'actions' => [],
+];
+
+function bz_add_filter(string $hook, callable $callback, int $priority = 10): void
+{
+    $GLOBALS['bz_hooks']['filters'][$hook][$priority][] = $callback;
+}
+
+function bz_apply_filters(string $hook, mixed $value, mixed ...$args): mixed
+{
+    $bucket = $GLOBALS['bz_hooks']['filters'][$hook] ?? [];
+    if (empty($bucket)) {
+        return $value;
+    }
+    ksort($bucket);
+    foreach ($bucket as $callbacks) {
+        foreach ($callbacks as $cb) {
+            $value = $cb($value, ...$args);
+        }
+    }
+    return $value;
+}
+
+function bz_add_action(string $hook, callable $callback, int $priority = 10): void
+{
+    $GLOBALS['bz_hooks']['actions'][$hook][$priority][] = $callback;
+}
+
+function bz_do_action(string $hook, mixed ...$args): void
+{
+    $bucket = $GLOBALS['bz_hooks']['actions'][$hook] ?? [];
+    if (empty($bucket)) {
+        return;
+    }
+    ksort($bucket);
+    foreach ($bucket as $callbacks) {
+        foreach ($callbacks as $cb) {
+            $cb(...$args);
+        }
+    }
+}
+
+function bz_sanitize_plugin_slug(string $slug): string
+{
+    return (string) preg_replace('/[^a-zA-Z0-9_\-]/', '', $slug);
+}
+
+function bz_plugin_url(string $slug, string $asset = ''): string
+{
+    $safe = bz_sanitize_plugin_slug($slug);
+    $base = bz_base_url();
+    $prefix = ($base !== '' ? $base . '/' : '') . 'plugins/' . rawurlencode($safe);
+    return $asset !== '' ? $prefix . '/' . ltrim($asset, '/') : $prefix;
+}
+
+/**
+ * Сканирует plugins/<slug>/plugin.json и возвращает список всех установленных плагинов.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function bz_discover_plugins(): array
+{
+    $plugins = [];
+    if (!defined('plugins_directory') || !is_dir(plugins_directory)) {
+        return $plugins;
+    }
+
+    foreach (scandir(plugins_directory) ?: [] as $entry) {
+        if ($entry === '.' || $entry === '..') {
+            continue;
+        }
+        $safe = bz_sanitize_plugin_slug($entry);
+        if ($safe !== $entry) {
+            continue;
+        }
+        $dir = plugins_directory . '/' . $safe;
+        $jsonPath = $dir . '/plugin.json';
+        $entryPath = $dir . '/plugin.php';
+        if (!is_dir($dir) || !is_file($jsonPath) || !is_file($entryPath)) {
+            continue;
+        }
+
+        $meta = [
+            'slug'        => $safe,
+            'name'        => ucfirst($safe),
+            'version'     => '1.0.0',
+            'author'      => 'Unknown',
+            'description' => '',
+            'license'     => 'GPL-2.0-or-later',
+            'path'        => $dir,
+            'entry'       => $entryPath,
+        ];
+        $parsed = json_decode((string) @file_get_contents($jsonPath), true);
+        if (is_array($parsed)) {
+            $meta = array_merge($meta, $parsed);
+            $meta['slug'] = $safe;
+            $meta['path'] = $dir;
+            $meta['entry'] = $entryPath;
+        }
+        $plugins[$safe] = $meta;
+    }
+
+    ksort($plugins);
+    return $plugins;
+}
+
+/**
+ * Подключает активные плагины, перечисленные в config['active_plugins'].
+ */
+function bz_load_active_plugins(): void
+{
+    static $loaded = false;
+    if ($loaded) {
+        return;
+    }
+    $loaded = true;
+
+    $active = (array) bz_config('active_plugins', []);
+    if (empty($active)) {
+        return;
+    }
+
+    $discovered = bz_discover_plugins();
+    foreach ($active as $slug) {
+        $safe = bz_sanitize_plugin_slug((string) $slug);
+        if ($safe !== '' && isset($discovered[$safe]) && is_file($discovered[$safe]['entry'])) {
+            require_once $discovered[$safe]['entry'];
+        }
+    }
+}

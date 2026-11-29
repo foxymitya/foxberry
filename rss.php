@@ -38,6 +38,10 @@ $xml = bz_cache_remember($rssCacheKey, null, function (): string {
         $out .= '        <guid isPermaLink="false">foxberry-post-' . (int) ($post['id'] ?? 0) . "</guid>\n";
         $out .= '        <pubDate>' . date(DATE_RSS, (int) ($post['date'] ?? time())) . "</pubDate>\n";
         $out .= '        <description><![CDATA[' . $desc . "]]></description>\n";
+        $extraItemXml = (string) bz_apply_filters('rss_item', '', $post);
+        if ($extraItemXml !== '') {
+            $out .= $extraItemXml . "\n";
+        }
         $out .= "    </item>\n";
     }
 

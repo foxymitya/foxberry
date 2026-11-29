@@ -131,6 +131,7 @@ $modCaps = [
     'categories' => 'manage_categories',
     'comments'   => 'manage_comments',
     'themes'     => 'manage_themes',
+    'plugins'    => 'manage_plugins',
     'syscon'     => 'manage_settings',
     'users'      => 'view_profile',
     'backup'     => 'manage_backups',
@@ -163,6 +164,27 @@ if ($mod === 'backup' && !empty($_GET['download'])) {
 
 $flashSuccess = '';
 $flashError = '';
+
+// Безопасное удаление install.php в 1 клик из админки (только Создатель и Админ)
+if (
+    ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+    && ($_POST['action'] ?? '') === 'delete_installer'
+    && bz_can('manage_settings', null, $currentUser)
+) {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $instPath = root_directory . '/install.php';
+        if (!is_file($instPath)) {
+            $flashSuccess = 'Файл install.php уже удалён.';
+        } elseif (@unlink($instPath)) {
+            bz_audit_log('installer_delete', 'Удалён файл install.php из админки', $currentUser);
+            $flashSuccess = 'Файл install.php успешно удалён с сервера.';
+        } else {
+            $flashError = 'Не удалось удалить install.php автоматически — удалите его вручную по FTP/SFTP.';
+        }
+    }
+}
 
 if (!bz_can($modCaps[$mod], null, $currentUser)) {
     http_response_code(403);
@@ -234,6 +256,12 @@ if (!bz_can($modCaps[$mod], null, $currentUser)) {
             Темы оформления
         </a>
         <?php endif; ?>
+        <?php if (bz_can('manage_plugins', null, $currentUser)): ?>
+        <a href="admin.php?mod=plugins" class="<?php echo $mod === 'plugins' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5v3M10 2.5v3M4 5.5h8v2a4 4 0 0 1-8 0zM8 11.5v2.5"/></svg>
+            Плагины
+        </a>
+        <?php endif; ?>
         <?php if (bz_can('manage_settings', null, $currentUser)): ?>
         <a href="admin.php?mod=syscon" class="<?php echo $mod === 'syscon' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
@@ -259,6 +287,16 @@ if (!bz_can($modCaps[$mod], null, $currentUser)) {
     </nav>
     <div class="main-col">
         <main class="main">
+            <?php if (is_file(root_directory . '/install.php') && bz_can('manage_settings', null, $currentUser)): ?>
+                <div class="alert alert-err" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+                    <div><strong>Внимание:</strong> файл <code>install.php</code> всё ещё находится на сервере! Удалите его ради безопасности.</div>
+                    <form method="post" style="margin:0">
+                        <?php echo bz_csrf_field(); ?>
+                        <input type="hidden" name="action" value="delete_installer">
+                        <button type="submit" class="btn btn-sm btn-danger">Удалить install.php сейчас</button>
+                    </form>
+                </div>
+            <?php endif; ?>
             <?php if ($flashSuccess !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashSuccess); ?></div><?php endif; ?>
             <?php if ($flashError !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashError); ?></div><?php endif; ?>
             <?php echo $moduleOutput; ?>

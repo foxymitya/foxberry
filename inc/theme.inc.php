@@ -138,9 +138,24 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
     $postFormat = (string) ($post['format'] ?? 'html');
     $rawShort = (string) ($post['short_story'] ?? '');
     $rawFull = (string) ($post['full_story'] ?? '');
-    $shortStory = bz_format_post_content($rawShort, $postFormat);
-    $fullStory = bz_format_post_content($rawFull, $postFormat);
+    $shortStory = (string) bz_apply_filters('post_content', bz_format_post_content($rawShort, $postFormat), $post, 'short');
+    $fullStory = $rawFull !== ''
+        ? (string) bz_apply_filters('post_content', bz_format_post_content($rawFull, $postFormat), $post, 'full')
+        : '';
     $hasFull = trim($rawFull) !== '';
+
+    $afterHtml = (string) bz_apply_filters('post_after_content', '', $post, $tplFile);
+    if ($afterHtml !== '') {
+        if ($tplFile === 'full.tpl') {
+            if ($hasFull) {
+                $fullStory .= $afterHtml;
+            } else {
+                $shortStory .= $afterHtml;
+            }
+        } else {
+            $shortStory .= $afterHtml;
+        }
+    }
 
     $catId = (string) ($post['category'] ?? '');
     $catName = '';
@@ -220,14 +235,18 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
 }
 
 /**
- * Возвращает системные мета-теги для <head> (например, noindex/nofollow).
+ * Возвращает системные мета-теги для <head> (noindex/nofollow + хук плагинов head_html).
  */
 function bz_head_meta(): string
 {
+    $html = '';
     if (function_exists('bz_is_noindex_active') && bz_is_noindex_active()) {
-        return '<meta name="robots" content="noindex, nofollow">';
+        $html = '<meta name="robots" content="noindex, nofollow">';
     }
-    return '';
+    if (function_exists('bz_apply_filters')) {
+        $html = (string) bz_apply_filters('head_html', $html);
+    }
+    return trim($html);
 }
 
 function bz_render_layout(string $theme, array $vars): string

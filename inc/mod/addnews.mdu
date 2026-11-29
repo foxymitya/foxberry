@@ -41,6 +41,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $xfields = $decoded;
             }
         }
+        $xfields = (array) bz_apply_filters('admin_post_save', $xfields, $_POST, $_FILES);
 
         if ($title === '' || $short === '') {
             $flashError = 'Заполните заголовок и краткий текст записи.';
@@ -88,7 +89,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 ?>
 <h2>Добавить запись</h2>
-<form method="post" class="card">
+<form method="post" enctype="multipart/form-data" class="card">
     <?php echo bz_csrf_field(); ?>
     <label>Заголовок *<input type="text" name="title" required></label>
 
@@ -150,6 +151,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         <textarea id="add_full_story" name="full_story"></textarea>
     </label>
     <label>Комментарий автора (плашка из 2026 года)<textarea name="author_note" placeholder="Контекст или ремарка из настоящего времени..."></textarea></label>
+    <?php bz_do_action('admin_post_form', null); ?>
     <label><input type="checkbox" name="sticky" value="1" style="width:auto"> Закрепить запись сверху</label>
 
     <button type="submit" class="btn">Опубликовать запись</button>

@@ -1,0 +1,34 @@
+# Плагины Foxberry (`plugins/`)
+
+В ветке `main` папка `plugins/` намеренно оставлена пустой, чтобы базовый пакет **Foxberry** оставался максимально лёгким.
+Официальные дополнительные плагины (например, **`audio-player`** для подкастинга) живут в отдельной ветке **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)**.
+
+## Установка плагина
+
+1. Скопируйте папку плагина в `plugins/<plugin-slug>/` (внутри должны быть `plugin.json` и `plugin.php`).
+2. Откройте админку **Плагины (`admin.php?mod=plugins`)** и нажмите **«Включить»** (или добавьте slug в `'active_plugins' => ['audio-player']` в `data/config.php`).
+
+## Структура плагина
+
+```text
+plugins/<plugin-slug>/
+├── plugin.json   # Метаданные (name, slug, version, author, description, license)
+├── plugin.php    # Точка входа (регистрация хуков bz_add_filter / bz_add_action)
+└── style.css     # Опциональные стили (подключаются через bz_plugin_url($slug, 'style.css'))
+```
+
+## Справочник хуков ядра
+
+### Фильтры (`bz_add_filter($hook, $callback, $priority = 10)`)
+| Хук | Аргументы | Назначение |
+| :--- | :--- | :--- |
+| `head_html` | `(string $html)` | Добавление `<link rel="stylesheet">`, `<script>` и мета-тегов в `<head>` |
+| `post_content` | `(string $html, array $post, string $field)` | Обработка текста поста (`short` / `full`), например шорткоды `[audio url="..."]` |
+| `post_after_content` | `(string $html, array $post, string $tplFile)` | Вывод дополнительного HTML-блока после тела поста (например, аудиоплеера) |
+| `rss_item` | `(string $extraXml, array $post)` | Добавление XML-тегов внутрь `<item>` в `rss.php` (например, `<enclosure .../>`) |
+| `admin_post_save` | `(array $xfields, array $postData, array $files)` | Обработка полей/загрузок плагина при сохранении поста в админке и запись в `xfields` |
+
+### Действия (`bz_add_action($hook, $callback, $priority = 10)`)
+| Хук | Аргументы | Назначение |
+| :--- | :--- | :--- |
+| `admin_post_form` | `(?array $post)` | Вывод дополнительных полей плагина внутри формы добавления/редактирования поста (`multipart/form-data`) |

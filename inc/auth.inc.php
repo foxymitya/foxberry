@@ -160,6 +160,7 @@ function bz_can(string $capability, ?array $resource = null, ?array $user = null
         'manage_categories',
         'manage_comments',
         'manage_themes',
+        'manage_plugins',
         'manage_settings',
         'manage_users',
         'manage_backups',

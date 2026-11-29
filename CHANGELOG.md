@@ -13,6 +13,15 @@
 
 ---
 
+## [0.8.0] — 2026-11-29
+
+### Added
+- **Браузерный мастер установки (`install.php`):** 4 шага в фирменном стиле Foxberry — проверка PHP >= 8.0 / расширений / прав записи, настройка сайта и аккаунта Создателя (`BZ_ROLE_CREATOR`), опциональная настройка 2FA (TOTP) с локальным SVG QR-кодом и recovery-кодами, самоуничтожение `install.php` после установки. Добавлена защита от повторного запуска и яркое напоминание с кнопкой удаления `install.php` в 1 клик в `admin.php`.
+- **Система плагинов и хуков (`inc/plugins.inc.php`, `inc/mod/plugins.mdu`, `plugins/README.md`):** `bz_add_filter()`, `bz_apply_filters()`, `bz_add_action()`, `bz_do_action()`, `bz_discover_plugins()`, `bz_load_active_plugins()`. Встроены хуки `head_html`, `post_content`, `post_after_content`, `rss_item`, `admin_post_form`, `admin_post_save` (с `enctype="multipart/form-data"`). Добавлен раздел админки **«Плагины»** (`admin.php?mod=plugins`, capability `manage_plugins`) с логированием `plugin_toggle` в `audit_log`.
+- **Первый официальный плагин `audio-player` (подкастинг, для ветки `plugins`):** HTML5-аудиоплеер, загрузка аудио в `data/attach/audio/` или ссылка с CDN, шорткод `[audio url="..."]` и автоматический подкаст-тег `<enclosure .../>` в `rss.php`.
+
+---
+
 ## [0.7.0] — 2026-11-29
 
 ### Added

@@ -1,0 +1,81 @@
+<?php
+/**
+ * Foxberry Admin Module: Менеджер плагинов (plugins/<slug>/).
+ * Доступен только Создателю и Админу (manage_plugins).
+ *
+ * @package Foxberry
+ * @license GPL-2.0-or-later
+ */
+
+if (!bz_can('manage_plugins', null, $currentUser)) {
+    echo '<div class="alert alert-err">Недостаточно прав для управления плагинами.</div>';
+    return;
+}
+
+$discovered = bz_discover_plugins();
+$activePlugins = array_values(array_unique(array_map('strval', (array) bz_config('active_plugins', []))));
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'toggle_plugin') {
+    if (!bz_csrf_verify()) {
+        $flashError = 'Ошибка CSRF.';
+    } else {
+        $slug = bz_sanitize_plugin_slug((string) ($_POST['plugin_slug'] ?? ''));
+        $enable = !empty($_POST['enable']);
+        if ($slug === '' || !isset($discovered[$slug])) {
+            $flashError = 'Плагин не найден в папке plugins/.';
+        } else {
+            if ($enable) {
+                if (!in_array($slug, $activePlugins, true)) {
+                    $activePlugins[] = $slug;
+                }
+            } else {
+                $activePlugins = array_values(array_filter($activePlugins, fn(string $s): bool => $s !== $slug));
+            }
+            $config['active_plugins'] = $activePlugins;
+            if (bz_save_config($config)) {
+                bz_cache_clear();
+                $stateText = $enable ? 'включён' : 'отключён';
+                bz_audit_log('plugin_toggle', 'Плагин ' . $slug . ' ' . $stateText, $currentUser);
+                $flashSuccess = 'Плагин «' . ($discovered[$slug]['name'] ?? $slug) . '» ' . $stateText . '.';
+            } else {
+                $flashError = 'Не удалось сохранить data/config.php.';
+            }
+        }
+    }
+}
+?>
+<h2>Плагины</h2>
+<p>Чтобы установить плагин, скопируйте его папку в <code>plugins/&lt;slug&gt;/</code> (например, из ветки <a href="https://github.com/foxymitya/foxberry/tree/plugins" target="_blank" rel="noopener"><code>plugins</code> на GitHub &nearr;</a>) и включите его здесь.</p>
+
+<?php if (empty($discovered)): ?>
+    <div class="card">
+        <p style="margin:0">Установленных плагинов в папке <code>plugins/</code> пока нет.</p>
+    </div>
+<?php else: ?>
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+    <?php foreach ($discovered as $slug => $meta):
+        $isActive = in_array($slug, $activePlugins, true);
+    ?>
+        <div class="card" style="<?php echo $isActive ? 'border-color:#16a34a;border-width:2px;' : ''; ?>">
+            <h3 style="margin-top:0">
+                <?php echo bz_e($meta['name']); ?>
+                <span class="badge <?php echo $isActive ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $isActive ? 'Включён' : 'Отключён'; ?></span>
+            </h3>
+            <p style="font-size:.9rem;color:#475569"><?php echo bz_e($meta['description'] ?: 'Без описания'); ?></p>
+            <p style="font-size:.8rem;color:#64748b">
+                Папка: <code>plugins/<?php echo bz_e($slug); ?>/</code><br>
+                Версия: <?php echo bz_e($meta['version']); ?> &middot; Автор: <?php echo bz_e($meta['author']); ?>
+            </p>
+            <form method="post" style="margin-top:.75rem">
+                <?php echo bz_csrf_field(); ?>
+                <input type="hidden" name="action" value="toggle_plugin">
+                <input type="hidden" name="plugin_slug" value="<?php echo bz_e($slug); ?>">
+                <input type="hidden" name="enable" value="<?php echo $isActive ? '0' : '1'; ?>">
+                <button type="submit" class="btn btn-sm <?php echo $isActive ? 'btn-sec' : ''; ?>">
+                    <?php echo $isActive ? 'Отключить' : 'Включить'; ?>
+                </button>
+            </form>
+        </div>
+    <?php endforeach; ?>
+    </div>
+<?php endif; ?>
