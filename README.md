@@ -2,11 +2,36 @@
   <img src="assets/foxberry-logo.svg" alt="Foxberry CMS Logo" width="128" />
 </p>
 
-# Foxberry
+<h1 align="center">Foxberry</h1>
+
+<p align="center">
+  <a href="#быстрый-старт-на-хостинге-через-браузер">Быстрый старт</a> &middot;
+  <a href="#ключевые-особенности">Возможности</a> &middot;
+  <a href="#rest-json-api-apiphp">REST API</a> &middot;
+  <a href="docs/THEMES.md">Создание тем</a> &middot;
+  <a href="docs/PLUGINS.md">Разработка плагинов</a> &middot;
+  <a href="CHANGELOG.md">Changelog</a> &middot;
+  <a href="https://github.com/foxymitya/foxberry/tree/themes">Каталог тем</a> &middot;
+  <a href="https://github.com/foxymitya/foxberry/tree/plugins">Каталог плагинов</a>
+</p>
 
 **Foxberry** — модернизированный легковесный **flat-file PHP 8.x** движок для блогов и цифровых архивов без требования к MySQL/СУБД.
 
 Форк и переосмысление классической русскоязычной CMS **Strawberry 1.1.3 (CuteNews.RU)** с сохранением простоты плоских файлов, классической системы тем и шаблонных тегов, но на чистом современном PHP 8.x, в UTF-8 и без legacy-уязвимостей.
+
+## Содержание
+
+* [Лицензия, авторы и благодарности](#лицензия-авторы-и-благодарности)
+* [Ключевые особенности](#ключевые-особенности)
+* [Приватный режим, техработы и `noindex`](#приватный-режим-техработы-и-noindex)
+* [Markdown](#markdown)
+* [REST JSON API (`api.php`)](#rest-json-api-apiphp)
+* [Быстрый старт (на хостинге через браузер)](#быстрый-старт-на-хостинге-через-браузер)
+* [Дополнительные темы и плагины](#дополнительные-темы-и-плагины)
+* [Обновления и Critical Updates](#обновления-и-critical-updates)
+* [Импорт архива через CLI](#импорт-архива-через-cli)
+* [Структура проекта](#структура-проекта)
+* **Документация разработчика:** [Создание тем (`docs/THEMES.md`)](docs/THEMES.md) · [Разработка плагинов (`docs/PLUGINS.md`)](docs/PLUGINS.md) · [История изменений (`CHANGELOG.md`)](CHANGELOG.md)
 
 ## Лицензия, авторы и благодарности
 
