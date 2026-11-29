@@ -1,0 +1,19 @@
+{
+  "name": "Foxberry PHP 8.3 Dev",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bullseye",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "Foxberry Local Server",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y libzip-dev libpng-dev libwebp-dev libjpeg-dev && sudo docker-php-ext-configure gd --with-jpeg --with-webp && sudo docker-php-ext-install zip gd",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client"
+      ]
+    }
+  }
+}
