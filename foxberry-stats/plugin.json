@@ -1,0 +1,8 @@
+{
+  "name": "Foxberry Stats",
+  "slug": "foxberry-stats",
+  "version": "1.0.0",
+  "description": "Базовая privacy-friendly статистика без кук: топ просматриваемых и комментируемых постов, источники захода (referrers), визиты по дням и роботы.",
+  "author": "foxymitya",
+  "license": "MIT"
+}

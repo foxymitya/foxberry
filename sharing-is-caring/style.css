@@ -1,0 +1,61 @@
+.bz-share-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 1.25rem 0 .75rem;
+    padding: .75rem .9rem;
+    background: #faf9f6;
+    border: 1px solid #e6e2da;
+    border-radius: 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+}
+
+.bz-share-label {
+    font-weight: 600;
+    color: #4b4640;
+    margin-right: 4px;
+}
+
+.bz-share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #d7d2c8;
+    background: #ffffff;
+    color: #262b30 !important;
+    text-decoration: none !important;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+
+.bz-share-btn:hover {
+    background: #f2efe9;
+    border-color: #c84b31;
+    transform: translateY(-1px);
+}
+
+.bz-share-btn.is-copied {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: #166534 !important;
+}
+
+.bz-share-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: #6c655c;
+    background: #f1ede6;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-weight: 600;
+}
+
+@media print {
+    .bz-share-bar { display: none !important; }
+}
