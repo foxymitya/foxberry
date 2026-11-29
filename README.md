@@ -1,13 +1,19 @@
+<p align="center">
+  <img src="assets/foxberry-logo.svg" alt="Foxberry CMS Logo" width="128" />
+</p>
+
 # Foxberry
 
 **Foxberry** — модернизированный легковесный **flat-file PHP 8.x** движок для блогов и цифровых архивов без требования к MySQL/СУБД.
 
 Форк и переосмысление классической русскоязычной CMS **Strawberry 1.1.3 (CuteNews.RU)** с сохранением простоты плоских файлов, классической системы тем и шаблонных тегов, но на чистом современном PHP 8.x, в UTF-8 и без legacy-уязвимостей.
 
-## Лицензия и атрибуция
+## Лицензия, авторы и благодарности
 
 * **Лицензия:** [GNU General Public License v2.0 (GPLv2)](LICENSE).
-* **Происхождение:** основан на исходном коде **Strawberry 1.1.3** (`sourceforge.net/projects/cutenewsru/`, проект CuteNews.RU, лицензия GPLv2).
+* **Оригинальный движок:** **Strawberry 1.1.3** (`strawberry.goodgirl.ru` / `sourceforge.net/projects/cutenewsru/`, лицензия GPLv2) — автор **GoodGirl** и сообщество **CuteNews.RU** (на базе ветки **AJ-Fork**).
+* **Автор и мейнтейнер форка Foxberry:** **Митя (`foxymitya`)** — [github.com/foxymitya](https://github.com/foxymitya) · [mitya.su](https://mitya.su)
+* **Инструменты разработки:** модернизация кодовой базы под PHP 8.x, `FlatFileDB`, 2FA TOTP, Markdown, REST API и темы созданы при участии AI-ассистента **Antigravity (Gemini)**.
 * Все сторонние legacy-плагины с несовместимыми/устаревшими копирайтами (`wacko`, `kavychker`, старый `xfields`) и небезопасный `txtSQL` (содержавший `eval()`) удалены и заменены на чистую реализацию под GPLv2.
 
 ## Ключевые особенности

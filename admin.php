@@ -79,21 +79,20 @@ if (!bz_is_logged_in()) {
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход — <?php echo bz_e(FOXBERRY_NAME); ?></title>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background: #f2f4f7; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-        .box { background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.08); width: 100%; max-width: 380px; }
-        h1 { margin: 0 0 1rem; font-size: 1.4rem; }
-        label { display: block; margin-bottom: .75rem; font-size: .9rem; }
-        input[type=text], input[type=password] { width: 100%; box-sizing: border-box; padding: .55rem .7rem; margin-top: .25rem; border: 1px solid #cbd5e1; border-radius: 5px; }
-        button { width: 100%; padding: .65rem; background: #2563eb; color: #fff; border: 0; border-radius: 5px; font-weight: 600; cursor: pointer; }
-        .err { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 5px; margin-bottom: 1rem; font-size: .9rem; }
-        .hint { font-size: .84rem; color: #475569; margin: 0 0 1rem; line-height: 1.45; }
-        .foot { margin-top: 1rem; font-size: .8rem; color: #64748b; text-align: center; }
-    </style>
+    <link rel="icon" type="image/svg+xml" href="<?php echo bz_e(bz_url('assets/foxberry-logo.svg')); ?>">
+    <link rel="stylesheet" href="<?php echo bz_e(bz_url('assets/admin.css')); ?>">
 </head>
-<body>
-<div class="box">
+<body class="login-page">
+<div class="login-box">
+    <div class="login-brand">
+        <img class="login-logo" src="<?php echo bz_e(bz_url('assets/foxberry-logo.svg')); ?>" alt="<?php echo bz_e(FOXBERRY_NAME); ?>">
+        <div class="login-brand-name">
+            <?php echo bz_e(FOXBERRY_NAME); ?><span class="login-brand-ver">v<?php echo bz_e(FOXBERRY_VERSION); ?></span>
+        </div>
+    </div>
+
     <?php if ($pending2faUser !== null): ?>
         <h1>Подтверждение 2FA</h1>
         <p class="hint">Введите 6-значный код из приложения-аутентификатора или одноразовый recovery-код (<code>XXXX-XXXX</code>) для <strong><?php echo bz_e($pending2faUser['username'] ?? ''); ?></strong>.</p>
@@ -102,20 +101,20 @@ if (!bz_is_logged_in()) {
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="verify_2fa">
             <label>Код 2FA / Recovery-код<input type="text" name="totp_code" required autofocus autocomplete="one-time-code" placeholder="123456 или XXXX-XXXX"></label>
-            <button type="submit">Подтвердить вход</button>
+            <button type="submit" class="btn btn-login">Подтвердить вход</button>
         </form>
         <div class="foot"><a href="admin.php?cancel_2fa=1">&larr; Вернуться к вводу пароля</a></div>
     <?php else: ?>
-        <h1><?php echo $hasUsers ? 'Вход в Foxberry' : 'Первичная настройка'; ?></h1>
+        <h1><?php echo $hasUsers ? 'Вход в панель управления' : 'Первичная настройка'; ?></h1>
         <?php if ($loginError !== ''): ?><div class="err"><?php echo bz_e($loginError); ?></div><?php endif; ?>
         <form method="post">
             <?php echo bz_csrf_field(); ?>
             <?php if (!$hasUsers): ?><input type="hidden" name="action" value="setup_admin"><?php endif; ?>
             <label>Логин<input type="text" name="username" required autofocus value="<?php echo $hasUsers ? '' : 'admin'; ?>"></label>
             <label>Пароль<input type="password" name="password" required></label>
-            <button type="submit"><?php echo $hasUsers ? 'Войти' : 'Создать администратора'; ?></button>
+            <button type="submit" class="btn btn-login"><?php echo $hasUsers ? 'Войти' : 'Создать администратора'; ?></button>
         </form>
-        <div class="foot"><a href="<?php echo bz_e(bz_url('index.php')); ?>">&larr; На сайт</a></div>
+        <div class="foot"><a href="<?php echo bz_e(bz_url('index.php')); ?>">&larr; Вернуться на сайт</a></div>
     <?php endif; ?>
 </div>
 </body>
@@ -141,69 +140,70 @@ $moduleOutput = ob_get_clean();
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админка — <?php echo bz_e(bz_config('site_title', 'Foxberry')); ?></title>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f4f6f9; color: #1e293b; }
-        .topbar { background: #1e293b; color: #fff; padding: .75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
-        .topbar a { color: #cbd5e1; text-decoration: none; margin-left: 1rem; font-size: .9rem; }
-        .topbar a:hover { color: #fff; }
-        .wrap { display: flex; min-height: calc(100vh - 48px); }
-        .nav { width: 210px; background: #fff; border-right: 1px solid #e2e8f0; padding: 1rem 0; flex-shrink: 0; }
-        .nav a { display: block; padding: .55rem 1.25rem; color: #334155; text-decoration: none; font-size: .92rem; }
-        .nav a:hover, .nav a.active { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
-        .main { flex: 1; padding: 1.5rem 2rem; max-width: 1100px; }
-        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.25rem; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
-        .stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; }
-        .stat .num { font-size: 1.8rem; font-weight: 700; color: #1d4ed8; }
-        table { width: 100%; border-collapse: collapse; background: #fff; }
-        th, td { border-bottom: 1px solid #e2e8f0; padding: .6rem .75rem; text-align: left; font-size: .9rem; vertical-align: top; }
-        th { background: #f8fafc; font-weight: 600; }
-        label { display: block; margin-bottom: .8rem; font-size: .9rem; font-weight: 500; }
-        input[type=text], input[type=url], input[type=number], input[type=password], input[type=datetime-local], select, textarea {
-            width: 100%; box-sizing: border-box; padding: .5rem .65rem; margin-top: .25rem; border: 1px solid #cbd5e1; border-radius: 5px; font-family: inherit; font-size: .92rem;
-        }
-        textarea { min-height: 110px; }
-        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-        .btn { display: inline-block; padding: .5rem .95rem; background: #2563eb; color: #fff; border: 0; border-radius: 5px; cursor: pointer; text-decoration: none; font-size: .88rem; }
-        .btn-sec { background: #64748b; }
-        .btn-danger { background: #dc2626; }
-        .btn-sm { padding: .3rem .6rem; font-size: .8rem; }
-        .alert { padding: .7rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: .9rem; }
-        .alert-ok { background: #dcfce7; color: #166534; }
-        .alert-err { background: #fee2e2; color: #991b1b; }
-        .badge { display: inline-block; padding: .15rem .45rem; border-radius: 4px; font-size: .78rem; background: #e2e8f0; }
-        .badge-approved { background: #dcfce7; color: #166534; }
-        .badge-pending { background: #fef3c7; color: #92400e; }
-        .badge-hidden { background: #fee2e2; color: #991b1b; }
-        .badge-edited { background: #dbeafe; color: #1e40af; }
-    </style>
+    <link rel="icon" type="image/svg+xml" href="<?php echo bz_e(bz_url('assets/foxberry-logo.svg')); ?>">
+    <link rel="stylesheet" href="<?php echo bz_e(bz_url('assets/admin.css')); ?>">
 </head>
 <body>
-<div class="topbar">
-    <div><strong><?php echo bz_e(FOXBERRY_NAME); ?></strong> <small>v<?php echo bz_e(FOXBERRY_VERSION); ?></small></div>
-    <div>
-        <span><?php echo bz_e($currentUser['username'] ?? 'admin'); ?></span>
-        <a href="<?php echo bz_e(bz_url('index.php')); ?>" target="_blank">Открыть сайт &nearr;</a>
+<header class="topbar">
+    <a class="topbar-brand" href="admin.php?mod=main">
+        <img class="topbar-logo" src="<?php echo bz_e(bz_url('assets/foxberry-logo.svg')); ?>" alt="<?php echo bz_e(FOXBERRY_NAME); ?>">
+        <span class="topbar-title"><?php echo bz_e(FOXBERRY_NAME); ?></span>
+        <span class="topbar-ver">v<?php echo bz_e(FOXBERRY_VERSION); ?></span>
+    </a>
+    <div class="topbar-right">
+        <span class="topbar-user"><?php echo bz_e($currentUser['username'] ?? 'admin'); ?></span>
+        <a href="<?php echo bz_e(bz_url('index.php')); ?>" target="_blank" rel="noopener">Открыть сайт &nearr;</a>
         <a href="admin.php?mod=logout">Выйти</a>
     </div>
-</div>
+</header>
 <div class="wrap">
-    <nav class="nav">
-        <a href="admin.php?mod=main" class="<?php echo $mod === 'main' ? 'active' : ''; ?>">Дашборд</a>
-        <a href="admin.php?mod=addnews" class="<?php echo $mod === 'addnews' ? 'active' : ''; ?>">+ Добавить запись</a>
-        <a href="admin.php?mod=editnews" class="<?php echo $mod === 'editnews' ? 'active' : ''; ?>">Записи и модерация</a>
-        <a href="admin.php?mod=categories" class="<?php echo $mod === 'categories' ? 'active' : ''; ?>">Категории</a>
-        <a href="admin.php?mod=comments" class="<?php echo $mod === 'comments' ? 'active' : ''; ?>">Комментарии</a>
-        <a href="admin.php?mod=themes" class="<?php echo $mod === 'themes' ? 'active' : ''; ?>">Темы оформления</a>
-        <a href="admin.php?mod=syscon" class="<?php echo $mod === 'syscon' ? 'active' : ''; ?>">Настройки</a>
-        <a href="admin.php?mod=users" class="<?php echo $mod === 'users' ? 'active' : ''; ?>">Пользователи</a>
+    <nav class="nav" aria-label="Разделы панели управления">
+        <a href="admin.php?mod=main" class="<?php echo $mod === 'main' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+            Дашборд
+        </a>
+        <a href="admin.php?mod=addnews" class="<?php echo $mod === 'addnews' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5.2v5.6M5.2 8h5.6"/></svg>
+            Добавить запись
+        </a>
+        <a href="admin.php?mod=editnews" class="<?php echo $mod === 'editnews' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h10M3 8h10M3 12.5h6.5"/></svg>
+            Записи и модерация
+        </a>
+        <a href="admin.php?mod=categories" class="<?php echo $mod === 'categories' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg>
+            Категории
+        </a>
+        <a href="admin.php?mod=comments" class="<?php echo $mod === 'comments' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6.5L3 14v-2.5h-.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/></svg>
+            Комментарии
+        </a>
+        <a href="admin.php?mod=themes" class="<?php echo $mod === 'themes' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="6" cy="6.2" r="0.8" fill="currentColor"/><circle cx="9.8" cy="5.8" r="0.8" fill="currentColor"/><circle cx="10.8" cy="9.2" r="0.8" fill="currentColor"/><path d="M6.5 11.2a1.5 1.5 0 0 0 1.5 1.5"/></svg>
+            Темы оформления
+        </a>
+        <a href="admin.php?mod=syscon" class="<?php echo $mod === 'syscon' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
+            Настройки
+        </a>
+        <a href="admin.php?mod=users" class="<?php echo $mod === 'users' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7"/><path d="M3 13.5c.6-2.5 2.4-3.8 5-3.8s4.4 1.3 5 3.8"/></svg>
+            Пользователи
+        </a>
     </nav>
-    <main class="main">
-        <?php if ($flashSuccess !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashSuccess); ?></div><?php endif; ?>
-        <?php if ($flashError !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashError); ?></div><?php endif; ?>
-        <?php echo $moduleOutput; ?>
-    </main>
+    <div class="main-col">
+        <main class="main">
+            <?php if ($flashSuccess !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashSuccess); ?></div><?php endif; ?>
+            <?php if ($flashError !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashError); ?></div><?php endif; ?>
+            <?php echo $moduleOutput; ?>
+        </main>
+        <footer class="admin-footer">
+            <div><strong><?php echo bz_e(FOXBERRY_NAME); ?></strong> v<?php echo bz_e(FOXBERRY_VERSION); ?> &middot; Based on Strawberry 1.1.3 (GPLv2)</div>
+            <div><a href="https://github.com/foxymitya/foxberry" target="_blank" rel="noopener">GitHub &nearr;</a></div>
+        </footer>
+    </div>
 </div>
 </body>
 </html>

@@ -12,7 +12,7 @@ if (!defined('root_directory')) {
 }
 
 define('FOXBERRY_NAME', 'Foxberry');
-define('FOXBERRY_VERSION', '0.5.1');
+define('FOXBERRY_VERSION', '0.5.2');
 define('FOXBERRY_BASED_ON', 'Strawberry 1.1.3 (CuteNews.RU)');
 
 define('BZ_CHMOD_DIR', 0755);
