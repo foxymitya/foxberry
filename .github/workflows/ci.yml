@@ -52,9 +52,9 @@ jobs:
           if (!str_contains($html, "<h1>") || !str_contains($html, "<strong>Foxberry</strong>")) {
               fwrite(STDERR, "Markdown smoke failed\n"); exit(1);
           }
-          // 2. RFC 6238 TOTP test vector (secret "12345678901234567890", T=59 -> 287082)
+          // 2. RFC 6238 TOTP test vector (secret "12345678901234567890", T=59 -> step=1 -> 287082)
           $b32 = bz_base32_encode("12345678901234567890");
-          $code = bz_totp_code($b32, 59);
+          $code = bz_totp_code_for_step($b32, 1);
           if ($code !== "287082") {
               fwrite(STDERR, "TOTP vector failed: got $code\n"); exit(1);
           }
