@@ -13,6 +13,16 @@
 
 ---
 
+## [0.9.5] — 2026-11-29 (Release Candidate)
+
+### Added
+- **Регистрация страниц админки из плагинов (`bz_register_admin_page()`, `bz_get_admin_pages()`):** плагины могут добавлять собственные пункты в левое меню `admin.php` (`mod=plugin_page&page=<slug>`) с проверкой прав `bz_can()` и SVG-иконками.
+- **Проверка обновлений с GitHub, Critical Updates и Auto-Updater (`inc/updater.inc.php`, `inc/mod/updates.mdu`):** проверка релизов через GitHub Releases API (кэш 6 часов, `update_repo`, `update_check_enabled`), распознавание критических релизов безопасности (`[CRITICAL]`, `[SECURITY]`, `Severity: critical`) с красными плашками в админке и безопасное обновление ядра по кнопке (с автобэкапом `pre-update`, whitelist системных файлов, защитой `data/`, `backup/`, `cache/`, `plugins/`, сторонних тем и удалённого `install.php`, логированием `core_update`).
+- **Новый официальный плагин `analytics` (ветка `plugins`):** страница «Аналитика» в админке, Google Analytics 4 (`G-...`), Яндекс.Метрика (+ Вебвизор), Plausible/Umami, опция `skip_logged_in` и `capabilities.analytics`.
+- **Новый официальный плагин `blog-importer` (ветка `plugins`):** страница «Перенос блога» в админке — импорт из браузера для 6 источников: WordPress WXR (`.xml`), LiveJournal (`.xml`), RSS 2.0 / Atom (файл или URL: Teletype, Дзен, Tumblr, Medium, Substack, Blogger), Telegraph (`telegra.ph` URL), Markdown (`.md`/`.zip` с YAML frontmatter: Obsidian, Hugo, Jekyll) и Foxberry JSON, с дедупликацией и логированием `blog_import`.
+
+---
+
 ## [0.9.0] — 2026-11-29
 
 ### Added

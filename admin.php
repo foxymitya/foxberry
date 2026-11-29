@@ -135,11 +135,15 @@ $modCaps = [
     'syscon'     => 'manage_settings',
     'users'      => 'view_profile',
     'backup'     => 'manage_backups',
+    'updates'    => 'manage_updates',
     'audit'      => 'view_audit',
+    'plugin_page'=> 'view_dashboard',
 ];
 if (!array_key_exists($mod, $modCaps)) {
     $mod = 'main';
 }
+$pluginPages = bz_get_admin_pages();
+$activePluginPageSlug = $mod === 'plugin_page' ? bz_sanitize_plugin_slug((string) ($_GET['page'] ?? '')) : '';
 
 // Защищённые AJAX-эндпоинты для активных плагинов (admin.php?ajax=<action>)
 if (!empty($_GET['ajax'])) {
@@ -199,7 +203,19 @@ if (
     }
 }
 
-if (!bz_can($modCaps[$mod], null, $currentUser)) {
+if ($mod === 'plugin_page') {
+    if ($activePluginPageSlug === '' || !isset($pluginPages[$activePluginPageSlug])) {
+        http_response_code(404);
+        $moduleOutput = '<div class="card"><h2>Страница плагина не найдена</h2><p><a class="btn btn-sm" href="admin.php?mod=main">&larr; На дашборд</a></p></div>';
+    } elseif (!bz_can((string) ($pluginPages[$activePluginPageSlug]['capability'] ?? 'manage_settings'), null, $currentUser)) {
+        http_response_code(403);
+        $moduleOutput = '<div class="card"><h2>Доступ запрещён (403)</h2><p>У вашей роли недостаточно прав для доступа к этой странице плагина.</p></div>';
+    } else {
+        ob_start();
+        ($pluginPages[$activePluginPageSlug]['renderer'])($currentUser);
+        $moduleOutput = ob_get_clean();
+    }
+} elseif (!bz_can($modCaps[$mod], null, $currentUser)) {
     http_response_code(403);
     $moduleOutput = '<div class="card"><h2>Доступ запрещён (403)</h2><p>У вашей роли (<strong>'
         . bz_e(bz_role_label(bz_user_role($currentUser)))
@@ -210,6 +226,8 @@ if (!bz_can($modCaps[$mod], null, $currentUser)) {
     require modules_directory . '/' . $mod . '.mdu';
     $moduleOutput = ob_get_clean();
 }
+
+$updateNotice = bz_can('manage_updates', null, $currentUser) ? bz_updater_check(false) : null;
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -291,12 +309,33 @@ if (!bz_can($modCaps[$mod], null, $currentUser)) {
             Бэкапы и кэш
         </a>
         <?php endif; ?>
+        <?php if (bz_can('manage_updates', null, $currentUser)): ?>
+        <a href="admin.php?mod=updates" class="<?php echo $mod === 'updates' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9L13.5 5.5M13.5 2.5v3h-3"/></svg>
+            Обновления<?php if (!empty($updateNotice['has_update'])): ?> <span class="badge <?php echo !empty($updateNotice['is_critical']) ? 'badge-hidden' : 'badge-approved'; ?>" style="margin-left:auto">v<?php echo bz_e($updateNotice['latest']); ?></span><?php endif; ?>
+        </a>
+        <?php endif; ?>
         <?php if (bz_can('view_audit', null, $currentUser)): ?>
         <a href="admin.php?mod=audit" class="<?php echo $mod === 'audit' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M5.5 5.5h5M5.5 8.2h5M5.5 10.9h3"/></svg>
             Журнал действий
         </a>
         <?php endif; ?>
+        <?php foreach ($pluginPages as $pSlug => $pMeta):
+            if (!bz_can((string) ($pMeta['capability'] ?? 'manage_settings'), null, $currentUser)) {
+                continue;
+            }
+            $pActive = ($mod === 'plugin_page' && $activePluginPageSlug === $pSlug);
+            $pIcon = trim((string) ($pMeta['icon_svg'] ?? ''));
+            if ($pIcon === '') {
+                $pIcon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5.5v5M5.5 8h5"/></svg>';
+            }
+        ?>
+        <a href="admin.php?mod=plugin_page&page=<?php echo rawurlencode($pSlug); ?>" class="<?php echo $pActive ? 'active' : ''; ?>">
+            <?php echo $pIcon; ?>
+            <?php echo bz_e($pMeta['title']); ?>
+        </a>
+        <?php endforeach; ?>
     </nav>
     <div class="main-col">
         <main class="main">
@@ -309,6 +348,19 @@ if (!bz_can($modCaps[$mod], null, $currentUser)) {
                         <button type="submit" class="btn btn-sm btn-danger">Удалить install.php сейчас</button>
                     </form>
                 </div>
+            <?php endif; ?>
+            <?php if (!empty($updateNotice['has_update']) && $mod !== 'updates'): ?>
+                <?php if (!empty($updateNotice['is_critical'])): ?>
+                    <div class="alert alert-err" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+                        <div><strong>Критическое обновление безопасности <?php echo bz_e(FOXBERRY_NAME); ?> v<?php echo bz_e($updateNotice['latest']); ?></strong> — рекомендуется обновиться немедленно!</div>
+                        <a class="btn btn-sm btn-danger" href="admin.php?mod=updates">Обновить сейчас &rarr;</a>
+                    </div>
+                <?php else: ?>
+                    <div class="alert alert-ok" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+                        <div>Доступна новая версия <strong><?php echo bz_e(FOXBERRY_NAME); ?> v<?php echo bz_e($updateNotice['latest']); ?></strong> (у вас v<?php echo bz_e($updateNotice['current']); ?>).</div>
+                        <a class="btn btn-sm" href="admin.php?mod=updates">Обновить &rarr;</a>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ($flashSuccess !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashSuccess); ?></div><?php endif; ?>
             <?php if ($flashError !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashError); ?></div><?php endif; ?>

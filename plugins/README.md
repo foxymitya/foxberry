@@ -39,3 +39,17 @@ plugins/<plugin-slug>/
 | `admin_post_form` | `(?array $post)` | Вывод дополнительных полей плагина внутри формы добавления/редактирования поста (`multipart/form-data`) |
 | `admin_ajax_<name>` | `(?array $currentUser)` | Регистрация защищённого AJAX-эндпоинта `admin.php?ajax=<name>` |
 | `api_action_<name>` | `(array $ctx)` | Регистрация собственного эндпоинта `api.php?action=<name>` (`method`, `is_authed`, `data`, `files`) |
+
+### Собственные страницы в админке (`bz_register_admin_page`)
+Плагин может добавить свой пункт в левое меню панели управления (`admin.php?mod=plugin_page&page=<slug>`):
+```php
+bz_register_admin_page(
+    'my-plugin',
+    'Мой плагин',
+    function (?array $currentUser): void {
+        echo '<h2>Настройки моего плагина</h2>';
+    },
+    'manage_settings', // capability из bz_can()
+    '<svg viewBox="0 0 16 16" ...></svg>' // опциональная SVG-иконка 16x16
+);
+```

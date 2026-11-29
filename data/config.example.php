@@ -57,8 +57,13 @@ return [
     'cache_ttl'               => 600, // Секунд (10 минут)
     'backup_keep_last'        => 15,  // Сколько последних бэкапов хранить (0 = без автоочистки)
 
-    // Активные плагины из папки plugins/<slug>/
+    // Активные плагины из папки plugins/<slug>/ и их настройки
     'active_plugins'          => [],
+    'plugins_settings'        => [],
+
+    // Проверка и установка обновлений с GitHub Releases
+    'update_check_enabled'    => true,
+    'update_repo'             => 'foxymitya/foxberry',
 
     // Опциональная карта подписей для машинных ключей источников (обратная совместимость с архивами/API)
     'sources_map' => [

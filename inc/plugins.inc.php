@@ -14,6 +14,38 @@ $GLOBALS['bz_hooks'] = [
     'filters' => [],
     'actions' => [],
 ];
+$GLOBALS['bz_admin_pages'] = [];
+
+/**
+ * Регистрирует собственную страницу плагина в левом меню админки (admin.php?mod=plugin_page&page=<slug>).
+ */
+function bz_register_admin_page(
+    string $slug,
+    string $title,
+    callable $renderer,
+    string $capability = 'manage_settings',
+    string $iconSvg = ''
+): void {
+    $safe = bz_sanitize_plugin_slug($slug);
+    if ($safe === '') {
+        return;
+    }
+    $GLOBALS['bz_admin_pages'][$safe] = [
+        'slug'       => $safe,
+        'title'      => $title,
+        'renderer'   => $renderer,
+        'capability' => $capability,
+        'icon_svg'   => $iconSvg,
+    ];
+}
+
+/**
+ * @return array<string, array{slug: string, title: string, renderer: callable, capability: string, icon_svg: string}>
+ */
+function bz_get_admin_pages(): array
+{
+    return $GLOBALS['bz_admin_pages'] ?? [];
+}
 
 function bz_add_filter(string $hook, callable $callback, int $priority = 10): void
 {
