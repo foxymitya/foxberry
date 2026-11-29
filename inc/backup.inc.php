@@ -289,6 +289,10 @@ function bz_backup_restore(string $filename): array
         }
     }
 
+    global $sql;
+    if (isset($sql) && method_exists($sql, 'clearMemoryCache')) {
+        $sql->clearMemoryCache();
+    }
     bz_cache_clear();
 
     return [

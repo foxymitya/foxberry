@@ -12,6 +12,15 @@ function bz_e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function bz_safe_http_url(string $url): string
+{
+    $u = trim($url);
+    if ($u === '' || preg_match('/[\x00-\x20\x7f<>"]/', $u)) {
+        return '';
+    }
+    return preg_match('#^https?://[^\s<>"]+$#i', $u) ? $u : '';
+}
+
 function bz_config(string $key, mixed $default = null): mixed
 {
     global $config;

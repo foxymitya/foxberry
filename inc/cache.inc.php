@@ -73,7 +73,7 @@ function bz_cache_set(string $key, mixed $value, ?int $expiresAt = null): bool
     $now = time();
     $defaultExp = $now + bz_cache_ttl();
     $finalExp = ($expiresAt !== null && $expiresAt > $now)
-        ? min($defaultExp, $expiresAt)
+        ? $expiresAt
         : $defaultExp;
 
     $payload = json_encode([

@@ -19,58 +19,66 @@
 
 function bz_markdown_safe_url(string $url): string
 {
-    $trimmed = trim(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-    if ($trimmed === '') {
+    $decoded = trim(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if ($decoded === '') {
         return '#';
     }
-    // Запрещаем опасные схемы (javascript:, vbscript:, data:text/html и т.п.)
-    $normalized = preg_replace('/[\x00-\x20]+/', '', $trimmed);
-    if (preg_match('/^(javascript|vbscript|file):/i', (string) $normalized)) {
+    // Запрещаем любые управляющие и пробельные символы после декодирования сущностей (защита от вырыва из атрибутов)
+    if (preg_match('/[\x00-\x20\x7f<>"]/', $decoded)) {
         return '#';
     }
-    if (preg_match('/^data:(?!image\/(png|jpe?g|gif|webp);base64,)/i', (string) $normalized)) {
-        return '#';
+    // Строгий allowlist безопасных схем и относительных путей
+    if (
+        preg_match('/^https?:\/\/[^\s<>"]+$/i', $decoded)
+        || preg_match('/^mailto:[^\s<>"]+$/i', $decoded)
+        || preg_match('/^(\/|\.\/|\.\.\/|#)/', $decoded)
+        || preg_match('/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/=]+$/i', $decoded)
+    ) {
+        return bz_e($decoded);
     }
-    return bz_e($trimmed);
+    return '#';
 }
 
 function bz_markdown_inline(string $text): string
 {
-    $codeSlots = [];
-
-    // 1. Вырезаем инлайн-код `...` до экранирования, чтобы защитить его от форматирования
-    $text = (string) preg_replace_callback('/`([^`\n]+)`/', function (array $m) use (&$codeSlots): string {
-        $key = "\x00CODE" . count($codeSlots) . "\x00";
-        $codeSlots[$key] = '<code>' . bz_e($m[1]) . '</code>';
+    // Удаляем NUL-байты и генерируем непредсказуемый nonce для плейсхолдеров на каждый вызов
+    $text = str_replace("\x00", '', $text);
+    $nonce = bin2hex(random_bytes(8));
+    $slots = [];
+    $putSlot = static function (string $html) use (&$slots, $nonce): string {
+        $key = 'BZSLOT' . $nonce . '_' . count($slots) . 'X';
+        $slots[$key] = $html;
         return $key;
+    };
+
+    // 1. Вырезаем инлайн-код `...` до экранирования
+    $text = (string) preg_replace_callback('/`([^`\n]+)`/', function (array $m) use ($putSlot): string {
+        return $putSlot('<code>' . bz_e($m[1]) . '</code>');
     }, $text);
 
     // 2. Автоссылки <https://...> сохраняем до экранирования угловых скобок
-    $linkSlots = [];
-    $text = (string) preg_replace_callback('/<(https?:\/\/[^\s<>]+)>/i', function (array $m) use (&$linkSlots): string {
-        $key = "\x00LINK" . count($linkSlots) . "\x00";
+    $text = (string) preg_replace_callback('/<(https?:\/\/[^\s<>]+)>/i', function (array $m) use ($putSlot): string {
         $safe = bz_markdown_safe_url($m[1]);
-        $linkSlots[$key] = '<a href="' . $safe . '" rel="noopener noreferrer">' . bz_e($m[1]) . '</a>';
-        return $key;
+        return $putSlot('<a href="' . $safe . '" rel="noopener noreferrer">' . bz_e($m[1]) . '</a>');
     }, $text);
 
     // 3. Экранируем сырой HTML
     $text = bz_e($text);
 
-    // 4. Картинки ![alt](url)
-    $text = (string) preg_replace_callback('/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m): string {
+    // 4. Картинки ![alt](url) — убираем в слоты, чтобы */_ в URL не ломали HTML-атрибуты
+    $text = (string) preg_replace_callback('/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m) use ($putSlot): string {
         $alt = $m[1];
         $src = bz_markdown_safe_url($m[2]);
         $titleAttr = isset($m[3]) && $m[3] !== '' ? ' title="' . $m[3] . '"' : '';
-        return '<img src="' . $src . '" alt="' . $alt . '"' . $titleAttr . ' loading="lazy">';
+        return $putSlot('<img src="' . $src . '" alt="' . $alt . '"' . $titleAttr . ' loading="lazy">');
     }, $text);
 
-    // 5. Ссылки [text](url)
-    $text = (string) preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m): string {
+    // 5. Ссылки [text](url) — убираем в слоты, чтобы */_ в URL не ломали HTML-атрибуты
+    $text = (string) preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m) use ($putSlot): string {
         $label = $m[1];
         $href = bz_markdown_safe_url($m[2]);
         $titleAttr = isset($m[3]) && $m[3] !== '' ? ' title="' . $m[3] . '"' : '';
-        return '<a href="' . $href . '"' . $titleAttr . ' rel="noopener noreferrer">' . $label . '</a>';
+        return $putSlot('<a href="' . $href . '"' . $titleAttr . ' rel="noopener noreferrer">' . $label . '</a>');
     }, $text);
 
     // 6. Жирный **text** и __text__
@@ -84,12 +92,10 @@ function bz_markdown_inline(string $text): string
     $text = (string) preg_replace('/(?<!\*)\*(?=\S)([^*\n]+?)(?<=\S)\*(?!\*)/', '<em>$1</em>', $text);
     $text = (string) preg_replace('/(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)/', '<em>$1</em>', $text);
 
-    // 9. Возвращаем плейсхолдеры ссылок и кода
-    if (!empty($linkSlots)) {
-        $text = strtr($text, $linkSlots);
-    }
-    if (!empty($codeSlots)) {
-        $text = strtr($text, $codeSlots);
+    // 9. Возвращаем слоты в обратном порядке (на случай вложенного кода в тексте ссылки)
+    if (!empty($slots)) {
+        $text = strtr($text, $slots);
+        $text = strtr($text, $slots);
     }
 
     return $text;

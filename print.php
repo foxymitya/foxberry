@@ -28,7 +28,7 @@ $body = (string) bz_apply_filters('post_content', $body, $post);
 $siteTitle = (string) bz_config('site_title', FOXBERRY_NAME);
 $postUrl = bz_url('index.php?id=' . (int) ($post['id'] ?? $postId));
 $extSource = trim((string) ($post['source'] ?? ''));
-$extSourceUrl = trim((string) ($post['source_url'] ?? ''));
+$extSourceUrl = bz_safe_http_url((string) ($post['source_url'] ?? ''));
 $extSourceLabel = ($extSource !== '' || $extSourceUrl !== '') ? bz_source_label($extSource, $extSourceUrl) : '';
 $dateTs = (int) ($post['date'] ?? 0);
 ?>

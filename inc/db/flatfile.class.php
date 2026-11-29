@@ -241,63 +241,70 @@ class FlatFileDB
         return $rows;
     }
 
+    public function clearMemoryCache(): void
+    {
+        $this->memoryCache = [];
+    }
+
     public function insert(array $arg): int|bool
     {
         $table = (string) ($arg['table'] ?? '');
         $values = (array) ($arg['values'] ?? []);
         $db = $arg['db'] ?? null;
 
-        $data = $this->readTable($table, $db);
-        if ($data === null) {
-            return false;
-        }
+        return $this->withTableLock($table, $db, function () use ($table, $values, $db): int|bool {
+            $data = $this->readTable($table, $db, true);
+            if ($data === null) {
+                return false;
+            }
 
-        $schema = $data['schema'] ?? [];
-        $row = [];
-        $insertedId = null;
+            $schema = $data['schema'] ?? [];
+            $row = [];
+            $insertedId = null;
 
-        foreach ($schema as $col => $meta) {
-            if (!empty($meta['auto_increment'])) {
-                if (isset($values[$col]) && is_numeric($values[$col]) && (int) $values[$col] > 0) {
-                    $id = (int) $values[$col];
-                    if ($id > (int) $data['auto_increment']) {
-                        $data['auto_increment'] = $id;
+            foreach ($schema as $col => $meta) {
+                if (!empty($meta['auto_increment'])) {
+                    if (isset($values[$col]) && is_numeric($values[$col]) && (int) $values[$col] > 0) {
+                        $id = (int) $values[$col];
+                        if ($id > (int) $data['auto_increment']) {
+                            $data['auto_increment'] = $id;
+                        }
+                    } else {
+                        $data['auto_increment'] = (int) ($data['auto_increment'] ?? 0) + 1;
+                        $id = $data['auto_increment'];
                     }
+                    $row[$col] = $id;
+                    $insertedId = $id;
+                } elseif (array_key_exists($col, $values)) {
+                    $row[$col] = $this->castValue($values[$col], $meta);
                 } else {
-                    $data['auto_increment'] = (int) ($data['auto_increment'] ?? 0) + 1;
-                    $id = $data['auto_increment'];
-                }
-                $row[$col] = $id;
-                $insertedId = $id;
-            } elseif (array_key_exists($col, $values)) {
-                $row[$col] = $this->castValue($values[$col], $meta);
-            } else {
-                $row[$col] = $this->defaultValueForColumn($meta);
-            }
-        }
-
-        // Сохраняем дополнительные ключи, если не strictMode
-        if (!$this->strictMode) {
-            foreach ($values as $col => $val) {
-                if (!array_key_exists($col, $row)) {
-                    $row[$col] = $val;
+                    $row[$col] = $this->defaultValueForColumn($meta);
                 }
             }
-        }
 
-        $data['rows'][] = $row;
-        $this->queries++;
+            // Сохраняем дополнительные ключи, если не strictMode
+            if (!$this->strictMode) {
+                foreach ($values as $col => $val) {
+                    if (!array_key_exists($col, $row)) {
+                        $row[$col] = $val;
+                    }
+                }
+            }
 
-        if (!$this->writeTable($table, $data, $db)) {
-            return false;
-        }
+            $data['rows'][] = $row;
+            $this->queries++;
 
-        if ($insertedId !== null) {
-            $this->lastInsertIds[$table] = $insertedId;
-            return $insertedId;
-        }
+            if (!$this->writeTable($table, $data, $db)) {
+                return false;
+            }
 
-        return true;
+            if ($insertedId !== null) {
+                $this->lastInsertIds[$table] = $insertedId;
+                return $insertedId;
+            }
+
+            return true;
+        });
     }
 
     public function update(array $arg): int
@@ -307,34 +314,38 @@ class FlatFileDB
         $values = (array) ($arg['values'] ?? []);
         $db = $arg['db'] ?? null;
 
-        $data = $this->readTable($table, $db);
-        if ($data === null) {
-            return 0;
-        }
-
-        $schema = $data['schema'] ?? [];
-        $updated = 0;
-
-        foreach ($data['rows'] as &$row) {
-            if (empty($where) || $this->matchesWhere($row, $where)) {
-                foreach ($values as $col => $val) {
-                    if (isset($schema[$col])) {
-                        $row[$col] = $this->castValue($val, $schema[$col]);
-                    } elseif (!$this->strictMode) {
-                        $row[$col] = $val;
-                    }
-                }
-                $updated++;
+        return (int) $this->withTableLock($table, $db, function () use ($table, $where, $values, $db): int {
+            $data = $this->readTable($table, $db, true);
+            if ($data === null) {
+                return 0;
             }
-        }
-        unset($row);
 
-        $this->queries++;
-        if ($updated > 0) {
-            $this->writeTable($table, $data, $db);
-        }
+            $schema = $data['schema'] ?? [];
+            $updated = 0;
 
-        return $updated;
+            foreach ($data['rows'] as &$row) {
+                if (empty($where) || $this->matchesWhere($row, $where)) {
+                    foreach ($values as $col => $val) {
+                        if (isset($schema[$col])) {
+                            $row[$col] = $this->castValue($val, $schema[$col]);
+                        } elseif (!$this->strictMode) {
+                            $row[$col] = $val;
+                        }
+                    }
+                    $updated++;
+                }
+            }
+            unset($row);
+
+            $this->queries++;
+            if ($updated > 0) {
+                if (!$this->writeTable($table, $data, $db)) {
+                    return 0;
+                }
+            }
+
+            return $updated;
+        });
     }
 
     public function delete(array $arg): int
@@ -343,28 +354,32 @@ class FlatFileDB
         $where = $arg['where'] ?? [];
         $db = $arg['db'] ?? null;
 
-        $data = $this->readTable($table, $db);
-        if ($data === null) {
-            return 0;
-        }
+        return (int) $this->withTableLock($table, $db, function () use ($table, $where, $db): int {
+            $data = $this->readTable($table, $db, true);
+            if ($data === null) {
+                return 0;
+            }
 
-        $before = count($data['rows']);
-        if (empty($where)) {
-            $data['rows'] = [];
-        } else {
-            $data['rows'] = array_values(array_filter(
-                $data['rows'],
-                fn(array $row): bool => !$this->matchesWhere($row, $where)
-            ));
-        }
+            $before = count($data['rows']);
+            if (empty($where)) {
+                $data['rows'] = [];
+            } else {
+                $data['rows'] = array_values(array_filter(
+                    $data['rows'],
+                    fn(array $row): bool => !$this->matchesWhere($row, $where)
+                ));
+            }
 
-        $deleted = $before - count($data['rows']);
-        $this->queries++;
-        if ($deleted > 0) {
-            $this->writeTable($table, $data, $db);
-        }
+            $deleted = $before - count($data['rows']);
+            $this->queries++;
+            if ($deleted > 0) {
+                if (!$this->writeTable($table, $data, $db)) {
+                    return 0;
+                }
+            }
 
-        return $deleted;
+            return $deleted;
+        });
     }
 
     public function count(array $arg): int
@@ -427,31 +442,69 @@ class FlatFileDB
         return $this->dbPath($db) . '/' . $safeTable . '.json';
     }
 
-    private function readTable(string $table, ?string $db = null): ?array
+    private function lockPath(string $table, ?string $db = null): string
+    {
+        return $this->tablePath($table, $db) . '.lock';
+    }
+
+    private function withTableLock(string $table, ?string $db, callable $fn): mixed
+    {
+        $dir = $this->dbPath($db);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $lockFile = $this->lockPath($table, $db);
+        $fp = @fopen($lockFile, 'c+b');
+        if ($fp === false) {
+            throw new \RuntimeException('FlatFileDB: cannot open lock file for table ' . $table);
+        }
+        if (!flock($fp, LOCK_EX)) {
+            fclose($fp);
+            throw new \RuntimeException('FlatFileDB: cannot acquire LOCK_EX for table ' . $table);
+        }
+        try {
+            unset($this->memoryCache[$this->tablePath($table, $db)]);
+            return $fn();
+        } finally {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+        }
+    }
+
+    private function readTable(string $table, ?string $db = null, bool $alreadyLocked = false): ?array
     {
         $path = $this->tablePath($table, $db);
-        if (isset($this->memoryCache[$path])) {
+        if (!$alreadyLocked && isset($this->memoryCache[$path])) {
             return $this->memoryCache[$path];
         }
         if (!is_file($path)) {
             return null;
         }
 
-        $fp = @fopen($path, 'rb');
-        if ($fp === false) {
-            return null;
+        $lockFp = null;
+        if (!$alreadyLocked) {
+            $lockFp = @fopen($this->lockPath($table, $db), 'c+b');
+            if ($lockFp !== false) {
+                flock($lockFp, LOCK_SH);
+            }
         }
 
-        $content = '';
-        if (flock($fp, LOCK_SH)) {
-            $content = stream_get_contents($fp) ?: '';
-            flock($fp, LOCK_UN);
-        }
-        fclose($fp);
-
-        $decoded = json_decode($content, true);
-        if (!is_array($decoded)) {
-            return ['schema' => [], 'auto_increment' => 0, 'rows' => []];
+        try {
+            $content = @file_get_contents($path);
+            if ($content === false) {
+                throw new \RuntimeException('FlatFileDB: failed to read table file ' . $path);
+            }
+            $decoded = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($decoded) || !isset($decoded['rows']) || !is_array($decoded['rows'])) {
+                throw new \RuntimeException('FlatFileDB: corrupted table structure in ' . $path);
+            }
+        } catch (\JsonException $e) {
+            throw new \RuntimeException('FlatFileDB: JSON decode error in ' . $path . ': ' . $e->getMessage(), 0, $e);
+        } finally {
+            if ($lockFp !== null && $lockFp !== false) {
+                flock($lockFp, LOCK_UN);
+                fclose($lockFp);
+            }
         }
 
         $this->memoryCache[$path] = $decoded;
@@ -467,7 +520,7 @@ class FlatFileDB
 
         $path = $this->tablePath($table, $db);
         $tmpPath = $path . '.tmp.' . getmypid() . '.' . mt_rand(1000, 9999);
-        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($json === false) {
             return false;
         }
@@ -477,16 +530,11 @@ class FlatFileDB
             return false;
         }
 
-        $ok = false;
-        if (flock($fp, LOCK_EX)) {
-            $written = fwrite($fp, $json);
-            fflush($fp);
-            flock($fp, LOCK_UN);
-            $ok = ($written !== false);
-        }
+        $written = fwrite($fp, $json);
+        fflush($fp);
         fclose($fp);
 
-        if (!$ok) {
+        if ($written === false || $written !== strlen($json)) {
             @unlink($tmpPath);
             return false;
         }
@@ -582,7 +630,7 @@ class FlatFileDB
     {
         // Операторы: !=, >=, <=, =~, !~, ?, !?, =, >, <
         if (!preg_match('/^([a-zA-Z0-9_]+)\s*(!=|>=|<=|=~|!~|!\?|\?|=|>|<)\s*(.*)$/s', $expr, $m)) {
-            return true;
+            return false;
         }
 
         $col = $m[1];

@@ -14,14 +14,15 @@ if (!bz_can('manage_settings', null, $currentUser)) {
 $themes = bz_list_themes();
 $generatedApiToken = '';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'save_settings') {
     if (!bz_csrf_verify()) {
         $flashError = 'Ошибка CSRF.';
     } else {
         $config['site_title']          = trim((string) ($_POST['site_title'] ?? 'Foxberry'));
         $config['site_subtitle']       = trim((string) ($_POST['site_subtitle'] ?? ''));
         $config['site_description']    = trim((string) ($_POST['site_description'] ?? ''));
-        $config['site_url']            = rtrim(trim((string) ($_POST['site_url'] ?? '')), '/');
+        $rawSiteUrl                    = rtrim(trim((string) ($_POST['site_url'] ?? '')), '/');
+        $config['site_url']            = ($rawSiteUrl !== '' && preg_match('#^https?://[^\s<>"\r\n]+$#i', $rawSiteUrl)) ? $rawSiteUrl : '';
         $config['theme']               = bz_sanitize_theme_slug((string) ($_POST['theme'] ?? 'default'));
         $config['allow_theme_preview'] = !empty($_POST['allow_theme_preview']);
         $config['posts_per_page']      = max(1, min(100, (int) ($_POST['posts_per_page'] ?? 10)));
@@ -99,6 +100,7 @@ $hasApiToken = trim((string) bz_config('api_token_hash', '')) !== '';
 <?php endif; ?>
 <form method="post" class="card">
     <?php echo bz_csrf_field(); ?>
+    <input type="hidden" name="action" value="save_settings">
     <div class="row2">
         <label>Название сайта<input type="text" name="site_title" value="<?php echo bz_e(bz_config('site_title', 'Foxberry')); ?>"></label>
         <label>Подзаголовок<input type="text" name="site_subtitle" value="<?php echo bz_e(bz_config('site_subtitle', '')); ?>"></label>

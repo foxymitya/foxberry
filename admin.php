@@ -196,7 +196,7 @@ if (
             $flashSuccess = 'Файл install.php уже удалён.';
         } elseif (@unlink($instPath)) {
             bz_audit_log('installer_delete', 'Удалён файл install.php из админки', $currentUser);
-            $flashSuccess = 'Файл install.php успешно удалён с сервера.';
+            bz_redirect(bz_url('admin.php', ['mod' => $mod]));
         } else {
             $flashError = 'Не удалось удалить install.php автоматически — удалите его вручную по FTP/SFTP.';
         }

@@ -15,7 +15,7 @@ header('Content-Type: text/html; charset=UTF-8');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 bz_session_start();
 
-$alreadyInstalled = is_file(config_file) && $sql->table_count('users') > 0;
+$alreadyInstalled = is_file(config_file) || $sql->table_count('users') > 0;
 $wizardUid = (int) ($_SESSION['bz_install_wizard_uid'] ?? 0);
 $inWizardFlow = ($wizardUid > 0 && (int) ($_SESSION['bz_user_id'] ?? 0) === $wizardUid);
 
@@ -113,11 +113,31 @@ foreach ($dirTargets as $label => $path) {
 // Обработка POST на шаге 2 (создание config.php, БД и Создателя)
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'do_install') {
     $step = 2;
-    if (!bz_csrf_verify()) {
+    if ($alreadyInstalled || $inWizardFlow) {
+        $error = 'Foxberry уже установлен. Повторная установка заблокирована.';
+    } elseif (!bz_csrf_verify()) {
         $error = 'Ошибка безопасности (CSRF). Обновите страницу.';
     } elseif (!$envReady) {
         $error = 'Окружение не прошло обязательные проверки на шаге 1.';
     } else {
+        $lockFp = @fopen(data_directory . '/.install.lock', 'c+b');
+        $locked = ($lockFp !== false && flock($lockFp, LOCK_EX));
+        if (!$locked) {
+            if ($lockFp !== false) {
+                fclose($lockFp);
+            }
+            $error = 'Не удалось получить блокировку установки (data/.install.lock). Попробуйте снова.';
+        } elseif (is_file(config_file) || $sql->table_count('users') > 0) {
+            flock($lockFp, LOCK_UN);
+            fclose($lockFp);
+            $alreadyInstalled = true;
+            $error = 'Foxberry уже был установлен параллельным запросом.';
+        } else {
+            // Снимаем блокировку автоматически в конце запроса
+            register_shutdown_function(static function () use ($lockFp): void {
+                @flock($lockFp, LOCK_UN);
+                @fclose($lockFp);
+            });
         $siteTitle = trim((string) ($_POST['site_title'] ?? 'Foxberry')) ?: 'Foxberry';
         $siteDesc  = trim((string) ($_POST['site_description'] ?? ''));
         $themeSlug = bz_sanitize_theme_slug((string) ($_POST['theme'] ?? 'simple-modern'));
@@ -228,6 +248,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
             }
         }
     }
+}
 }
 
 // Обработка POST на шаге 3 (активация 2FA или пропуск)

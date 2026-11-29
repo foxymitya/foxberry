@@ -114,14 +114,13 @@ function bz_is_post_owner(array $post, array $user): bool
     if ($postAuthorId > 0 && $uid > 0) {
         return $postAuthorId === $uid;
     }
-    // Фолбэк для старых/импортированных постов без author_id
+    // Фолбэк для старых/импортированных постов без author_id (сравниваем только с неизменяемым username)
     $postAuthor = mb_strtolower(trim((string) ($post['author'] ?? '')), 'UTF-8');
     if ($postAuthor === '') {
         return false;
     }
     $uname = mb_strtolower(trim((string) ($user['username'] ?? '')), 'UTF-8');
-    $dname = mb_strtolower(trim((string) ($user['name'] ?? '')), 'UTF-8');
-    return ($uname !== '' && $postAuthor === $uname) || ($dname !== '' && $postAuthor === $dname);
+    return ($uname !== '' && $postAuthor === $uname);
 }
 
 /**

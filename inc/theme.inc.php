@@ -179,7 +179,7 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
     }
 
     $sourceKey = trim((string) ($post['source'] ?? ''));
-    $sourceUrl = trim((string) ($post['source_url'] ?? ''));
+    $sourceUrl = bz_safe_http_url((string) ($post['source_url'] ?? ''));
     $sourceLabel = bz_source_label($sourceKey, $sourceUrl);
     $hasSource = ($sourceLabel !== '' || $sourceUrl !== '');
     $sourceLink = $sourceUrl !== ''
@@ -291,11 +291,12 @@ function bz_render_layout(string $theme, array $vars): string
         '{powered-by}'       => 'Powered by <a href="https://github.com/foxymitya/foxberry" rel="noopener">Foxberry</a> (fork of Strawberry 1.1.3 / CuteNews.RU, GPLv2)',
     ];
 
+    $hasHeadTag = str_contains($tpl, '{head}');
     $html = strtr($tpl, array_merge($defaults, $vars));
 
-    // Фолбэк: если в layout.tpl темы нет тега {head}, инжектируем <meta name="robots"> перед </head>
-    if ($sysHead !== '' && stripos($html, 'name="robots"') === false && stripos($html, '</head>') !== false) {
-        $html = (string) preg_replace('#</head>#i', "    " . $sysHead . "\n</head>", $html, 1);
+    // Фолбэк: только если в layout.tpl темы нет тега {head}, инжектируем $sysHead перед </head>
+    if (!$hasHeadTag && $sysHead !== '' && stripos($html, '</head>') !== false) {
+        $html = (string) preg_replace_callback('#</head>#i', static fn(): string => "    " . $sysHead . "\n</head>", $html, 1);
     }
 
     return $html;
