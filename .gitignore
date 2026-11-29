@@ -16,8 +16,10 @@ data/userpics/*
 # Cache, backups & logs
 cache/*
 !cache/.gitkeep
+!cache/.htaccess
 backup/*
 !backup/.gitkeep
+!backup/.htaccess
 *.log
 
 # OS / IDE files

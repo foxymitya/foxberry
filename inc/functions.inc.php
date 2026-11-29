@@ -225,3 +225,96 @@ function bz_gravatar_url(string $email, int $size = 48, string $default = 'retro
     $hash = hash('sha256', strtolower(trim($email)));
     return 'https://www.gravatar.com/avatar/' . $hash . '?s=' . $safeSize . '&d=' . $safeDefault . '&r=g';
 }
+
+/**
+ * Проверяет, запланирована ли запись к отложенной публикации по таймеру (date > now).
+ */
+function bz_is_post_scheduled(array $post, ?int $now = null): bool
+{
+    $status = (string) ($post['moderation_status'] ?? 'approved');
+    if (!empty($post['hidden']) || $status === 'hidden' || $status === 'pending') {
+        return false;
+    }
+    return (int) ($post['date'] ?? 0) > ($now ?? time());
+}
+
+/**
+ * Проверяет, должна ли запись отображаться публично прямо сейчас
+ * (не скрыта, не на модерации и дата публикации уже наступила).
+ */
+function bz_is_post_publicly_visible(array $post, ?int $now = null): bool
+{
+    $status = (string) ($post['moderation_status'] ?? 'approved');
+    if (!empty($post['hidden']) || $status === 'hidden' || $status === 'pending') {
+        return false;
+    }
+    return (int) ($post['date'] ?? 0) <= ($now ?? time());
+}
+
+/**
+ * Возвращает Unix timestamp ближайшей отложенной публикации (или null, если таких нет).
+ * Используется для автоматического протухания кэша ровно в момент выхода поста.
+ */
+function bz_next_scheduled_timestamp(?int $now = null): ?int
+{
+    global $sql;
+    if (!isset($sql) || !$sql->table_exists('news')) {
+        return null;
+    }
+    $t = $now ?? time();
+    $nearest = null;
+    foreach ($sql->select(['table' => 'news', 'select' => ['date', 'hidden', 'moderation_status']]) as $p) {
+        if (bz_is_post_scheduled($p, $t)) {
+            $ts = (int) ($p['date'] ?? 0);
+            if ($nearest === null || $ts < $nearest) {
+                $nearest = $ts;
+            }
+        }
+    }
+    return $nearest;
+}
+
+/**
+ * Кнопки быстрого выбора даты публикации для админки (Сейчас, +1 час, Завтра 10:00).
+ */
+function bz_date_presets_html(string $inputId): string
+{
+    $id = bz_e($inputId);
+    return '<div class="bz-date-presets" data-date-target="' . $id . '">'
+        . '<button type="button" class="btn btn-sm btn-sec" data-preset="now">Сейчас</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-preset="plus1h">+1 час</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-preset="tomorrow10">Завтра 10:00</button>'
+        . '</div>';
+}
+
+function bz_date_presets_script(): string
+{
+    return <<<'HTML'
+<script>
+(function(){
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function fmt(d){
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+      + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  document.querySelectorAll('.bz-date-presets').forEach(function(box){
+    var inp = document.getElementById(box.getAttribute('data-date-target'));
+    if (!inp) return;
+    box.addEventListener('click', function(e){
+      var btn = e.target.closest('button[data-preset]');
+      if (!btn) return;
+      var p = btn.getAttribute('data-preset');
+      var d = new Date();
+      if (p === 'plus1h') {
+        d.setHours(d.getHours() + 1);
+      } else if (p === 'tomorrow10') {
+        d.setDate(d.getDate() + 1);
+        d.setHours(10, 0, 0, 0);
+      }
+      inp.value = fmt(d);
+    });
+  });
+})();
+</script>
+HTML;
+}

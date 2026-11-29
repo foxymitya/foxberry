@@ -30,12 +30,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         'description' => $desc,
                     ],
                 ]);
+                bz_cache_clear();
                 $flashSuccess = 'Категория добавлена.';
             }
         } elseif ($act === 'delete') {
             $cid = (int) ($_POST['id'] ?? 0);
             if ($cid > 0) {
                 $sql->delete(['table' => 'categories', 'where' => ['id' => $cid]]);
+                bz_cache_clear();
                 $flashSuccess = 'Категория #' . $cid . ' удалена.';
             }
         }

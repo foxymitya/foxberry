@@ -96,6 +96,7 @@ function bz_api_serialize_post(array $p): array
         'source_url'        => (string) ($p['source_url'] ?? ''),
         'author_note'       => (string) ($p['author_note'] ?? ''),
         'moderation_status' => (string) ($p['moderation_status'] ?? 'approved'),
+        'scheduled'         => bz_is_post_scheduled($p),
         'hidden'            => !empty($p['hidden']),
         'sticky'            => !empty($p['sticky']),
         'views'             => (int) ($p['views'] ?? 0),
@@ -273,6 +274,7 @@ if ($action === 'create_post') {
             'full'    => $full,
         ],
     ]);
+    bz_cache_clear();
 
     $created = bz_query_posts(['id' => (int) $newId, 'include_hidden' => true, 'per_page' => 1]);
     bz_api_json(201, [
@@ -378,6 +380,7 @@ if ($action === 'update_post') {
             $sql->update(['table' => 'story', 'where' => ['post_id' => $id], 'values' => $storyValues]);
         }
     }
+    bz_cache_clear();
 
     $updated = bz_query_posts(['id' => $id, 'include_hidden' => true, 'per_page' => 1]);
     bz_api_json(200, [
@@ -406,6 +409,7 @@ if ($action === 'delete_post') {
     }
     $sql->delete(['table' => 'story', 'where' => ['post_id' => $id]]);
     $sql->delete(['table' => 'comments', 'where' => ['post_id' => $id]]);
+    bz_cache_clear();
 
     bz_api_json(200, ['ok' => true, 'deleted_id' => $id]);
 }

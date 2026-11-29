@@ -162,6 +162,7 @@ function bz_can(string $capability, ?array $resource = null, ?array $user = null
         'manage_themes',
         'manage_settings',
         'manage_users',
+        'manage_backups',
         'view_audit' => in_array($role, [BZ_ROLE_CREATOR, BZ_ROLE_ADMIN], true),
 
         'modify_user' => (function () use ($role, $resource): bool {

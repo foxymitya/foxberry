@@ -80,13 +80,10 @@ function bz_query_posts(array $filters = []): array
     $filterYear = isset($filters['year']) ? (int) $filters['year'] : 0;
     $filterQuery = mb_strtolower(trim((string) ($filters['q'] ?? '')), 'UTF-8');
 
+    $now = time();
     foreach ($all as $post) {
-        if (!$includeHidden) {
-            $hidden = !empty($post['hidden']);
-            $status = (string) ($post['moderation_status'] ?? 'approved');
-            if ($hidden || $status === 'hidden' || $status === 'pending') {
-                continue;
-            }
+        if (!$includeHidden && !bz_is_post_publicly_visible($post, $now)) {
+            continue;
         }
         if ($filterId > 0 && (int) ($post['id'] ?? 0) !== $filterId) {
             continue;
@@ -153,43 +150,64 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
     }
 
     $includeHidden = (bool) bz_config('show_hidden', false);
-    $allNews = $sql->select(['table' => 'news']);
-    $visibleNews = array_values(array_filter($allNews, function (array $p) use ($includeHidden): bool {
-        if ($includeHidden) {
-            return true;
+    $cacheKey = 'sidebar_agg:' . $theme . ':' . bz_base_url() . ':' . ($includeHidden ? '1' : '0');
+    $nextSched = $includeHidden ? null : bz_next_scheduled_timestamp();
+
+    $agg = bz_cache_remember($cacheKey, null, function () use ($sql, $includeHidden): array {
+        $allNews = $sql->select(['table' => 'news']);
+        $now = time();
+        $visibleNews = array_values(array_filter($allNews, function (array $p) use ($includeHidden, $now): bool {
+            if ($includeHidden) {
+                return true;
+            }
+            return bz_is_post_publicly_visible($p, $now);
+        }));
+
+        $sourceCounts = [];
+        $tagCounts = [];
+        $yearCounts = [];
+
+        foreach ($visibleNews as $p) {
+            $src = trim((string) ($p['source'] ?? ''));
+            if ($src !== '') {
+                $sourceCounts[$src] = ($sourceCounts[$src] ?? 0) + 1;
+            }
+
+            foreach (bz_parse_tags($p['tags'] ?? []) as $t) {
+                $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+            }
+
+            $ts = (int) ($p['date'] ?? 0);
+            if ($ts > 0) {
+                $y = date('Y', $ts);
+                $yearCounts[$y] = ($yearCounts[$y] ?? 0) + 1;
+            }
         }
-        $st = (string) ($p['moderation_status'] ?? 'approved');
-        return empty($p['hidden']) && $st !== 'hidden' && $st !== 'pending';
-    }));
 
-    $sourceCounts = [];
-    $tagCounts = [];
-    $yearCounts = [];
+        arsort($sourceCounts);
+        arsort($tagCounts);
+        krsort($yearCounts);
 
-    foreach ($visibleNews as $p) {
-        $src = trim((string) ($p['source'] ?? ''));
-        if ($src !== '') {
-            $sourceCounts[$src] = ($sourceCounts[$src] ?? 0) + 1;
-        }
+        return [
+            'visible_count'  => count($visibleNews),
+            'source_counts'  => $sourceCounts,
+            'tag_counts'     => $tagCounts,
+            'year_counts'    => $yearCounts,
+            'categories'     => bz_get_categories_map(),
+            'comments_count' => $sql->table_count('comments'),
+        ];
+    }, $nextSched);
 
-        foreach (bz_parse_tags($p['tags'] ?? []) as $t) {
-            $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
-        }
-
-        $ts = (int) ($p['date'] ?? 0);
-        if ($ts > 0) {
-            $y = date('Y', $ts);
-            $yearCounts[$y] = ($yearCounts[$y] ?? 0) + 1;
-        }
-    }
-
-    arsort($sourceCounts);
-    arsort($tagCounts);
-    krsort($yearCounts);
+    $visibleCount = (int) ($agg['visible_count'] ?? 0);
+    $sourceCounts = (array) ($agg['source_counts'] ?? []);
+    $tagCounts = (array) ($agg['tag_counts'] ?? []);
+    $yearCounts = (array) ($agg['year_counts'] ?? []);
+    $cats = (array) ($agg['categories'] ?? []);
+    $commentsCount = (int) ($agg['comments_count'] ?? 0);
 
     // Источники
     $sourcesHtml = '<ul class="bz-list bz-sources-list">';
-    $sourcesHtml .= '<li><a href="' . bz_e(bz_url('index.php')) . '">Все записи <span class="bz-count">' . count($visibleNews) . '</span></a></li>';
+    $sourcesHtml .= '<li><a href="' . bz_e(bz_url('index.php')) . '">Все записи <span class="bz-count">' . $visibleCount . '</span></a></li>';
     foreach ($sourceCounts as $srcKey => $cnt) {
         $activeCls = (($activeFilters['source'] ?? '') === $srcKey) ? ' class="is-active"' : '';
         $u = bz_e(bz_url('index.php', ['source' => $srcKey]));
@@ -220,7 +238,6 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
     $yearsHtml .= '</ul>';
 
     // Категории
-    $cats = bz_get_categories_map();
     $catsHtml = '<ul class="bz-list bz-categories-list">';
     if (empty($cats)) {
         $catsHtml .= '<li class="bz-muted">Без категорий</li>';
@@ -239,15 +256,13 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
         . '<button type="submit">Найти</button>'
         . '</form>';
 
-    $commentsCount = $sql->table_count('comments');
-
     return strtr($tpl, [
         '{search-form}'     => $searchForm,
         '{sources-list}'    => $sourcesHtml,
         '{tags-cloud}'      => $tagsHtml,
         '{years-archive}'   => $yearsHtml,
         '{categories-list}' => $catsHtml,
-        '{stats-posts}'     => (string) count($visibleNews),
+        '{stats-posts}'     => (string) $visibleCount,
         '{stats-comments}'  => (string) $commentsCount,
         '{base-url}'        => bz_e(bz_url('index.php')),
         '{rss-url}'         => bz_e(bz_url('rss.php')),

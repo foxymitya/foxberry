@@ -13,6 +13,17 @@
 
 ---
 
+## [0.7.0] — 2026-11-29
+
+### Added
+- **Подсистема файлового кэширования (`inc/cache.inc.php`, `cache/`):** `bz_cache_get()`, `bz_cache_set()`, `bz_cache_remember()`, `bz_cache_clear()`, `bz_cache_stats()` с SHA-1 ключами, атомарной записью и TTL (`cache_enabled`, `cache_ttl`). Кэшируются агрегация сайдбара (`inc/show.news.php`) и XML-выдача RSS 2.0 (`rss.php`); добавлена автоинвалидация во всех точках изменения данных (админка, комментарии, `api.php`, `tools/import_archive.php`).
+- **Таймер отложенной публикации без cron (`bz_is_post_scheduled()`, `bz_is_post_publicly_visible()`, `bz_next_scheduled_timestamp()`):** записи с датой публикации в будущем (`date > time()`) автоматически скрыты от гостей в ленте, сайдбаре, поиске, RSS, печатной версии и публичном API, но доступны для предпросмотра авторизованным пользователям по прямой ссылке `?id=N`. Кэш сайдбара и RSS автоматически протухает ровно в секунду выхода ближайшего запланированного поста (`expires_at = min(now + ttl, next_scheduled_ts)`). В админке добавлены кнопки быстрого выбора даты (`Сейчас`, `+1 час`, `Завтра 10:00`), бейдж и фильтр «Запланированные (таймер)», карточка ближайшей публикации на дашборде и поле `scheduled` в ответах `api.php`.
+- **Подсистема резервного копирования (`inc/backup.inc.php`, `inc/mod/backup.mdu`, `backup/`):** создание бэкапов всех таблиц БД (`data/db/base/*.json` + `manifest.json`) в ZIP через `ZipArchive` (с фолбэком в единый JSON-бандл), скачивание из админки, безопасное восстановление с автоматическим страховочным бэкапом `pre-restore` и защитой от path traversal, удаление и авторотация (`backup_keep_last`).
+- Новый раздел админки **«Бэкапы и кэш»** (`admin.php?mod=backup`, capability `manage_backups` — только Создатель и Админ) с логированием событий `cache_clear`, `backup_create`, `backup_restore`, `backup_delete` в `audit_log`.
+- Защита `cache/.htaccess` и `backup/.htaccess` от прямого HTTP-доступа.
+
+---
+
 ## [0.6.1] — 2026-11-29
 
 ### Changed

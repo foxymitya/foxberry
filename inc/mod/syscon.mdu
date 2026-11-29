@@ -69,7 +69,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $apiTokenRotated = 'Сгенерирован новый API-токен';
         }
 
+        // Кэширование и резервное копирование
+        $config['cache_enabled']    = !empty($_POST['cache_enabled']);
+        $config['cache_ttl']        = max(10, min(86400, (int) ($_POST['cache_ttl'] ?? 600)));
+        $config['backup_keep_last'] = max(0, min(200, (int) ($_POST['backup_keep_last'] ?? 15)));
+
         if (bz_save_config($config)) {
+            bz_cache_clear();
             bz_audit_log('settings_update', 'Обновлены настройки сайта (тема: ' . $config['theme'] . ')', $currentUser);
             if ($apiTokenRotated !== '') {
                 bz_audit_log('api_token_rotate', $apiTokenRotated, $currentUser);
@@ -174,6 +180,14 @@ $hasApiToken = trim((string) bz_config('api_token_hash', '')) !== '';
     <?php if ($hasApiToken): ?>
         <label><input type="checkbox" name="api_revoke_token" value="1" style="width:auto"> Отозвать текущий API-токен</label>
     <?php endif; ?>
+
+    <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
+    <h3 style="margin-top:0">Кэширование и бэкапы</h3>
+    <label><input type="checkbox" name="cache_enabled" value="1" style="width:auto" <?php echo bz_config('cache_enabled', true) ? 'checked' : ''; ?>> Включить файловое кэширование (сайдбар и RSS)</label>
+    <div class="row2">
+        <label>Время жизни кэша — TTL (сек)<input type="number" name="cache_ttl" min="10" max="86400" value="<?php echo (int) bz_config('cache_ttl', 600); ?>"></label>
+        <label>Хранить последних бэкапов (0 = без автоудаления)<input type="number" name="backup_keep_last" min="0" max="200" value="<?php echo (int) bz_config('backup_keep_last', 15); ?>"></label>
+    </div>
 
     <button type="submit" class="btn">Сохранить настройки</button>
 </form>

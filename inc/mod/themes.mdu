@@ -21,6 +21,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         } else {
             $config['theme'] = $slug;
             if (bz_save_config($config)) {
+                bz_cache_clear();
                 bz_audit_log('theme_change', 'Активирована тема: ' . $slug, $currentUser);
                 $flashSuccess = 'Активная тема изменена на «' . $slug . '».';
             } else {

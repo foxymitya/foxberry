@@ -24,7 +24,9 @@ if (function_exists('mb_internal_encoding')) {
 
 require_once includes_directory . '/functions.inc.php';
 require_once includes_directory . '/markdown.inc.php';
+require_once includes_directory . '/cache.inc.php';
 require_once databases_directory . '/flatfile.inc.php';
+require_once includes_directory . '/backup.inc.php';
 require_once includes_directory . '/totp.inc.php';
 require_once includes_directory . '/auth.inc.php';
 require_once includes_directory . '/captcha.inc.php';

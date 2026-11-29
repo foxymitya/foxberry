@@ -191,5 +191,9 @@ foreach ($items as $idx => $item) {
     }
 }
 
+if (!$dryRun && $imported > 0) {
+    bz_cache_clear();
+}
+
 echo ($dryRun ? "[DRY-RUN] " : "[OK] ")
     . "Импортировано: {$imported}, пропущено дубликатов: {$skipped}, комментариев: {$commentsImported}\n";

@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry — RSS 2.0 лента в UTF-8.
+ * Foxberry — RSS 2.0 лента в UTF-8 (с файловым кэшированием).
  *
  * @package Foxberry
  * @license GPL-2.0-or-later
@@ -12,28 +12,37 @@ require_once includes_directory . '/show.news.php';
 
 header('Content-Type: application/rss+xml; charset=UTF-8');
 
-$res = bz_query_posts(['per_page' => 20, 'page' => 1]);
-$siteTitle = (string) bz_config('site_title', 'Foxberry');
-$siteDesc = (string) bz_config('site_description', '');
-$siteLink = bz_url('index.php');
+$rssCacheKey = 'rss_xml:' . bz_base_url();
+$nextSched = bz_next_scheduled_timestamp();
+$xml = bz_cache_remember($rssCacheKey, null, function (): string {
+    $res = bz_query_posts(['per_page' => 20, 'page' => 1]);
+    $siteTitle = (string) bz_config('site_title', 'Foxberry');
+    $siteDesc = (string) bz_config('site_description', '');
+    $siteLink = bz_url('index.php');
 
-echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-?>
-<rss version="2.0">
-<channel>
-    <title><?php echo bz_e($siteTitle); ?></title>
-    <link><?php echo bz_e($siteLink); ?></link>
-    <description><?php echo bz_e($siteDesc); ?></description>
-    <language>ru</language>
-    <generator><?php echo bz_e(FOXBERRY_NAME . ' ' . FOXBERRY_VERSION); ?></generator>
-<?php foreach ($res['posts'] as $post): ?>
-    <item>
-        <title><?php echo bz_e($post['title'] ?? 'Без заголовка'); ?></title>
-        <link><?php echo bz_e(bz_post_url($post)); ?></link>
-        <guid isPermaLink="false">foxberry-post-<?php echo (int) ($post['id'] ?? 0); ?></guid>
-        <pubDate><?php echo date(DATE_RSS, (int) ($post['date'] ?? time())); ?></pubDate>
-        <description><![CDATA[<?php echo bz_format_post_content((string) ($post['short_story'] ?? ''), (string) ($post['format'] ?? 'html')); ?>]]></description>
-    </item>
-<?php endforeach; ?>
-</channel>
-</rss>
+    $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    $out .= '<rss version="2.0">' . "\n";
+    $out .= "<channel>\n";
+    $out .= '    <title>' . bz_e($siteTitle) . "</title>\n";
+    $out .= '    <link>' . bz_e($siteLink) . "</link>\n";
+    $out .= '    <description>' . bz_e($siteDesc) . "</description>\n";
+    $out .= "    <language>ru</language>\n";
+    $out .= '    <generator>' . bz_e(FOXBERRY_NAME . ' ' . FOXBERRY_VERSION) . "</generator>\n";
+
+    foreach ($res['posts'] as $post) {
+        $desc = bz_format_post_content((string) ($post['short_story'] ?? ''), (string) ($post['format'] ?? 'html'));
+        $desc = str_replace(']]>', ']]]]><![CDATA[>', $desc);
+        $out .= "    <item>\n";
+        $out .= '        <title>' . bz_e($post['title'] ?? 'Без заголовка') . "</title>\n";
+        $out .= '        <link>' . bz_e(bz_post_url($post)) . "</link>\n";
+        $out .= '        <guid isPermaLink="false">foxberry-post-' . (int) ($post['id'] ?? 0) . "</guid>\n";
+        $out .= '        <pubDate>' . date(DATE_RSS, (int) ($post['date'] ?? time())) . "</pubDate>\n";
+        $out .= '        <description><![CDATA[' . $desc . "]]></description>\n";
+        $out .= "    </item>\n";
+    }
+
+    $out .= "</channel>\n</rss>\n";
+    return $out;
+}, $nextSched);
+
+echo (string) $xml;

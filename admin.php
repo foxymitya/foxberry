@@ -133,10 +133,32 @@ $modCaps = [
     'themes'     => 'manage_themes',
     'syscon'     => 'manage_settings',
     'users'      => 'view_profile',
+    'backup'     => 'manage_backups',
     'audit'      => 'view_audit',
 ];
 if (!array_key_exists($mod, $modCaps)) {
     $mod = 'main';
+}
+
+// Безопасное скачивание файла резервной копии до вывода HTML
+if ($mod === 'backup' && !empty($_GET['download'])) {
+    if (!bz_can('manage_backups', null, $currentUser)) {
+        http_response_code(403);
+        exit('Forbidden');
+    }
+    $dlName = (string) $_GET['download'];
+    $dlPath = bz_backup_path($dlName);
+    if ($dlPath === null || !is_file($dlPath)) {
+        http_response_code(404);
+        exit('Backup file not found');
+    }
+    $ext = strtolower(pathinfo($dlPath, PATHINFO_EXTENSION));
+    header('Content-Type: ' . ($ext === 'zip' ? 'application/zip' : 'application/json; charset=UTF-8'));
+    header('Content-Disposition: attachment; filename="' . basename($dlPath) . '"');
+    header('Content-Length: ' . (string) filesize($dlPath));
+    header('X-Content-Type-Options: nosniff');
+    readfile($dlPath);
+    exit;
 }
 
 $flashSuccess = '';
@@ -222,6 +244,12 @@ if (!bz_can($modCaps[$mod], null, $currentUser)) {
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7"/><path d="M3 13.5c.6-2.5 2.4-3.8 5-3.8s4.4 1.3 5 3.8"/></svg>
             <?php echo bz_can('manage_users', null, $currentUser) ? 'Пользователи' : 'Профиль и 2FA'; ?>
         </a>
+        <?php if (bz_can('manage_backups', null, $currentUser)): ?>
+        <a href="admin.php?mod=backup" class="<?php echo $mod === 'backup' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5C2.5 3.4 5 2.5 8 2.5s5.5.9 5.5 2v7c0 1.1-2.5 2-5.5 2s-5.5-.9-5.5-2z"/><path d="M2.5 4.5c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></svg>
+            Бэкапы и кэш
+        </a>
+        <?php endif; ?>
         <?php if (bz_can('view_audit', null, $currentUser)): ?>
         <a href="admin.php?mod=audit" class="<?php echo $mod === 'audit' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M5.5 5.5h5M5.5 8.2h5M5.5 10.9h3"/></svg>

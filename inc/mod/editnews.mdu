@@ -34,6 +34,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $sql->delete(['table' => 'news', 'where' => ['id' => $pid]]);
                 $sql->delete(['table' => 'story', 'where' => ['post_id' => $pid]]);
                 $sql->delete(['table' => 'comments', 'where' => ['post_id' => $pid]]);
+                bz_cache_clear();
                 bz_audit_log('post_delete', 'Удалена запись #' . $pid . ': ' . ($targetPost['title'] ?? ''), $currentUser);
                 $flashSuccess = 'Запись #' . $pid . ' удалена.';
                 $editId = 0;
@@ -49,6 +50,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'where'  => ['id' => $pid],
                     'values' => ['moderation_status' => $st, 'hidden' => $hidden],
                 ]);
+                bz_cache_clear();
                 bz_audit_log('post_update', 'Запись #' . $pid . ' -> статус ' . $st, $currentUser);
                 $flashSuccess = 'Статус записи #' . $pid . ' обновлён на ' . $st . '.';
             }
@@ -108,6 +110,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 } else {
                     $sql->update(['table' => 'story', 'where' => ['post_id' => $pid], 'values' => ['short' => $short, 'full' => $full]]);
                 }
+                bz_cache_clear();
                 bz_audit_log('post_update', 'Обновлена запись #' . $pid . ': ' . $title, $currentUser);
                 $flashSuccess = 'Запись #' . $pid . ' сохранена.';
             }
@@ -127,8 +130,16 @@ if ($editId > 0) {
         $dtVal = date('Y-m-d\TH:i', (int) ($post['date'] ?? time()));
         $xJson = !empty($post['xfields']) ? json_encode($post['xfields'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
         ?>
-        <h2>Редактирование записи #<?php echo $editId; ?></h2>
-        <p><a href="admin.php?mod=editnews">&larr; Ко всем записям</a></p>
+        <h2>Редактирование записи #<?php echo $editId; ?>
+            <?php if (bz_is_post_scheduled($post)): ?>
+                <span class="badge badge-scheduled">Запланировано на <?php echo bz_e(bz_format_date($post['date'] ?? 0)); ?></span>
+            <?php endif; ?>
+        </h2>
+        <p>
+            <a href="admin.php?mod=editnews">&larr; Ко всем записям</a>
+            &nbsp;&middot;&nbsp;
+            <a href="<?php echo bz_e(bz_post_url($post)); ?>" target="_blank" rel="noopener">Открыть / предпросмотр &nearr;</a>
+        </p>
         <form method="post" class="card">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="save">
@@ -136,7 +147,10 @@ if ($editId > 0) {
 
             <label>Заголовок *<input type="text" name="title" required value="<?php echo bz_e($post['title'] ?? ''); ?>"></label>
             <div class="row2">
-                <label>Дата публикации<input type="datetime-local" name="date" value="<?php echo bz_e($dtVal); ?>"></label>
+                <label>Дата и время публикации <small style="font-weight:400;color:#64748b">(укажите время в будущем для отложенной публикации по таймеру)</small>
+                    <input type="datetime-local" id="edit_post_date" name="date" value="<?php echo bz_e($dtVal); ?>">
+                    <?php echo bz_date_presets_html('edit_post_date'); ?>
+                </label>
                 <label>Статус модерации
                     <select name="moderation_status">
                         <?php foreach (['approved', 'edited', 'pending', 'hidden'] as $st): ?>
@@ -190,6 +204,7 @@ if ($editId > 0) {
             <button type="submit" class="btn">Сохранить изменения</button>
         </form>
         <?php echo bz_markdown_toolbar_script(); ?>
+        <?php echo bz_date_presets_script(); ?>
         <?php
     }
 } else {
@@ -206,7 +221,9 @@ if ($editId > 0) {
     if (bz_user_role($currentUser) === BZ_ROLE_AUTHOR) {
         $rows = array_values(array_filter($rows, fn(array $r): bool => bz_is_post_owner($r, $currentUser)));
     }
-    if ($filterStatus !== '') {
+    if ($filterStatus === 'scheduled') {
+        $rows = array_values(array_filter($rows, fn($r) => bz_is_post_scheduled($r)));
+    } elseif ($filterStatus !== '') {
         $rows = array_values(array_filter($rows, fn($r) => ($r['moderation_status'] ?? 'approved') === $filterStatus));
     }
     ?>
@@ -217,6 +234,7 @@ if ($editId > 0) {
             <label style="margin:0">Статус
                 <select name="status">
                     <option value="">Все</option>
+                    <option value="scheduled" <?php echo $filterStatus === 'scheduled' ? 'selected' : ''; ?>>Запланированные (таймер)</option>
                     <?php foreach (['approved', 'edited', 'pending', 'hidden'] as $st): ?>
                         <option value="<?php echo $st; ?>" <?php echo $filterStatus === $st ? 'selected' : ''; ?>><?php echo $st; ?></option>
                     <?php endforeach; ?>
@@ -251,16 +269,23 @@ if ($editId > 0) {
             <?php foreach ($rows as $p):
                 $st = (string) ($p['moderation_status'] ?? 'approved');
                 $pid = (int) ($p['id'] ?? 0);
+                $isSched = bz_is_post_scheduled($p);
             ?>
                 <tr>
                     <td><?php echo $pid; ?></td>
-                    <td><?php echo bz_e(bz_format_date($p['date'] ?? 0, 'd.m.Y')); ?></td>
+                    <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($p['date'] ?? 0, $isSched ? 'd.m.Y H:i' : 'd.m.Y')); ?></td>
                     <td>
                         <a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? 'Без заголовка'); ?></strong></a>
                         <?php if (trim((string) ($p['author_note'] ?? '')) !== ''): ?><span class="badge">+note</span><?php endif; ?>
                     </td>
                     <td><?php $sl = bz_source_label((string) ($p['source'] ?? ''), (string) ($p['source_url'] ?? '')); echo $sl !== '' ? bz_e($sl) : '<span style="color:#94a3b8">&mdash;</span>'; ?></td>
-                    <td><span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e($st); ?></span></td>
+                    <td>
+                        <?php if ($isSched): ?>
+                            <span class="badge badge-scheduled">Запланировано</span>
+                        <?php else: ?>
+                            <span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e($st); ?></span>
+                        <?php endif; ?>
+                    </td>
                     <td style="white-space:nowrap">
                         <a class="btn btn-sm" href="admin.php?mod=editnews&id=<?php echo $pid; ?>">Править</a>
                         <form method="post" style="display:inline">

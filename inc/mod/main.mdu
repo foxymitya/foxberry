@@ -9,12 +9,22 @@
 $allNews = $sql->select(['table' => 'news']);
 $byStatus = ['approved' => 0, 'pending' => 0, 'hidden' => 0, 'edited' => 0];
 $bySource = [];
+$scheduledPosts = [];
+$now = time();
 foreach ($allNews as $n) {
-    $st = (string) ($n['moderation_status'] ?? 'approved');
-    $byStatus[$st] = ($byStatus[$st] ?? 0) + 1;
-    $src = (string) ($n['source'] ?? 'manual');
-    $bySource[$src] = ($bySource[$src] ?? 0) + 1;
+    if (bz_is_post_scheduled($n, $now)) {
+        $scheduledPosts[] = $n;
+    } else {
+        $st = (string) ($n['moderation_status'] ?? 'approved');
+        $byStatus[$st] = ($byStatus[$st] ?? 0) + 1;
+    }
+    $src = trim((string) ($n['source'] ?? ''));
+    if ($src !== '') {
+        $bySource[$src] = ($bySource[$src] ?? 0) + 1;
+    }
 }
+usort($scheduledPosts, fn(array $a, array $b): int => ((int) ($a['date'] ?? 0)) <=> ((int) ($b['date'] ?? 0)));
+$nextScheduled = $scheduledPosts[0] ?? null;
 arsort($bySource);
 $commentsTotal = $sql->table_count('comments');
 $activeTheme = bz_active_theme();
@@ -23,9 +33,23 @@ $activeTheme = bz_active_theme();
 <div class="grid">
     <div class="stat"><div>Всего записей</div><div class="num"><?php echo count($allNews); ?></div></div>
     <div class="stat"><div>Опубликовано</div><div class="num"><?php echo ($byStatus['approved'] ?? 0) + ($byStatus['edited'] ?? 0); ?></div></div>
+    <div class="stat"><div>Запланировано (таймер)</div><div class="num"><?php echo count($scheduledPosts); ?></div></div>
     <div class="stat"><div>На модерации / скрыто</div><div class="num"><?php echo ($byStatus['pending'] ?? 0) + ($byStatus['hidden'] ?? 0); ?></div></div>
     <div class="stat"><div>Комментариев</div><div class="num"><?php echo $commentsTotal; ?></div></div>
 </div>
+
+<?php if ($nextScheduled !== null): ?>
+<div class="card" style="border-left:4px solid #7c3aed">
+    <h3 style="margin-top:0">Ближайшая отложенная публикация</h3>
+    <p style="margin:0">
+        <span class="badge badge-scheduled"><?php echo bz_e(bz_format_date($nextScheduled['date'] ?? 0)); ?></span>
+        &nbsp;
+        <a href="admin.php?mod=editnews&id=<?php echo (int) ($nextScheduled['id'] ?? 0); ?>"><strong><?php echo bz_e($nextScheduled['title'] ?? 'Без заголовка'); ?></strong></a>
+        &nbsp;&middot;&nbsp;
+        <a href="admin.php?mod=editnews&status=scheduled">Все запланированные (<?php echo count($scheduledPosts); ?>) &rarr;</a>
+    </p>
+</div>
+<?php endif; ?>
 
 <div class="card">
     <h3>Источники записей</h3>

@@ -93,6 +93,7 @@ function bz_handle_comment_submit(int $postId): array
         'where'  => ['id' => $postId],
         'values' => ['comments' => $cnt],
     ]);
+    bz_cache_clear();
 
     return [
         'success' => $approved

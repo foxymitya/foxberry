@@ -42,6 +42,17 @@ $contentHtml = '';
 
 if ($postId > 0) {
     $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
+    $isScheduledPreview = false;
+
+    // Авторизованные пользователи админки могут предпросматривать запланированные посты по прямой ссылке
+    if (empty($res['posts']) && bz_is_logged_in()) {
+        $privRes = bz_query_posts(['id' => $postId, 'include_hidden' => true, 'per_page' => 1]);
+        if (!empty($privRes['posts']) && bz_is_post_scheduled($privRes['posts'][0])) {
+            $res = $privRes;
+            $isScheduledPreview = true;
+        }
+    }
+
     if (empty($res['posts'])) {
         http_response_code(404);
         $pageTitle = 'Запись не найдена — ' . $siteTitle;
@@ -49,26 +60,37 @@ if ($postId > 0) {
     } else {
         $post = $res['posts'][0];
         $flash = [];
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_comment') {
+        if (!$isScheduledPreview && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_comment') {
             $flash = bz_handle_comment_submit($postId);
             // Перечитываем пост ради обновлённого счётчика комментариев
             $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
             $post = $res['posts'][0] ?? $post;
         }
 
-        // Увеличиваем просмотры
-        $sql->update([
-            'table'  => 'news',
-            'where'  => ['id' => $postId],
-            'values' => ['views' => (int) ($post['views'] ?? 0) + 1],
-        ]);
-        $post['views'] = (int) ($post['views'] ?? 0) + 1;
+        // Увеличиваем просмотры (только для опубликованных постов)
+        if (!$isScheduledPreview) {
+            $sql->update([
+                'table'  => 'news',
+                'where'  => ['id' => $postId],
+                'values' => ['views' => (int) ($post['views'] ?? 0) + 1],
+            ]);
+            $post['views'] = (int) ($post['views'] ?? 0) + 1;
+        }
 
         $pageTitle = ($post['title'] ?? 'Запись') . ' — ' . $siteTitle;
         $commentsHtml = bz_render_comments($theme, $postId);
-        $commentFormHtml = bz_render_comment_form($postId, $flash);
+        $commentFormHtml = $isScheduledPreview ? '' : bz_render_comment_form($postId, $flash);
 
-        $contentHtml = bz_render_post_tpl($theme, 'full.tpl', $post, $catsMap, [
+        $previewBanner = '';
+        if ($isScheduledPreview) {
+            $previewBanner = '<div class="bz-filter-bar" style="background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6">'
+                . '<strong>Предпросмотр отложенной записи:</strong> запланировано на <strong>'
+                . bz_e(bz_format_date($post['date'] ?? 0))
+                . '</strong> (сейчас эту запись видят только авторизованные пользователи).'
+                . '</div>';
+        }
+
+        $contentHtml = $previewBanner . bz_render_post_tpl($theme, 'full.tpl', $post, $catsMap, [
             '{comments}'     => $commentsHtml,
             '{comment-form}' => $commentFormHtml,
         ]);

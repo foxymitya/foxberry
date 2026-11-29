@@ -592,3 +592,8 @@ textarea {
         padding: 0.9rem 1rem;
     }
 }
+
+/* Scheduled posts badge & date presets */
+.badge-scheduled { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; }
+.bz-date-presets { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .35rem; }
+.bz-date-presets button { padding: .2rem .5rem; font-size: .76rem; }
