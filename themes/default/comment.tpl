@@ -3,6 +3,7 @@
         <div class="bz-comment-author">
             {avatar-img}
             <strong>{author}</strong>
+            {author-badge}
         </div>
         <span class="bz-muted">{date}</span>
     </div>

@@ -33,7 +33,7 @@ if ($sql->table_count('users') === 0) {
         'table'  => 'users',
         'values' => [
             'date'      => time(),
-            'usergroup' => 1,
+            'usergroup' => BZ_ROLE_CREATOR,
             'username'  => $adminUser,
             'password'  => password_hash($adminPass, PASSWORD_DEFAULT),
             'name'      => $adminUser,

@@ -6,6 +6,11 @@
  * @license GPL-2.0-or-later
  */
 
+if (!bz_can('manage_settings', null, $currentUser)) {
+    echo '<div class="alert alert-err">Недостаточно прав для изменения настроек сайта.</div>';
+    return;
+}
+
 $themes = bz_list_themes();
 $generatedApiToken = '';
 
@@ -54,14 +59,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         // REST JSON API (api.php)
         $config['api_enabled'] = !empty($_POST['api_enabled']);
+        $apiTokenRotated = '';
         if (!empty($_POST['api_revoke_token'])) {
             $config['api_token_hash'] = '';
+            $apiTokenRotated = 'Отозван API-токен';
         } elseif (!empty($_POST['api_generate_token'])) {
             $generatedApiToken = 'bz_' . bin2hex(random_bytes(24));
             $config['api_token_hash'] = hash('sha256', $generatedApiToken);
+            $apiTokenRotated = 'Сгенерирован новый API-токен';
         }
 
         if (bz_save_config($config)) {
+            bz_audit_log('settings_update', 'Обновлены настройки сайта (тема: ' . $config['theme'] . ')', $currentUser);
+            if ($apiTokenRotated !== '') {
+                bz_audit_log('api_token_rotate', $apiTokenRotated, $currentUser);
+            }
             $flashSuccess = 'Настройки сохранены в data/config.php.';
         } else {
             $flashError = 'Ошибка записи data/config.php.';

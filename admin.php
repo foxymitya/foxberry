@@ -124,17 +124,35 @@ if (!bz_is_logged_in()) {
 }
 
 $currentUser = bz_current_user();
-$allowedMods = ['main', 'addnews', 'editnews', 'categories', 'comments', 'themes', 'syscon', 'users'];
-if (!in_array($mod, $allowedMods, true)) {
+$modCaps = [
+    'main'       => 'view_dashboard',
+    'addnews'    => 'create_post',
+    'editnews'   => 'edit_post',
+    'categories' => 'manage_categories',
+    'comments'   => 'manage_comments',
+    'themes'     => 'manage_themes',
+    'syscon'     => 'manage_settings',
+    'users'      => 'view_profile',
+    'audit'      => 'view_audit',
+];
+if (!array_key_exists($mod, $modCaps)) {
     $mod = 'main';
 }
 
 $flashSuccess = '';
 $flashError = '';
 
-ob_start();
-require modules_directory . '/' . $mod . '.mdu';
-$moduleOutput = ob_get_clean();
+if (!bz_can($modCaps[$mod], null, $currentUser)) {
+    http_response_code(403);
+    $moduleOutput = '<div class="card"><h2>Доступ запрещён (403)</h2><p>У вашей роли (<strong>'
+        . bz_e(bz_role_label(bz_user_role($currentUser)))
+        . '</strong>) недостаточно прав для доступа к этому разделу.</p>'
+        . '<p><a class="btn btn-sm" href="admin.php?mod=main">&larr; На дашборд</a></p></div>';
+} else {
+    ob_start();
+    require modules_directory . '/' . $mod . '.mdu';
+    $moduleOutput = ob_get_clean();
+}
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -153,7 +171,7 @@ $moduleOutput = ob_get_clean();
         <span class="topbar-ver">v<?php echo bz_e(FOXBERRY_VERSION); ?></span>
     </a>
     <div class="topbar-right">
-        <span class="topbar-user"><?php echo bz_e($currentUser['username'] ?? 'admin'); ?></span>
+        <span class="topbar-user"><?php echo bz_e(bz_user_display_name($currentUser)); ?> <small style="opacity:.75">(<?php echo bz_e(bz_role_label(bz_user_role($currentUser))); ?>)</small></span>
         <a href="<?php echo bz_e(bz_url('index.php')); ?>" target="_blank" rel="noopener">Открыть сайт &nearr;</a>
         <a href="admin.php?mod=logout">Выйти</a>
     </div>
@@ -164,34 +182,52 @@ $moduleOutput = ob_get_clean();
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
             Дашборд
         </a>
+        <?php if (bz_can('create_post', null, $currentUser)): ?>
         <a href="admin.php?mod=addnews" class="<?php echo $mod === 'addnews' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5.2v5.6M5.2 8h5.6"/></svg>
             Добавить запись
         </a>
+        <?php endif; ?>
+        <?php if (bz_can('edit_post', null, $currentUser)): ?>
         <a href="admin.php?mod=editnews" class="<?php echo $mod === 'editnews' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h10M3 8h10M3 12.5h6.5"/></svg>
-            Записи и модерация
+            <?php echo bz_user_role($currentUser) === BZ_ROLE_AUTHOR ? 'Мои записи' : 'Записи и модерация'; ?>
         </a>
+        <?php endif; ?>
+        <?php if (bz_can('manage_categories', null, $currentUser)): ?>
         <a href="admin.php?mod=categories" class="<?php echo $mod === 'categories' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg>
             Категории
         </a>
+        <?php endif; ?>
+        <?php if (bz_can('manage_comments', null, $currentUser)): ?>
         <a href="admin.php?mod=comments" class="<?php echo $mod === 'comments' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6.5L3 14v-2.5h-.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/></svg>
             Комментарии
         </a>
+        <?php endif; ?>
+        <?php if (bz_can('manage_themes', null, $currentUser)): ?>
         <a href="admin.php?mod=themes" class="<?php echo $mod === 'themes' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="6" cy="6.2" r="0.8" fill="currentColor"/><circle cx="9.8" cy="5.8" r="0.8" fill="currentColor"/><circle cx="10.8" cy="9.2" r="0.8" fill="currentColor"/><path d="M6.5 11.2a1.5 1.5 0 0 0 1.5 1.5"/></svg>
             Темы оформления
         </a>
+        <?php endif; ?>
+        <?php if (bz_can('manage_settings', null, $currentUser)): ?>
         <a href="admin.php?mod=syscon" class="<?php echo $mod === 'syscon' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
             Настройки
         </a>
+        <?php endif; ?>
         <a href="admin.php?mod=users" class="<?php echo $mod === 'users' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7"/><path d="M3 13.5c.6-2.5 2.4-3.8 5-3.8s4.4 1.3 5 3.8"/></svg>
-            Пользователи
+            <?php echo bz_can('manage_users', null, $currentUser) ? 'Пользователи' : 'Профиль и 2FA'; ?>
         </a>
+        <?php if (bz_can('view_audit', null, $currentUser)): ?>
+        <a href="admin.php?mod=audit" class="<?php echo $mod === 'audit' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M5.5 5.5h5M5.5 8.2h5M5.5 10.9h3"/></svg>
+            Журнал действий
+        </a>
+        <?php endif; ?>
     </nav>
     <div class="main-col">
         <main class="main">

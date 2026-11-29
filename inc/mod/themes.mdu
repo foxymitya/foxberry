@@ -6,6 +6,11 @@
  * @license GPL-2.0-or-later
  */
 
+if (!bz_can('manage_themes', null, $currentUser)) {
+    echo '<div class="alert alert-err">Недостаточно прав для управления темами.</div>';
+    return;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'activate_theme') {
     if (!bz_csrf_verify()) {
         $flashError = 'Ошибка CSRF.';
@@ -16,6 +21,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         } else {
             $config['theme'] = $slug;
             if (bz_save_config($config)) {
+                bz_audit_log('theme_change', 'Активирована тема: ' . $slug, $currentUser);
                 $flashSuccess = 'Активная тема изменена на «' . $slug . '».';
             } else {
                 $flashError = 'Не удалось записать data/config.php. Проверьте права на папку data/.';

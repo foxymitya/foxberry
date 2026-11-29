@@ -6,6 +6,11 @@
  * @license GPL-2.0-or-later
  */
 
+if (!bz_can('manage_categories', null, $currentUser)) {
+    echo '<div class="alert alert-err">Недостаточно прав для управления категориями.</div>';
+    return;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
         $flashError = 'Ошибка CSRF.';

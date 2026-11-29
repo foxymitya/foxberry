@@ -93,6 +93,7 @@ themes/<theme-slug>/
 
 ### 3. `comment.tpl`
 * `{id}`, `{author}`, `{date}`, `{comment}`, `{reply}`
+* `{author-badge}` — HTML-бейдж роли (`Создатель` / `Админ` / `Редактор` / `Автор`), если комментарий оставлен залогиненным пользователем Foxberry (пустая строка для гостей)
 * `{avatar}` — URL аватара Gravatar (SHA-256, пустая строка если `gravatar_enabled = false`)
 * `{avatar-img}` — готовый `<img class="bz-avatar" ...>` (пустая строка если Gravatar отключён)
 * `[reply]...[/reply]` — условный блок ответа автора на комментарий

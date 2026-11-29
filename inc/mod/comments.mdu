@@ -6,6 +6,11 @@
  * @license GPL-2.0-or-later
  */
 
+if (!bz_can('manage_comments', null, $currentUser)) {
+    echo '<div class="alert alert-err">Недостаточно прав для модерации комментариев.</div>';
+    return;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
         $flashError = 'Ошибка CSRF.';
@@ -16,6 +21,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         if ($act === 'delete' && $cid > 0) {
             $sql->delete(['table' => 'comments', 'where' => ['id' => $cid]]);
+            bz_audit_log('comment_delete', 'Удалён комментарий #' . $cid . ' (пост #' . $postId . ')', $currentUser);
             $flashSuccess = 'Комментарий #' . $cid . ' удалён.';
         } elseif ($act === 'toggle' && $cid > 0) {
             $approved = (int) ($_POST['approved'] ?? 1);

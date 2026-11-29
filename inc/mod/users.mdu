@@ -1,12 +1,18 @@
 <?php
 /**
- * Foxberry Admin Module: Пользователи, смена пароля и 2FA (TOTP RFC 6238).
+ * Foxberry Admin Module: Профиль, 2FA (TOTP RFC 6238) и управление пользователями (RBAC).
+ *
+ * - Все роли (Создатель, Админ, Редактор, Автор): свой профиль (имя, email, пароль) и 2FA.
+ * - Создатель и Админ: создание пользователей, смена ролей (Админ/Редактор/Автор), удаление.
+ * - Жёсткая защита: Создателя (BZ_ROLE_CREATOR) нельзя удалить, заблокировать или разжаловать.
  *
  * @package Foxberry
  * @license GPL-2.0-or-later
  */
 
 $uid = (int) ($currentUser['id'] ?? 0);
+$canManageUsers = bz_can('manage_users', null, $currentUser);
+$assignableRoles = bz_assignable_roles();
 $newRecoveryCodes = [];
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -15,7 +21,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } else {
         $act = (string) ($_POST['action'] ?? '');
 
-        if ($act === 'change_password') {
+        if ($act === 'update_profile') {
+            $displayName = trim((string) ($_POST['name'] ?? ''));
+            $email = trim((string) ($_POST['mail'] ?? ''));
+            $sql->update([
+                'table'  => 'users',
+                'where'  => ['id' => $uid],
+                'values' => [
+                    'name' => $displayName !== '' ? mb_substr($displayName, 0, 80, 'UTF-8') : (string) ($currentUser['username'] ?? ''),
+                    'mail' => mb_substr($email, 0, 120, 'UTF-8'),
+                ],
+            ]);
+            $currentUser = bz_current_user() ?? $currentUser;
+            $flashSuccess = 'Профиль обновлён.';
+        } elseif ($act === 'change_password') {
             $newPass = (string) ($_POST['new_password'] ?? '');
             if (mb_strlen($newPass) < 6) {
                 $flashError = 'Пароль должен быть не короче 6 символов.';
@@ -55,6 +74,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     unset($_SESSION['bz_totp_setup_secret']);
                     $newRecoveryCodes = $rec['plain'];
                     $currentUser = bz_current_user() ?? $currentUser;
+                    bz_audit_log('2fa_enable', 'Включена 2FA (TOTP)', $currentUser);
                     $flashSuccess = 'Двухфакторная аутентификация (2FA / TOTP) успешно активирована! Сохраните одноразовые recovery-коды ниже.';
                 }
             }
@@ -78,18 +98,109 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     ],
                 ]);
                 $currentUser = bz_current_user() ?? $currentUser;
+                bz_audit_log('2fa_disable', 'Отключена 2FA (TOTP)', $currentUser);
                 $flashSuccess = 'Двухфакторная аутентификация отключена.';
+            }
+        } elseif ($act === 'create_user') {
+            if (!$canManageUsers) {
+                $flashError = 'Недостаточно прав для создания пользователей.';
+            } else {
+                $newUsername = trim((string) ($_POST['username'] ?? ''));
+                $newName = trim((string) ($_POST['name'] ?? ''));
+                $newMail = trim((string) ($_POST['mail'] ?? ''));
+                $newPass = (string) ($_POST['password'] ?? '');
+                $newRole = (int) ($_POST['usergroup'] ?? BZ_ROLE_AUTHOR);
+
+                if (!preg_match('/^[a-zA-Z0-9_\-\.]{2,40}$/', $newUsername)) {
+                    $flashError = 'Логин должен содержать 2–40 латинских символов, цифр или _-.';
+                } elseif (mb_strlen($newPass) < 6) {
+                    $flashError = 'Пароль должен быть не короче 6 символов.';
+                } elseif (!array_key_exists($newRole, $assignableRoles)) {
+                    $flashError = 'Недопустимая роль. Роль «Создатель» нельзя выдать через форму.';
+                } else {
+                    $exists = $sql->select(['table' => 'users', 'where' => ['username' => $newUsername, 'deleted' => 0]]);
+                    if (!empty($exists)) {
+                        $flashError = 'Пользователь с таким логином уже существует.';
+                    } else {
+                        $createdId = $sql->insert([
+                            'table'  => 'users',
+                            'values' => [
+                                'date'      => time(),
+                                'usergroup' => $newRole,
+                                'username'  => $newUsername,
+                                'password'  => password_hash($newPass, PASSWORD_DEFAULT),
+                                'name'      => $newName !== '' ? mb_substr($newName, 0, 80, 'UTF-8') : $newUsername,
+                                'mail'      => mb_substr($newMail, 0, 120, 'UTF-8'),
+                                'deleted'   => 0,
+                            ],
+                        ]);
+                        if ($createdId) {
+                            bz_audit_log('user_create', 'Создан пользователь ' . $newUsername . ' (роль: ' . bz_role_label($newRole) . ')', $currentUser);
+                            $flashSuccess = 'Пользователь «' . $newUsername . '» (' . bz_role_label($newRole) . ') создан.';
+                        } else {
+                            $flashError = 'Не удалось создать пользователя.';
+                        }
+                    }
+                }
+            }
+        } elseif ($act === 'update_role') {
+            $targetId = (int) ($_POST['target_id'] ?? 0);
+            $newRole = (int) ($_POST['usergroup'] ?? 0);
+            $tRows = $sql->select(['table' => 'users', 'where' => ['id' => $targetId, 'deleted' => 0], 'limit' => [1]]);
+            $target = $tRows[0] ?? null;
+
+            if (!$canManageUsers || $target === null) {
+                $flashError = 'Недостаточно прав или пользователь не найден.';
+            } elseif ((int) ($target['usergroup'] ?? 0) === BZ_ROLE_CREATOR) {
+                $flashError = 'Создателя нельзя разжаловать или изменить его роль.';
+            } elseif ($targetId === $uid) {
+                $flashError = 'Нельзя изменить собственную роль.';
+            } elseif (!array_key_exists($newRole, $assignableRoles)) {
+                $flashError = 'Недопустимая роль. Роль «Создатель» нельзя назначить.';
+            } else {
+                $oldRole = (int) ($target['usergroup'] ?? 0);
+                $sql->update([
+                    'table'  => 'users',
+                    'where'  => ['id' => $targetId],
+                    'values' => ['usergroup' => $newRole],
+                ]);
+                bz_audit_log(
+                    'user_update_role',
+                    'Пользователь ' . ($target['username'] ?? '#' . $targetId) . ': ' . bz_role_label($oldRole) . ' -> ' . bz_role_label($newRole),
+                    $currentUser
+                );
+                $flashSuccess = 'Роль пользователя «' . ($target['username'] ?? '') . '» изменена на «' . bz_role_label($newRole) . '».';
+            }
+        } elseif ($act === 'delete_user') {
+            $targetId = (int) ($_POST['target_id'] ?? 0);
+            $tRows = $sql->select(['table' => 'users', 'where' => ['id' => $targetId, 'deleted' => 0], 'limit' => [1]]);
+            $target = $tRows[0] ?? null;
+
+            if (!$canManageUsers || $target === null) {
+                $flashError = 'Недостаточно прав или пользователь не найден.';
+            } elseif ((int) ($target['usergroup'] ?? 0) === BZ_ROLE_CREATOR) {
+                $flashError = 'Создателя нельзя удалить или заблокировать.';
+            } elseif ($targetId === $uid) {
+                $flashError = 'Нельзя удалить собственный аккаунт.';
+            } else {
+                $sql->update([
+                    'table'  => 'users',
+                    'where'  => ['id' => $targetId],
+                    'values' => ['deleted' => 1],
+                ]);
+                bz_audit_log('user_delete', 'Удалён пользователь ' . ($target['username'] ?? '#' . $targetId) . ' (ID ' . $targetId . ')', $currentUser);
+                $flashSuccess = 'Пользователь «' . ($target['username'] ?? '') . '» удалён.';
             }
         }
     }
 }
 
-$users = $sql->select(['table' => 'users', 'where' => ['deleted' => 0]]);
+$users = $canManageUsers ? $sql->select(['table' => 'users', 'where' => ['deleted' => 0], 'orderby' => ['id', 'ASC']]) : [];
 $totpEnabled = !empty($currentUser['totp_enabled']) && trim((string) ($currentUser['totp_secret'] ?? '')) !== '';
 $setupSecret = (string) ($_SESSION['bz_totp_setup_secret'] ?? '');
 $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($currentUser['totp_recovery_hashes']) : 0;
 ?>
-<h2>Пользователи и безопасность</h2>
+<h2><?php echo $canManageUsers ? 'Пользователи и безопасность' : 'Мой профиль и 2FA'; ?></h2>
 
 <?php if (!empty($newRecoveryCodes)): ?>
 <div class="alert alert-ok" style="border:2px solid #16a34a">
@@ -98,6 +209,19 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
     <pre style="background:#fff;padding:.75rem 1rem;border:1px solid #86efac;border-radius:6px;margin:.5rem 0 0;font-size:.95rem;user-select:all"><?php echo bz_e(implode("\n", $newRecoveryCodes)); ?></pre>
 </div>
 <?php endif; ?>
+
+<div class="card">
+    <h3>Мой профиль — <code><?php echo bz_e($currentUser['username'] ?? ''); ?></code> <span class="badge badge-approved"><?php echo bz_e(bz_role_label(bz_user_role($currentUser))); ?></span></h3>
+    <form method="post" style="max-width:600px">
+        <?php echo bz_csrf_field(); ?>
+        <input type="hidden" name="action" value="update_profile">
+        <div class="row2">
+            <label>Отображаемое имя (в постах и комментариях)<input type="text" name="name" maxlength="80" value="<?php echo bz_e($currentUser['name'] ?? ''); ?>"></label>
+            <label>E-mail (для Gravatar в комментариях)<input type="text" name="mail" maxlength="120" value="<?php echo bz_e($currentUser['mail'] ?? ''); ?>"></label>
+        </div>
+        <button type="submit" class="btn btn-sm">Сохранить профиль</button>
+    </form>
+</div>
 
 <div class="card">
     <h3>Двухфакторная аутентификация (2FA / TOTP) для <code><?php echo bz_e($currentUser['username'] ?? ''); ?></code></h3>
@@ -157,19 +281,83 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
     </form>
 </div>
 
+<?php if ($canManageUsers): ?>
 <div class="card">
+    <h3>Добавить пользователя</h3>
+    <form method="post">
+        <?php echo bz_csrf_field(); ?>
+        <input type="hidden" name="action" value="create_user">
+        <div class="row2">
+            <label>Логин (латиница, цифры, _-.) *<input type="text" name="username" required pattern="[a-zA-Z0-9_\-\.]{2,40}"></label>
+            <label>Отображаемое имя<input type="text" name="name" maxlength="80"></label>
+        </div>
+        <div class="row2">
+            <label>E-mail (опционально)<input type="text" name="mail" maxlength="120"></label>
+            <label>Роль *
+                <select name="usergroup">
+                    <?php foreach ($assignableRoles as $rId => $rLabel): ?>
+                        <option value="<?php echo $rId; ?>" <?php echo $rId === BZ_ROLE_AUTHOR ? 'selected' : ''; ?>><?php echo bz_e($rLabel); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </div>
+        <label style="max-width:360px">Пароль (от 6 символов) *<input type="password" name="password" required minlength="6"></label>
+        <button type="submit" class="btn">Создать пользователя</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Все пользователи (<?php echo count($users); ?>)</h3>
     <table>
-        <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>2FA</th><th>Последний визит</th></tr></thead>
+        <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>Роль</th><th>2FA</th><th>Последний визит</th><th>Управление</th></tr></thead>
         <tbody>
-        <?php foreach ($users as $u): ?>
+        <?php foreach ($users as $u):
+            $uId = (int) ($u['id'] ?? 0);
+            $uRole = (int) ($u['usergroup'] ?? BZ_ROLE_AUTHOR);
+            $isCreator = ($uRole === BZ_ROLE_CREATOR);
+            $isSelf = ($uId === $uid);
+            $canModify = bz_can('modify_user', $u, $currentUser) && !$isSelf;
+        ?>
             <tr>
-                <td><?php echo (int) ($u['id'] ?? 0); ?></td>
-                <td><strong><?php echo bz_e($u['username'] ?? ''); ?></strong></td>
+                <td><?php echo $uId; ?></td>
+                <td><strong><?php echo bz_e($u['username'] ?? ''); ?></strong><?php echo $isSelf ? ' <small>(вы)</small>' : ''; ?></td>
                 <td><?php echo bz_e($u['name'] ?? ''); ?></td>
+                <td>
+                    <?php if ($canModify): ?>
+                        <form method="post" style="display:flex;gap:.35rem;align-items:center">
+                            <?php echo bz_csrf_field(); ?>
+                            <input type="hidden" name="action" value="update_role">
+                            <input type="hidden" name="target_id" value="<?php echo $uId; ?>">
+                            <select name="usergroup" style="width:auto;margin:0;padding:.25rem .45rem;font-size:.82rem">
+                                <?php foreach ($assignableRoles as $rId => $rLabel): ?>
+                                    <option value="<?php echo $rId; ?>" <?php echo $uRole === $rId ? 'selected' : ''; ?>><?php echo bz_e($rLabel); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-sec">OK</button>
+                        </form>
+                    <?php else: ?>
+                        <span class="badge <?php echo $isCreator ? 'badge-approved' : 'badge-edited'; ?>"><?php echo bz_e(bz_role_label($uRole)); ?></span>
+                    <?php endif; ?>
+                </td>
                 <td><?php echo !empty($u['totp_enabled']) ? '<span class="badge badge-approved">TOTP</span>' : '<span class="badge">off</span>'; ?></td>
                 <td><?php echo bz_e(bz_format_date($u['last_visit'] ?? 0)); ?></td>
+                <td>
+                    <?php if ($canModify): ?>
+                        <form method="post" style="display:inline" onsubmit="return confirm('Удалить пользователя «<?php echo bz_e($u['username'] ?? ''); ?>»?')">
+                            <?php echo bz_csrf_field(); ?>
+                            <input type="hidden" name="action" value="delete_user">
+                            <input type="hidden" name="target_id" value="<?php echo $uId; ?>">
+                            <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                        </form>
+                    <?php elseif ($isCreator): ?>
+                        <span class="badge">Защищён</span>
+                    <?php else: ?>
+                        &mdash;
+                    <?php endif; ?>
+                </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table>
 </div>
+<?php endif; ?>

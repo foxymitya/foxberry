@@ -3,6 +3,7 @@
         <div class="sm-comment-author">
             {avatar-img}
             <strong>{author}</strong>
+            {author-badge}
         </div>
         <span class="sm-comment-date">{date}</span>
     </div>

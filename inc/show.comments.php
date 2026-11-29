@@ -18,12 +18,20 @@ function bz_handle_comment_submit(int $postId): array
         return ['error' => 'Ошибка безопасности (CSRF). Обновите страницу и попробуйте снова.'];
     }
 
-    $author = trim((string) ($_POST['author'] ?? ''));
-    $mail = trim((string) ($_POST['mail'] ?? ''));
-    $homepage = trim((string) ($_POST['homepage'] ?? ''));
+    $loggedUser = bz_current_user();
+
+    if ($loggedUser !== null) {
+        $author = bz_user_display_name($loggedUser);
+        $mail = trim((string) ($loggedUser['mail'] ?? ''));
+        $homepage = trim((string) ($loggedUser['homepage'] ?? ''));
+    } else {
+        $author = trim((string) ($_POST['author'] ?? ''));
+        $mail = trim((string) ($_POST['mail'] ?? ''));
+        $homepage = trim((string) ($_POST['homepage'] ?? ''));
+    }
     $comment = trim((string) ($_POST['comment'] ?? ''));
 
-    // Проверка гибридной капчи (honeypot + builtin/turnstile/hcaptcha; админы обходят)
+    // Проверка гибридной капчи (honeypot + builtin/turnstile/hcaptcha; авторизованные пользователи обходят)
     $captchaErr = bz_captcha_verify();
     if ($captchaErr !== null) {
         return ['error' => $captchaErr];
@@ -32,10 +40,10 @@ function bz_handle_comment_submit(int $postId): array
         return ['error' => 'Укажите имя и текст комментария.'];
     }
 
-    // Проверка флуда
+    // Проверка флуда (для гостей)
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
     $floodTime = (int) bz_config('flood_time', 30);
-    if ($floodTime > 0) {
+    if ($loggedUser === null && $floodTime > 0) {
         $recent = $sql->select(['table' => 'flood', 'where' => ['ip' => $ip]]);
         foreach ($recent as $f) {
             if (time() - (int) ($f['date'] ?? 0) < $floodTime) {
@@ -44,23 +52,33 @@ function bz_handle_comment_submit(int $postId): array
         }
     }
 
-    $approved = bz_config('comments_moderate', false) ? 0 : 1;
-    $sql->insert([
+    $approved = ($loggedUser !== null || !bz_config('comments_moderate', false)) ? 1 : 0;
+    $userId = (int) ($loggedUser['id'] ?? 0);
+    $userRole = $loggedUser !== null ? bz_user_role($loggedUser) : 0;
+
+    $newCommentId = $sql->insert([
         'table'  => 'comments',
         'values' => [
-            'date'     => time(),
-            'author'   => mb_substr($author, 0, 80, 'UTF-8'),
-            'mail'     => mb_substr($mail, 0, 120, 'UTF-8'),
-            'homepage' => mb_substr($homepage, 0, 200, 'UTF-8'),
-            'ip'       => $ip,
-            'comment'  => mb_substr($comment, 0, 4000, 'UTF-8'),
-            'reply'    => '',
-            'post_id'  => $postId,
-            'user_id'  => (int) (bz_current_user()['id'] ?? 0),
-            'parent'   => 0,
-            'approved' => $approved,
+            'date'      => time(),
+            'author'    => mb_substr($author, 0, 80, 'UTF-8'),
+            'mail'      => mb_substr($mail, 0, 120, 'UTF-8'),
+            'homepage'  => mb_substr($homepage, 0, 200, 'UTF-8'),
+            'ip'        => $ip,
+            'comment'   => mb_substr($comment, 0, 4000, 'UTF-8'),
+            'reply'     => '',
+            'post_id'   => $postId,
+            'user_id'   => $userId,
+            'user_role' => $userRole,
+            'parent'    => 0,
+            'approved'  => $approved,
         ],
     ]);
+
+    bz_audit_log(
+        'comment_add',
+        'Комментарий #' . (int) $newCommentId . ' к посту #' . $postId . ' от ' . $author,
+        $loggedUser ?? ['id' => 0, 'username' => $author, 'usergroup' => 0]
+    );
 
     $sql->delete(['table' => 'flood', 'where' => ['ip' => $ip]]);
     $sql->insert([
@@ -112,15 +130,20 @@ function bz_render_comments(string $theme, int $postId): string
             $avatarUrl = bz_gravatar_url((string) ($c['mail'] ?? ''), $gravatarSize, $gravatarDefault);
             $avatarImg = '<img class="bz-avatar" src="' . bz_e($avatarUrl) . '" alt="' . bz_e($authorName) . '" width="' . $gravatarSize . '" height="' . $gravatarSize . '" loading="lazy">';
         }
+        $userRole = (int) ($c['user_role'] ?? 0);
+        $authorBadge = $userRole > 0
+            ? '<span class="bz-role-badge bz-role-' . $userRole . '">' . bz_e(bz_role_label($userRole)) . '</span>'
+            : '';
         $item = bz_tpl_block($tpl, 'reply', $reply !== '');
         $out .= strtr($item, [
-            '{id}'         => (string) ((int) ($c['id'] ?? 0)),
-            '{author}'     => bz_e($authorName),
-            '{date}'       => bz_e(bz_format_date($c['date'] ?? 0)),
-            '{comment}'    => nl2br(bz_e($c['comment'] ?? '')),
-            '{reply}'      => nl2br(bz_e($reply)),
-            '{avatar}'     => bz_e($avatarUrl),
-            '{avatar-img}' => $avatarImg,
+            '{id}'           => (string) ((int) ($c['id'] ?? 0)),
+            '{author}'       => bz_e($authorName),
+            '{author-badge}' => $authorBadge,
+            '{date}'         => bz_e(bz_format_date($c['date'] ?? 0)),
+            '{comment}'      => nl2br(bz_e($c['comment'] ?? '')),
+            '{reply}'        => nl2br(bz_e($reply)),
+            '{avatar}'       => bz_e($avatarUrl),
+            '{avatar-img}'   => $avatarImg,
         ]);
     }
     return $out;
@@ -140,14 +163,25 @@ function bz_render_comment_form(int $postId, array $flash = []): string
     }
 
     $action = bz_e(bz_url('index.php', ['id' => $postId]) . '#comments');
+    $loggedUser = bz_current_user();
+
+    $identityHtml = '';
+    if ($loggedUser !== null) {
+        $uName = bz_user_display_name($loggedUser);
+        $uRole = bz_role_label(bz_user_role($loggedUser));
+        $identityHtml = '<div class="bz-form-row bz-logged-as">Вы комментируете как <strong>' . bz_e($uName) . '</strong> '
+            . '<span class="bz-role-badge bz-role-' . bz_user_role($loggedUser) . '">' . bz_e($uRole) . '</span></div>';
+    } else {
+        $identityHtml = '<div class="bz-form-row"><label>Имя *<input type="text" name="author" required maxlength="80"></label></div>'
+            . '<div class="bz-form-row"><label>E-mail (не публикуется)<input type="email" name="mail" maxlength="120"></label></div>';
+    }
 
     return $msg
         . '<form class="bz-comment-form" method="post" action="' . $action . '">'
         . bz_csrf_field()
         . '<input type="hidden" name="action" value="add_comment">'
         . '<div style="display:none"><input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off"></div>'
-        . '<div class="bz-form-row"><label>Имя *<input type="text" name="author" required maxlength="80"></label></div>'
-        . '<div class="bz-form-row"><label>E-mail (не публикуется)<input type="email" name="mail" maxlength="120"></label></div>'
+        . $identityHtml
         . '<div class="bz-form-row"><label>Комментарий *<textarea name="comment" rows="4" required maxlength="4000"></textarea></label></div>'
         . bz_captcha_render_html()
         . '<button type="submit" class="bz-btn">Отправить комментарий</button>'

@@ -12,8 +12,14 @@ if (!defined('root_directory')) {
 }
 
 define('FOXBERRY_NAME', 'Foxberry');
-define('FOXBERRY_VERSION', '0.5.2');
+define('FOXBERRY_VERSION', '0.6.0');
 define('FOXBERRY_BASED_ON', 'Strawberry 1.1.3 (CuteNews.RU)');
+
+// Роли пользователей (RBAC)
+define('BZ_ROLE_CREATOR', 1); // Создатель — полные права, защищён от удаления/разжалования
+define('BZ_ROLE_ADMIN',   2); // Админ — полные права, кроме управления Создателем
+define('BZ_ROLE_EDITOR',  3); // Редактор — все посты (редактирование), без настроек/тем/пользователей
+define('BZ_ROLE_AUTHOR',  4); // Автор — только собственные посты и свой профиль/2FA
 
 define('BZ_CHMOD_DIR', 0755);
 define('BZ_CHMOD_FILE', 0644);

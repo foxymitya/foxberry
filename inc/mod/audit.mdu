@@ -1,0 +1,121 @@
+<?php
+/**
+ * Foxberry Admin Module: Журнал действий пользователей (Audit Log).
+ * Доступен только Создателю и Админу.
+ *
+ * @package Foxberry
+ * @license GPL-2.0-or-later
+ */
+
+if (!bz_can('view_audit', null, $currentUser)) {
+    echo '<div class="alert alert-err">Недостаточно прав для просмотра журнала действий.</div>';
+    return;
+}
+
+$filterUser = trim((string) ($_GET['user'] ?? ''));
+$filterAction = trim((string) ($_GET['act'] ?? ''));
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 50;
+
+$allLogs = $sql->select([
+    'table'   => 'audit_log',
+    'orderby' => [['date', 'DESC'], ['id', 'DESC']],
+]);
+
+$uniqueUsers = [];
+$uniqueActions = [];
+foreach ($allLogs as $row) {
+    $u = (string) ($row['username'] ?? '');
+    if ($u !== '') {
+        $uniqueUsers[$u] = true;
+    }
+    $a = (string) ($row['action'] ?? '');
+    if ($a !== '') {
+        $uniqueActions[$a] = true;
+    }
+}
+ksort($uniqueUsers);
+ksort($uniqueActions);
+
+$filtered = array_values(array_filter($allLogs, function (array $row) use ($filterUser, $filterAction): bool {
+    if ($filterUser !== '' && (string) ($row['username'] ?? '') !== $filterUser) {
+        return false;
+    }
+    if ($filterAction !== '' && (string) ($row['action'] ?? '') !== $filterAction) {
+        return false;
+    }
+    return true;
+}));
+
+$total = count($filtered);
+$totalPages = max(1, (int) ceil($total / $perPage));
+$page = min($page, $totalPages);
+$rows = array_slice($filtered, ($page - 1) * $perPage, $perPage);
+?>
+<h2>Журнал действий (<?php echo $total; ?>)</h2>
+<div class="card">
+    <form method="get" style="display:flex;gap:.75rem;align-items:end;flex-wrap:wrap">
+        <input type="hidden" name="mod" value="audit">
+        <label style="margin:0">Пользователь
+            <select name="user">
+                <option value="">Все</option>
+                <?php foreach (array_keys($uniqueUsers) as $u): ?>
+                    <option value="<?php echo bz_e($u); ?>" <?php echo $filterUser === $u ? 'selected' : ''; ?>><?php echo bz_e($u); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label style="margin:0">Действие
+            <select name="act">
+                <option value="">Все</option>
+                <?php foreach (array_keys($uniqueActions) as $a): ?>
+                    <option value="<?php echo bz_e($a); ?>" <?php echo $filterAction === $a ? 'selected' : ''; ?>><?php echo bz_e($a); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <button type="submit" class="btn">Фильтровать</button>
+        <?php if ($filterUser !== '' || $filterAction !== ''): ?>
+            <a class="btn btn-sec" href="admin.php?mod=audit">Сбросить</a>
+        <?php endif; ?>
+    </form>
+</div>
+
+<div class="card">
+    <?php if (empty($rows)): ?>
+        <p>Событий в журнале пока нет.</p>
+    <?php else: ?>
+        <table>
+            <thead><tr><th>Дата</th><th>Пользователь</th><th>Действие</th><th>Детали</th><th>IP</th></tr></thead>
+            <tbody>
+            <?php foreach ($rows as $r):
+                $act = (string) ($r['action'] ?? '');
+                $badgeCls = str_contains($act, 'delete') || str_contains($act, 'fail') || str_contains($act, 'disable')
+                    ? 'badge-hidden'
+                    : (str_contains($act, 'create') || str_contains($act, 'ok') || str_contains($act, 'enable') ? 'badge-approved' : 'badge-edited');
+            ?>
+                <tr>
+                    <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($r['date'] ?? 0)); ?></td>
+                    <td style="white-space:nowrap">
+                        <strong><?php echo bz_e($r['username'] ?? 'guest'); ?></strong>
+                        <?php if ((int) ($r['role'] ?? 0) > 0): ?>
+                            <span class="badge"><?php echo bz_e(bz_role_label((int) $r['role'])); ?></span>
+                        <?php endif; ?>
+                    </td>
+                    <td><span class="badge <?php echo $badgeCls; ?>"><?php echo bz_e($act); ?></span></td>
+                    <td><?php echo bz_e($r['details'] ?? ''); ?></td>
+                    <td style="white-space:nowrap"><code><?php echo bz_e($r['ip'] ?? ''); ?></code></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+
+        <?php if ($totalPages > 1): ?>
+            <div style="display:flex;gap:.4rem;margin-top:1rem;flex-wrap:wrap">
+                <?php for ($i = 1; $i <= $totalPages; $i++):
+                    $q = http_build_query(array_filter(['mod' => 'audit', 'user' => $filterUser, 'act' => $filterAction, 'page' => $i]));
+                ?>
+                    <a class="btn btn-sm <?php echo $i === $page ? '' : 'btn-sec'; ?>" href="admin.php?<?php echo bz_e($q); ?>"><?php echo $i; ?></a>
+                <?php endfor; ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

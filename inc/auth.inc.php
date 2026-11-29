@@ -59,6 +59,166 @@ function bz_is_logged_in(): bool
     return bz_current_user() !== null;
 }
 
+// ------------------------------------------------------------------
+// RBAC: Роли и проверка прав доступа
+// ------------------------------------------------------------------
+
+function bz_role_label(int $role): string
+{
+    return match ($role) {
+        BZ_ROLE_CREATOR => 'Создатель',
+        BZ_ROLE_ADMIN   => 'Админ',
+        BZ_ROLE_EDITOR  => 'Редактор',
+        BZ_ROLE_AUTHOR  => 'Автор',
+        default         => 'Гость',
+    };
+}
+
+/**
+ * Список ролей, доступных для назначения новым/обычным пользователям (без Создателя!).
+ *
+ * @return array<int, string>
+ */
+function bz_assignable_roles(): array
+{
+    return [
+        BZ_ROLE_ADMIN  => 'Админ',
+        BZ_ROLE_EDITOR => 'Редактор',
+        BZ_ROLE_AUTHOR => 'Автор',
+    ];
+}
+
+function bz_user_role(?array $user = null): int
+{
+    $u = $user ?? bz_current_user();
+    if ($u === null) {
+        return 0;
+    }
+    return (int) ($u['usergroup'] ?? BZ_ROLE_AUTHOR);
+}
+
+function bz_user_display_name(?array $user = null): string
+{
+    $u = $user ?? bz_current_user();
+    if ($u === null) {
+        return 'Гость';
+    }
+    $name = trim((string) ($u['name'] ?? ''));
+    return $name !== '' ? $name : (string) ($u['username'] ?? 'user');
+}
+
+function bz_is_post_owner(array $post, array $user): bool
+{
+    $uid = (int) ($user['id'] ?? 0);
+    $postAuthorId = (int) ($post['author_id'] ?? 0);
+    if ($postAuthorId > 0 && $uid > 0) {
+        return $postAuthorId === $uid;
+    }
+    // Фолбэк для старых/импортированных постов без author_id
+    $postAuthor = mb_strtolower(trim((string) ($post['author'] ?? '')), 'UTF-8');
+    if ($postAuthor === '') {
+        return false;
+    }
+    $uname = mb_strtolower(trim((string) ($user['username'] ?? '')), 'UTF-8');
+    $dname = mb_strtolower(trim((string) ($user['name'] ?? '')), 'UTF-8');
+    return ($uname !== '' && $postAuthor === $uname) || ($dname !== '' && $postAuthor === $dname);
+}
+
+/**
+ * Единая проверка прав доступа (RBAC).
+ *
+ * Поддерживаемые capabilities:
+ *   view_dashboard, create_post, edit_post, delete_post,
+ *   manage_categories, manage_comments, manage_themes, manage_settings,
+ *   manage_users, modify_user, view_profile, view_audit.
+ */
+function bz_can(string $capability, ?array $resource = null, ?array $user = null): bool
+{
+    $u = $user ?? bz_current_user();
+    if ($u === null) {
+        return false;
+    }
+    $role = bz_user_role($u);
+
+    return match ($capability) {
+        'view_dashboard',
+        'create_post',
+        'view_profile' => in_array($role, [BZ_ROLE_CREATOR, BZ_ROLE_ADMIN, BZ_ROLE_EDITOR, BZ_ROLE_AUTHOR], true),
+
+        'edit_post' => match ($role) {
+            BZ_ROLE_CREATOR, BZ_ROLE_ADMIN, BZ_ROLE_EDITOR => true,
+            BZ_ROLE_AUTHOR => $resource === null ? true : bz_is_post_owner($resource, $u),
+            default => false,
+        },
+
+        'delete_post' => match ($role) {
+            BZ_ROLE_CREATOR, BZ_ROLE_ADMIN => true,
+            BZ_ROLE_EDITOR, BZ_ROLE_AUTHOR => $resource !== null && bz_is_post_owner($resource, $u),
+            default => false,
+        },
+
+        'manage_categories',
+        'manage_comments',
+        'manage_themes',
+        'manage_settings',
+        'manage_users',
+        'view_audit' => in_array($role, [BZ_ROLE_CREATOR, BZ_ROLE_ADMIN], true),
+
+        'modify_user' => (function () use ($role, $resource): bool {
+            if (!in_array($role, [BZ_ROLE_CREATOR, BZ_ROLE_ADMIN], true)) {
+                return false;
+            }
+            if ($resource === null) {
+                return false;
+            }
+            // Жёсткая защита: Создателя нельзя удалить, заблокировать или разжаловать никому!
+            if ((int) ($resource['usergroup'] ?? 0) === BZ_ROLE_CREATOR) {
+                return false;
+            }
+            return true;
+        })(),
+
+        default => false,
+    };
+}
+
+// ------------------------------------------------------------------
+// Журнал аудита действий (Audit Log, автоограничение до 2 000 записей)
+// ------------------------------------------------------------------
+
+function bz_audit_log(string $action, string $details = '', ?array $actor = null): void
+{
+    global $sql;
+    if (!isset($sql) || !$sql->table_exists('audit_log')) {
+        return;
+    }
+
+    $u = $actor ?? bz_current_user();
+    $ip = PHP_SAPI === 'cli' ? 'cli' : (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+
+    $newId = $sql->insert([
+        'table'  => 'audit_log',
+        'values' => [
+            'date'     => time(),
+            'user_id'  => (int) ($u['id'] ?? 0),
+            'username' => (string) ($u['username'] ?? ($u['name'] ?? 'guest')),
+            'role'     => (int) ($u['usergroup'] ?? 0),
+            'action'   => trim($action),
+            'details'  => mb_substr(trim($details), 0, 500, 'UTF-8'),
+            'ip'       => $ip,
+        ],
+    ]);
+
+    // Автоограничение до последних 2 000 записей
+    if (is_int($newId) && $newId > 2000 && $sql->table_count('audit_log') > 2000) {
+        $cutoff = $newId - 2000;
+        $sql->delete([
+            'table' => 'audit_log',
+            'where' => ['id <= ' . $cutoff],
+        ]);
+    }
+}
+
 function bz_finalize_user_session(int $userId): void
 {
     global $sql;
@@ -105,10 +265,12 @@ function bz_attempt_login(string $username, string $password): string
         'limit' => [1],
     ]);
     if (empty($rows)) {
+        bz_audit_log('login_failed', 'Неизвестный логин: ' . trim($username), ['id' => 0, 'username' => trim($username), 'usergroup' => 0]);
         return 'fail';
     }
     $user = $rows[0];
     if (!bz_verify_user_password($user, $password)) {
+        bz_audit_log('login_failed', 'Неверный пароль', $user);
         return 'fail';
     }
 
@@ -123,6 +285,7 @@ function bz_attempt_login(string $username, string $password): string
     }
 
     bz_finalize_user_session((int) $user['id']);
+    bz_audit_log('login', 'Вход в панель управления', $user);
     return 'ok';
 }
 
@@ -177,6 +340,7 @@ function bz_complete_2fa_login(string $code): array
             'values' => ['totp_last_step' => $matchedStep],
         ]);
         bz_finalize_user_session($uid);
+        bz_audit_log('login_2fa_ok', 'Успешный вход с 2FA (TOTP)', $user);
         return ['ok' => true, 'error' => ''];
     }
 
@@ -190,10 +354,12 @@ function bz_complete_2fa_login(string $code): array
             'values' => ['totp_recovery_hashes' => $remaining],
         ]);
         bz_finalize_user_session($uid);
+        bz_audit_log('login_2fa_ok', 'Успешный вход по одноразовому recovery-коду (осталось: ' . count($remaining) . ')', $user);
         return ['ok' => true, 'error' => ''];
     }
 
     // Лимит неудачных попыток (5 попыток -> сброс 2FA сессии)
+    bz_audit_log('login_failed', 'Неверный код 2FA', $user);
     $fails = (int) ($_SESSION['bz_2fa_pending']['fails'] ?? 0) + 1;
     $_SESSION['bz_2fa_pending']['fails'] = $fails;
     if ($fails >= 5) {
@@ -206,6 +372,10 @@ function bz_complete_2fa_login(string $code): array
 
 function bz_logout(): void
 {
+    $u = bz_current_user();
+    if ($u !== null) {
+        bz_audit_log('logout', 'Выход из панели управления', $u);
+    }
     bz_session_start();
     $_SESSION = [];
     session_destroy();

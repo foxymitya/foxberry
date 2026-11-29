@@ -28,7 +28,7 @@ $activeTheme = bz_active_theme();
 </div>
 
 <div class="card">
-    <h3>Источники архива</h3>
+    <h3>Источники записей</h3>
     <?php if (empty($bySource)): ?>
         <p>Записей пока нет. Добавьте первую запись или запустите <code>php tools/import_archive.php</code>.</p>
     <?php else: ?>
