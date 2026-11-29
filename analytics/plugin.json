@@ -1,0 +1,8 @@
+{
+  "name": "Analytics (GA4, Yandex Metrika, Plausible/Umami)",
+  "slug": "analytics",
+  "version": "1.0.0",
+  "author": "Foxberry",
+  "description": "Подключение Google Analytics 4, Яндекс.Метрики (с Вебвизором) и Plausible/Umami из админки с опцией исключения визитов залогиненных авторов.",
+  "license": "GPL-2.0-or-later"
+}
