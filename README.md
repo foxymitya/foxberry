@@ -88,7 +88,7 @@ curl -X POST "https://example.com/api.php?action=create_post" \
 curl -X PATCH "https://example.com/api.php?action=update_post&id=42" \
   -H "Authorization: Bearer bz_YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"author_note": "Обновлено в 2026 году", "moderation_status": "edited"}'
+  -d '{"title": "Обновлённый заголовок", "tags": ["foxberry", "php8"]}'
 ```
 
 **Удалить пост:**
@@ -97,20 +97,45 @@ curl -X DELETE "https://example.com/api.php?action=delete_post&id=42" \
   -H "Authorization: Bearer bz_YOUR_TOKEN"
 ```
 
-## Быстрый старт
+*(Поля и эндпоинты плагинов — например, `author_note`, `cover_image`, `audio`, `upload_image`, `upload_audio` — активируются в API динамически, когда соответствующий плагин включён. Актуальный список возможностей отдаёт `GET api.php?action=capabilities`.)*
 
-1. Скопируйте `data/config.example.php` в `data/config.php`.
-2. Инициализируйте пустую/демо-базу и создайте администратора:
-   ```bash
-   php tools/init_demo.php --admin=admin --password=changeme --with-demo
-   ```
-3. Запустите локально (PHP 8.x):
-   ```bash
-   php -S localhost:8080
-   ```
-4. Откройте `http://localhost:8080/` (сайт) и `http://localhost:8080/admin.php` (админка).
+## Быстрый старт (на хостинге через браузер)
 
-## Импорт нормализованного архива
+1. Скачайте релиз или склонируйте ветку `main` и загрузите файлы на любой PHP 8.x хостинг (MySQL не требуется).
+2. Убедитесь, что у папок `data/`, `data/db/base/`, `data/upimages/`, `data/attach/`, `cache/` и `backup/` есть права на запись (`chmod 755` или `775`).
+3. Откройте в браузере **`https://ваш-домен/install.php`** и пройдите 4 шага мастера установки:
+   - проверка PHP 8.x, расширений и прав записи;
+   - настройка сайта и создание аккаунта **Создателя**;
+   - опциональная настройка **2FA (TOTP)** с локальным SVG QR-кодом и 8 recovery-кодами;
+   - удаление `install.php` одной кнопкой и переход в админку (`admin.php`).
+
+### Локальный запуск для разработчиков
+
+```bash
+php -S localhost:8080
+```
+Откройте `http://localhost:8080/install.php` в браузере (либо инициализируйте БД из CLI: `cp data/config.example.php data/config.php && php tools/init_demo.php --admin=admin --password=changeme --with-demo`).
+
+## Дополнительные темы и плагины
+
+В базовом пакете (`main`) поставляются только 2 универсальные темы (`default`, `simple-modern`) и чистое ядро без лишних плагинов.
+
+* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai`, `retro-portal`, `foxy-blogfeed`. Установка: скопируйте папку темы в `themes/` и активируйте в **Админка → Темы оформления**.
+* **Официальные плагины** — ветка **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)**:
+  * `image-uploader` — загрузка обложек и фото в посты (WebP, адаптивный `srcset`, кроп 16:9, удаление EXIF, запрет SVG, API `upload_image`);
+  * `audio-player` — HTML5-плеер для подкастов (загрузка на сервер или внешняя ссылка, шорткод `[audio]`, RSS `<enclosure>`, API `upload_audio`);
+  * `author-note` — плашка-комментарий автора поверх поста + опциональный спойлер оригинала;
+  * `analytics` — подключение Google Analytics 4, Яндекс.Метрики, Plausible/Umami в 1 клик;
+  * `blog-importer` — браузерный перенос блогов из WordPress (WXR), LiveJournal, RSS/Atom (Teletype, Дзен, Tumblr, Medium), Telegraph, Markdown/ZIP (Obsidian/Hugo) и JSON.
+  * Установка: скопируйте папку плагина в `plugins/` и включите в **Админка → Плагины**.
+
+## Обновления и Critical Updates
+
+В разделе **Админка → Обновления (`admin.php?mod=updates`)** встроен чекер GitHub Releases (кэш 6 ч) и **Auto-Updater по кнопке** (создаёт страховочный бэкап БД `pre-update` и обновляет только системные файлы ядра).
+
+Чтобы пометить релиз на GitHub как критическое обновление безопасности (красная плашка на Дашборде админки), добавьте в заголовок или описание релиза маркер **`[CRITICAL]`**, **`[SECURITY]`** или `Severity: critical`.
+
+## Импорт архива через CLI
 
 ```bash
 php tools/import_archive.php /path/to/normalized_posts.json --author=admin
@@ -120,10 +145,14 @@ php tools/import_archive.php /path/to/normalized_posts.json --author=admin
 
 ## Структура проекта
 
+* `install.php` — 4-шаговый браузерный установщик (удаляется после установки)
 * `index.php` — публичный фронт-контроллер (лента, пост, фильтры по источнику/тегу/категории/году, поиск)
 * `show_news.php` — классическая точка входа в стиле CuteNews/Strawberry для встраивания
-* `admin.php` — панель управления (посты, модерация, категории, комментарии, менеджер тем, настройки, пользователи)
-* `inc/db/flatfile.class.php` — PHP 8.x Flat-File драйвер `FlatFileDB` (совместим с интерфейсом `$sql` Strawberry)
-* `inc/theme.inc.php` — движок тем и шаблонизатор
-* `themes/` — темы оформления (`themes/default/` идёт в комплекте)
+* `admin.php` + `inc/mod/*.mdu` — панель управления (Дашборд, записи, таймер, категории, комментарии, темы, плагины, бэкапы/кэш, журнал действий, обновления, настройки, пользователи/RBAC/2FA)
+* `api.php` — лёгкий REST JSON API с Bearer-токенами и динамическими `capabilities`
+* `rss.php`, `print.php`, `show_search.php` — RSS 2.0, версия для печати и поиск
+* `inc/db/flatfile.class.php` — PHP 8.x Flat-File драйвер `FlatFileDB` (JSON + `flock()`)
+* `inc/plugins.inc.php`, `inc/cache.inc.php`, `inc/backup.inc.php`, `inc/updater.inc.php`, `inc/totp.inc.php`, `inc/markdown.inc.php`, `inc/captcha.inc.php` — модули ядра
+* `themes/` — базовые темы (`default`, `simple-modern`) и спецификация `themes/README.md`
+* `plugins/` — директория плагинов и спецификация хуков `plugins/README.md`
 * `tools/` — CLI-утилиты инициализации и импорта архива
