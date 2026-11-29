@@ -1,0 +1,45 @@
+/* Foxberry Plugin: Audio Player & Podcasting */
+.bz-audio-card {
+    margin: 1.15rem 0;
+    padding: .9rem 1.05rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+.bz-audio-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: .55rem;
+    font-size: .92rem;
+}
+.bz-audio-title {
+    font-weight: 600;
+    color: #0f172a;
+}
+.bz-audio-dur {
+    font-size: .78rem;
+    padding: .12rem .45rem;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    white-space: nowrap;
+}
+.bz-audio-el {
+    width: 100%;
+    height: 40px;
+    display: block;
+}
+.bz-audio-foot {
+    margin-top: .45rem;
+    text-align: right;
+    font-size: .8rem;
+}
+.bz-audio-dl {
+    color: #475569;
+    text-decoration: none;
+}
+.bz-audio-dl:hover {
+    text-decoration: underline;
+}

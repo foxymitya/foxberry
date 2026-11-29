@@ -1,0 +1,223 @@
+<?php
+/**
+ * Foxberry Plugin: Audio Player & Podcasting (v1.0.0)
+ *
+ * Возможности:
+ * - Загрузка аудиофайлов в data/attach/audio/ (mp3, m4a, ogg, wav, opus) или ссылка на CDN
+ * - Стильный HTML5-плеер (<audio controls preload="metadata">) с названием, длительностью и кнопкой скачивания
+ * - Шорткод [audio url="..." title="..." duration="..."] в тексте поста
+ * - Автоматический тег <enclosure .../> в rss.php для подкаст-клиентов
+ *
+ * @package Foxberry
+ * @license GPL-2.0-or-later
+ */
+
+function bz_audio_mime_for_ext(string $ext): string
+{
+    return match (strtolower($ext)) {
+        'mp3'  => 'audio/mpeg',
+        'm4a'  => 'audio/mp4',
+        'ogg'  => 'audio/ogg',
+        'opus' => 'audio/opus',
+        'wav'  => 'audio/wav',
+        default => 'audio/mpeg',
+    };
+}
+
+function bz_audio_safe_url(string $url): string
+{
+    $trimmed = trim($url);
+    if ($trimmed === '') {
+        return '';
+    }
+    if (preg_match('/^(javascript|vbscript|data):/i', preg_replace('/[\x00-\x20]+/', '', $trimmed) ?? '')) {
+        return '';
+    }
+    return $trimmed;
+}
+
+function bz_audio_render_player(string $url, string $title = '', string $duration = '', string $mime = ''): string
+{
+    $safeUrl = bz_audio_safe_url($url);
+    if ($safeUrl === '') {
+        return '';
+    }
+    $ext = strtolower(pathinfo((string) (parse_url($safeUrl, PHP_URL_PATH) ?? ''), PATHINFO_EXTENSION));
+    $type = $mime !== '' ? $mime : bz_audio_mime_for_ext($ext);
+    $label = trim($title) !== '' ? trim($title) : 'Аудиозапись';
+
+    $meta = '';
+    if (trim($duration) !== '') {
+        $meta = '<span class="bz-audio-dur">' . bz_e(trim($duration)) . '</span>';
+    }
+
+    return '<div class="bz-audio-card">'
+        . '<div class="bz-audio-head">'
+        . '<span class="bz-audio-title">&#127911; ' . bz_e($label) . '</span>'
+        . $meta
+        . '</div>'
+        . '<audio class="bz-audio-el" controls preload="metadata">'
+        . '<source src="' . bz_e($safeUrl) . '" type="' . bz_e($type) . '">'
+        . 'Ваш браузер не поддерживает HTML5 audio.'
+        . '</audio>'
+        . '<div class="bz-audio-foot">'
+        . '<a class="bz-audio-dl" href="' . bz_e($safeUrl) . '" download rel="noopener">Скачать аудио &darr;</a>'
+        . '</div>'
+        . '</div>';
+}
+
+// 1. Подключаем CSS плеера в <head>
+bz_add_filter('head_html', function (string $html): string {
+    $cssUrl = bz_plugin_url('audio-player', 'style.css');
+    $link = '<link rel="stylesheet" href="' . bz_e($cssUrl) . '">';
+    return $html !== '' ? ($html . "\n    " . $link) : $link;
+});
+
+// 2. Поля плагина в форме добавления / редактирования поста
+bz_add_action('admin_post_form', function (?array $post): void {
+    $xf = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
+    $audioUrl = (string) ($xf['audio_url'] ?? '');
+    $audioTitle = (string) ($xf['audio_title'] ?? '');
+    $audioDur = (string) ($xf['audio_duration'] ?? '');
+    ?>
+    <fieldset style="border:1px solid #e2e8f0;border-radius:8px;padding:1rem;margin:1rem 0;background:#f8fafc">
+        <legend style="font-weight:600;padding:0 .5rem">Аудио / Подкаст (Audio Player)</legend>
+        <div class="row2">
+            <label>Ссылка на аудиофайл (сторонний сервер / CDN)
+                <input type="url" name="bz_audio_url" placeholder="https://cdn.example.com/episode-01.mp3" value="<?php echo bz_e($audioUrl); ?>">
+            </label>
+            <label>Или загрузить аудиофайл на сервер (mp3, m4a, ogg, wav, opus)
+                <input type="file" name="bz_audio_file" accept=".mp3,.m4a,.ogg,.wav,.opus,audio/*">
+            </label>
+        </div>
+        <div class="row2">
+            <label>Название трека / выпуска (опционально)
+                <input type="text" name="bz_audio_title" placeholder="Выпуск #1 — О плоских файлах" value="<?php echo bz_e($audioTitle); ?>">
+            </label>
+            <label>Длительность (опционально, например 14:35)
+                <input type="text" name="bz_audio_duration" placeholder="14:35" value="<?php echo bz_e($audioDur); ?>">
+            </label>
+        </div>
+        <?php if ($audioUrl !== ''): ?>
+            <label style="margin-bottom:0"><input type="checkbox" name="bz_audio_remove" value="1" style="width:auto"> Открепить аудио от этой записи</label>
+        <?php endif; ?>
+    </fieldset>
+    <?php
+});
+
+// 3. Обработка сохранения полей / загрузки аудиофайла в xfields
+bz_add_filter('admin_post_save', function (array $xfields, array $postData, array $files): array {
+    if (!empty($postData['bz_audio_remove'])) {
+        unset($xfields['audio_url'], $xfields['audio_title'], $xfields['audio_duration'], $xfields['audio_mime'], $xfields['audio_size']);
+        return $xfields;
+    }
+
+    $audioUrl = bz_audio_safe_url((string) ($postData['bz_audio_url'] ?? ''));
+    $audioTitle = trim((string) ($postData['bz_audio_title'] ?? ''));
+    $audioDur = trim((string) ($postData['bz_audio_duration'] ?? ''));
+    $audioMime = (string) ($xfields['audio_mime'] ?? '');
+    $audioSize = (int) ($xfields['audio_size'] ?? 0);
+
+    // Загрузка локального аудиофайла (если выбран)
+    $upload = $files['bz_audio_file'] ?? null;
+    if (is_array($upload) && ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && !empty($upload['tmp_name'])) {
+        $origName = (string) ($upload['name'] ?? '');
+        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        $allowedExt = ['mp3', 'm4a', 'ogg', 'wav', 'opus'];
+        $maxBytes = 50 * 1024 * 1024; // 50 МБ
+        $fileSize = (int) ($upload['size'] ?? 0);
+
+        if (in_array($ext, $allowedExt, true) && $fileSize > 0 && $fileSize <= $maxBytes) {
+            $audioDir = rtrim(data_directory, '/\\') . '/attach/audio';
+            if (!is_dir($audioDir)) {
+                @mkdir($audioDir, BZ_CHMOD_DIR, true);
+            }
+            // Разрешаем отдачу только аудиофайлов в подпапке audio/ (переопределяя data/.htaccess)
+            $htPath = $audioDir . '/.htaccess';
+            if (!is_file($htPath)) {
+                @file_put_contents(
+                    $htPath,
+                    "<FilesMatch \"\\.(mp3|m4a|ogg|wav|opus)$\">\n"
+                    . "    <IfModule mod_authz_core.c>\n        Require all granted\n    </IfModule>\n"
+                    . "    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Allow from all\n    </IfModule>\n"
+                    . "</FilesMatch>\n"
+                    . "<FilesMatch \"\\.php$\">\n"
+                    . "    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n"
+                    . "</FilesMatch>\n"
+                );
+            }
+
+            $baseSlug = bz_slugify(pathinfo($origName, PATHINFO_FILENAME));
+            $uniqueName = date('Ymd-His') . '-' . substr(bin2hex(random_bytes(4)), 0, 8) . '-' . mb_substr($baseSlug, 0, 40, 'UTF-8') . '.' . $ext;
+            $destPath = $audioDir . '/' . $uniqueName;
+
+            if (@move_uploaded_file((string) $upload['tmp_name'], $destPath)) {
+                $audioUrl = bz_url('data/attach/audio/' . $uniqueName);
+                $audioMime = bz_audio_mime_for_ext($ext);
+                $audioSize = $fileSize;
+            }
+        }
+    }
+
+    if ($audioUrl !== '') {
+        $ext = strtolower(pathinfo((string) (parse_url($audioUrl, PHP_URL_PATH) ?? ''), PATHINFO_EXTENSION));
+        $xfields['audio_url'] = $audioUrl;
+        $xfields['audio_title'] = $audioTitle;
+        $xfields['audio_duration'] = $audioDur;
+        $xfields['audio_mime'] = $audioMime !== '' ? $audioMime : bz_audio_mime_for_ext($ext);
+        $xfields['audio_size'] = $audioSize;
+    }
+
+    return $xfields;
+}, 10);
+
+// 4. Вывод HTML5-плеера после тела поста
+bz_add_filter('post_after_content', function (string $html, array $post): string {
+    $xf = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
+    $url = (string) ($xf['audio_url'] ?? '');
+    if ($url === '') {
+        return $html;
+    }
+    return $html . bz_audio_render_player(
+        $url,
+        (string) ($xf['audio_title'] ?? ''),
+        (string) ($xf['audio_duration'] ?? ''),
+        (string) ($xf['audio_mime'] ?? '')
+    );
+});
+
+// 5. Поддержка шорткода [audio url="..." title="..." duration="..."] в тексте поста
+bz_add_filter('post_content', function (string $content): string {
+    if (!str_contains($content, '[audio')) {
+        return $content;
+    }
+    return (string) preg_replace_callback('/\[audio\s+([^\]]+)\]/i', function (array $m): string {
+        $attrsRaw = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $attrs = [];
+        if (preg_match_all('/([a-zA-Z0-9_\-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\']+))/', $attrsRaw, $pairs, PREG_SET_ORDER)) {
+            foreach ($pairs as $p) {
+                $val = $p[2] !== '' ? $p[2] : ($p[3] !== '' ? $p[3] : ($p[4] ?? ''));
+                $attrs[strtolower($p[1])] = $val;
+            }
+        }
+        $url = (string) ($attrs['url'] ?? $attrs['src'] ?? '');
+        if ($url === '') {
+            return '';
+        }
+        return bz_audio_render_player($url, (string) ($attrs['title'] ?? ''), (string) ($attrs['duration'] ?? ''));
+    }, $content);
+});
+
+// 6. Подкаст-тег <enclosure .../> в RSS 2.0
+bz_add_filter('rss_item', function (string $extraXml, array $post): string {
+    $xf = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
+    $url = bz_audio_safe_url((string) ($xf['audio_url'] ?? ''));
+    if ($url === '') {
+        return $extraXml;
+    }
+    $ext = strtolower(pathinfo((string) (parse_url($url, PHP_URL_PATH) ?? ''), PATHINFO_EXTENSION));
+    $mime = (string) ($xf['audio_mime'] ?? bz_audio_mime_for_ext($ext));
+    $length = max(0, (int) ($xf['audio_size'] ?? 0));
+    $enclosure = '        <enclosure url="' . bz_e($url) . '" length="' . $length . '" type="' . bz_e($mime) . '" />';
+    return $extraXml !== '' ? ($extraXml . "\n" . $enclosure) : $enclosure;
+});

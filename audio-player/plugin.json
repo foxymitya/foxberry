@@ -1,0 +1,8 @@
+{
+  "name": "Audio Player & Podcasting",
+  "slug": "audio-player",
+  "version": "1.0.0",
+  "author": "Foxberry",
+  "description": "HTML5-аудиоплеер для постов, загрузка аудио или ссылка с CDN, шорткод [audio url=\"...\"] и подкаст-тег <enclosure> в RSS.",
+  "license": "GPL-2.0-or-later"
+}
