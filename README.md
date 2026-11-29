@@ -126,7 +126,9 @@ php -S localhost:8080
   * `audio-player` — HTML5-плеер для подкастов (загрузка на сервер или внешняя ссылка, шорткод `[audio]`, RSS `<enclosure>`, API `upload_audio`);
   * `author-note` — плашка-комментарий автора поверх поста + опциональный спойлер оригинала;
   * `analytics` — подключение Google Analytics 4, Яндекс.Метрики, Plausible/Umami в 1 клик;
-  * `blog-importer` — браузерный перенос блогов из WordPress (WXR), LiveJournal, RSS/Atom (Teletype, Дзен, Tumblr, Medium), Telegraph, Markdown/ZIP (Obsidian/Hugo) и JSON.
+  * `blog-importer` — браузерный перенос блогов из WordPress (WXR), LiveJournal, RSS/Atom (Teletype, Дзен, Tumblr, Medium), Telegraph, Markdown/ZIP (Obsidian/Hugo) и JSON;
+  * `foxberry-stats` — встроенная privacy-friendly статистика без кук (топ просматриваемых и комментируемых постов, рефереры, график за 14 дней, таблица роботов);
+  * `sharing-is-caring` — кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать) + живой счётчик репостов.
   * Установка: скопируйте папку плагина в `plugins/` и включите в **Админка → Плагины**.
 
 ## Обновления и Critical Updates
