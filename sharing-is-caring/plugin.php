@@ -89,7 +89,7 @@ bz_add_filter('head_html', function (string $html): string {
 // 3. Рендер панели кнопок «Поделиться» после контента поста
 bz_add_filter('post_after_content', function (string $html, array $post, string $mode = 'full'): string {
     $s = bz_sharing_settings();
-    if (!empty($s['only_full']) && $mode !== 'full') {
+    if (!empty($s['only_full']) && $mode !== 'full' && $mode !== 'full.tpl') {
         return $html;
     }
 
