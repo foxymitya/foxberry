@@ -92,3 +92,10 @@ img { max-width: 100%; height: auto; }
 .bz-role-3 { background: #fef3c7; color: #92400e; }
 .bz-role-4 { background: #dcfce7; color: #166534; }
 .bz-logged-as { padding: .5rem .75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: .88rem; }
+
+@media print {
+    .site-header, .site-sidebar, .site-footer, .bz-pagination, .bz-filter-bar, .bz-comment-form, .bz-comments { display: none !important; }
+    .site-grid { display: block !important; }
+    body { background: #fff !important; color: #111 !important; }
+    .post-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+}

@@ -778,3 +778,10 @@ img {
 .bz-role-3 { background: #fef3c7; color: #92400e; }
 .bz-role-4 { background: #def7ec; color: #03543f; }
 .bz-logged-as { padding: 8px 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 4px; font-size: 14px; }
+
+@media print {
+    .sm-sidebar, .sm-mobile-toggle, .sm-footer, .bz-pagination, .bz-filter-bar, .bz-comment-form, .bz-comments { display: none !important; }
+    .sm-layout { display: block !important; }
+    .sm-main { padding: 0 !important; background: #fff !important; }
+    .sm-card { border: 0 !important; box-shadow: none !important; margin: 0 !important; }
+}
