@@ -167,8 +167,10 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
     $yearCounts = [];
 
     foreach ($visibleNews as $p) {
-        $src = (string) ($p['source'] ?? 'manual');
-        $sourceCounts[$src] = ($sourceCounts[$src] ?? 0) + 1;
+        $src = trim((string) ($p['source'] ?? ''));
+        if ($src !== '') {
+            $sourceCounts[$src] = ($sourceCounts[$src] ?? 0) + 1;
+        }
 
         foreach (bz_parse_tags($p['tags'] ?? []) as $t) {
             $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;

@@ -2,7 +2,7 @@
     <header class="bz-post-head">
         <div class="bz-post-meta">
             <time datetime="{date-iso}">{date}</time>
-            <span class="bz-badge bz-source-{source-key}">{source}</span>
+            [source]<span class="bz-badge bz-source-{source-key}">Источник: {source-link}</span>[/source]
             [category]<a class="bz-cat-link" href="{category-url}">{category}</a>[/category]
         </div>
         <h2 class="bz-post-title">[full-link]{title}[/full-link]</h2>

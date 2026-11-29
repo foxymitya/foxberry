@@ -13,6 +13,16 @@
 
 ---
 
+## [0.6.1] — 2026-11-29
+
+### Changed
+- **Универсальное поле «Источник» (журналистский формат):** в `addnews.mdu` и `editnews.mdu` жёсткий `<select>` заменён на опциональную пару «Ссылка на источник» (`source_url`) + «Название источника» (`source`, свободный текст с `<datalist>` подсказками, пустые по умолчанию).
+- `bz_source_label($source, $sourceUrl)` поддерживает `sources_map` (и старый ключ `sources`), свободный текст и автоматическое извлечение домена из `source_url` (например, `habr.com`).
+- Добавлены условный блок `[source]...[/source]` и тег `{source-link}` в `inc/theme.inc.php`, обновлены `themes/default/`, `themes/simple-modern/` и `themes/README.md`.
+- Из `data/config.example.php` и `themes/README.md` удалены личные архивные домены — базовый движок полностью нейтрален.
+
+---
+
 ## [0.6.0] — 2026-11-29
 
 ### Added

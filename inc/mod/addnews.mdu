@@ -12,7 +12,7 @@ if (!bz_can('create_post', null, $currentUser)) {
 }
 
 $cats = bz_get_categories_map();
-$sources = (array) bz_config('sources', ['manual' => 'Блог']);
+$sourceSuggestions = bz_collect_source_suggestions();
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
@@ -23,7 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $full = trim((string) ($_POST['full_story'] ?? ''));
         $dateRaw = trim((string) ($_POST['date'] ?? ''));
         $ts = $dateRaw !== '' ? (strtotime($dateRaw) ?: time()) : time();
-        $source = trim((string) ($_POST['source'] ?? 'manual'));
+        $source = trim((string) ($_POST['source'] ?? ''));
         $sourceUrl = trim((string) ($_POST['source_url'] ?? ''));
         $category = trim((string) ($_POST['category'] ?? ''));
         $tags = bz_parse_tags((string) ($_POST['tags'] ?? ''));
@@ -104,14 +104,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     </div>
 
     <div class="row2">
-        <label>Источник поста
-            <select name="source">
-                <?php foreach ($sources as $k => $label): ?>
-                    <option value="<?php echo bz_e($k); ?>" <?php echo $k === 'manual' ? 'selected' : ''; ?>><?php echo bz_e($label); ?> (<?php echo bz_e($k); ?>)</option>
+        <label>Ссылка на источник (опционально)<input type="url" name="source_url" placeholder="https://example.com/article"></label>
+        <label>Название источника (опционально)
+            <input type="text" name="source" list="bz-sources-list" placeholder="Например: Habr, Telegram или оставьте пустым">
+            <datalist id="bz-sources-list">
+                <?php foreach ($sourceSuggestions as $sLabel): ?>
+                    <option value="<?php echo bz_e($sLabel); ?>"></option>
                 <?php endforeach; ?>
-            </select>
+            </datalist>
         </label>
-        <label>Оригинальный URL источника<input type="url" name="source_url" placeholder="https://..."></label>
     </div>
 
     <div class="row2">

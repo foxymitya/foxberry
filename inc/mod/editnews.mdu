@@ -12,7 +12,7 @@ if (!bz_can('edit_post', null, $currentUser)) {
 }
 
 $cats = bz_get_categories_map();
-$sources = (array) bz_config('sources', ['manual' => 'Блог']);
+$sourceSuggestions = bz_collect_source_suggestions();
 $editId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 // Обработка POST-действий с проверкой прав на конкретную запись
@@ -83,7 +83,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'category'          => trim((string) ($_POST['category'] ?? '')),
                     'hidden'            => $hidden,
                     'sticky'            => !empty($_POST['sticky']) ? 1 : 0,
-                    'source'            => trim((string) ($_POST['source'] ?? 'manual')),
+                    'source'            => trim((string) ($_POST['source'] ?? '')),
                     'source_url'        => trim((string) ($_POST['source_url'] ?? '')),
                     'tags'              => bz_parse_tags((string) ($_POST['tags'] ?? '')),
                     'moderation_status' => $status,
@@ -146,21 +146,15 @@ if ($editId > 0) {
                 </label>
             </div>
             <div class="row2">
-                <label>Источник
-                    <select name="source">
-                        <?php
-                        $curSrc = (string) ($post['source'] ?? 'manual');
-                        $allSrc = $sources;
-                        if (!isset($allSrc[$curSrc])) {
-                            $allSrc[$curSrc] = $curSrc;
-                        }
-                        foreach ($allSrc as $k => $label):
-                        ?>
-                            <option value="<?php echo bz_e($k); ?>" <?php echo $curSrc === $k ? 'selected' : ''; ?>><?php echo bz_e($label); ?></option>
+                <label>Ссылка на источник (опционально)<input type="url" name="source_url" placeholder="https://example.com/article" value="<?php echo bz_e($post['source_url'] ?? ''); ?>"></label>
+                <label>Название источника (опционально)
+                    <input type="text" name="source" list="bz-sources-list" placeholder="Например: Habr, Telegram или оставьте пустым" value="<?php echo bz_e($post['source'] ?? ''); ?>">
+                    <datalist id="bz-sources-list">
+                        <?php foreach ($sourceSuggestions as $sLabel): ?>
+                            <option value="<?php echo bz_e($sLabel); ?>"></option>
                         <?php endforeach; ?>
-                    </select>
+                    </datalist>
                 </label>
-                <label>Оригинальный URL<input type="url" name="source_url" value="<?php echo bz_e($post['source_url'] ?? ''); ?>"></label>
             </div>
             <div class="row2">
                 <label>Категория
@@ -231,7 +225,17 @@ if ($editId > 0) {
             <label style="margin:0">Источник
                 <select name="source">
                     <option value="">Все</option>
-                    <?php foreach ($sources as $k => $label): ?>
+                    <?php
+                    $filterSources = [];
+                    foreach ($sql->select(['table' => 'news', 'select' => ['source']]) as $sr) {
+                        $sv = trim((string) ($sr['source'] ?? ''));
+                        if ($sv !== '') {
+                            $filterSources[$sv] = bz_source_label($sv);
+                        }
+                    }
+                    asort($filterSources);
+                    foreach ($filterSources as $k => $label):
+                    ?>
                         <option value="<?php echo bz_e($k); ?>" <?php echo $filterSource === $k ? 'selected' : ''; ?>><?php echo bz_e($label); ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -255,7 +259,7 @@ if ($editId > 0) {
                         <a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? 'Без заголовка'); ?></strong></a>
                         <?php if (trim((string) ($p['author_note'] ?? '')) !== ''): ?><span class="badge">+note</span><?php endif; ?>
                     </td>
-                    <td><?php echo bz_e(bz_source_label((string) ($p['source'] ?? 'manual'))); ?></td>
+                    <td><?php $sl = bz_source_label((string) ($p['source'] ?? ''), (string) ($p['source_url'] ?? '')); echo $sl !== '' ? bz_e($sl) : '<span style="color:#94a3b8">&mdash;</span>'; ?></td>
                     <td><span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e($st); ?></span></td>
                     <td style="white-space:nowrap">
                         <a class="btn btn-sm" href="admin.php?mod=editnews&id=<?php echo $pid; ?>">Править</a>

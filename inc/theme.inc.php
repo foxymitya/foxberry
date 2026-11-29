@@ -150,9 +150,13 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
         $catName = $catId;
     }
 
-    $sourceKey = (string) ($post['source'] ?? 'manual');
-    $sourceLabel = bz_source_label($sourceKey);
+    $sourceKey = trim((string) ($post['source'] ?? ''));
     $sourceUrl = trim((string) ($post['source_url'] ?? ''));
+    $sourceLabel = bz_source_label($sourceKey, $sourceUrl);
+    $hasSource = ($sourceLabel !== '' || $sourceUrl !== '');
+    $sourceLink = $sourceUrl !== ''
+        ? '<a href="' . bz_e($sourceUrl) . '" target="_blank" rel="noopener nofollow">' . bz_e($sourceLabel !== '' ? $sourceLabel : $sourceUrl) . '</a>'
+        : bz_e($sourceLabel);
 
     $tagsList = bz_parse_tags($post['tags'] ?? []);
     $tagsHtmlParts = [];
@@ -173,6 +177,7 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
 
     // Условные блоки Foxberry
     $tpl = bz_tpl_block($tpl, 'author-note', $authorNote !== '');
+    $tpl = bz_tpl_block($tpl, 'source', $hasSource);
     $tpl = bz_tpl_block($tpl, 'source-url', $sourceUrl !== '');
     $tpl = bz_tpl_block($tpl, 'tags', !empty($tagsList));
     $tpl = bz_tpl_block($tpl, 'category', $catName !== '');
@@ -203,6 +208,7 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
         '{source}'            => bz_e($sourceLabel),
         '{source-key}'        => bz_e($sourceKey),
         '{source-url}'        => bz_e($sourceUrl),
+        '{source-link}'       => $sourceLink,
         '{tags}'              => $tagsHtml,
         '{tags-raw}'          => bz_e(implode(', ', $tagsList)),
         '{author-note}'       => $postFormat === 'markdown' ? bz_render_markdown($authorNote) : nl2br(bz_e($authorNote)),

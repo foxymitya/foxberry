@@ -12,7 +12,7 @@ if (!defined('root_directory')) {
 }
 
 define('FOXBERRY_NAME', 'Foxberry');
-define('FOXBERRY_VERSION', '0.6.0');
+define('FOXBERRY_VERSION', '0.6.1');
 define('FOXBERRY_BASED_ON', 'Strawberry 1.1.3 (CuteNews.RU)');
 
 // Роли пользователей (RBAC)

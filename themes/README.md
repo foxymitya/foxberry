@@ -77,9 +77,11 @@ themes/<theme-slug>/
 * `[has-full]...[/has-full]` — показывается только если у поста есть отдельный `full_story`
 * `[category]...[/category]` — показывается только если задана категория
 
-**Архивные теги Foxberry:**
-* `{source}` — человекочитаемое имя источника (`LiveJournal`, `foxhaund.org`, `Tumblr`, `Twitter`, `CuteNews Archive`, `Блог`)
-* `{source-key}` — машинный ключ источника (`livejournal`, `foxhaund_org`, `tumblr`, `twitter`, `mitya_cutenews`, `manual`) — удобно для CSS-модификаторов (`class="source-badge source-{source-key}"`)
+**Теги источника и архивных метаданных Foxberry:**
+* `{source}` — человекочитаемое имя источника (свободный текст вроде `Habr`, подпись из `sources_map`, либо автоматически извлечённый домен из `source_url`; пустая строка, если источник не задан)
+* `{source-link}` — готовая ссылка `<a href="{source-url}" target="_blank" rel="noopener nofollow">{source}</a>` (если задан `source_url`), иначе просто текст `{source}`
+* `[source]...[/source]` — условный блок, показывается только если у записи указан `source` или `source_url`
+* `{source-key}` — исходное значение поля `source` (удобно для CSS-модификаторов вроде `class="source-badge source-{source-key}"`)
 * `{source-url}` — оригинальная ссылка на пост; условный блок `[source-url]...[/source-url]`
 * `{tags}` — готовые HTML-ссылки `<a class="bz-tag" href="index.php?tag=...">#tag</a>`
 * `{tags-raw}` — теги через запятую; условный блок `[tags]...[/tags]`

@@ -2,7 +2,7 @@
     <div class="sm-card-main">
         <header class="sm-entry-header">
             <div class="sm-entry-kicker">
-                <span class="sm-source-dot sm-src-{source-key}">{source}</span>
+                [source]<span class="sm-source-dot sm-src-{source-key}">{source-link}</span>[/source]
                 [category]<a class="sm-cat-label" href="{category-url}">{category}</a>[/category]
             </div>
             <h1 class="sm-entry-title">{title}</h1>

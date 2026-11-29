@@ -71,13 +71,62 @@ function bz_format_date(int|string $timestamp, ?string $format = null): string
     return date($fmt, $ts);
 }
 
-function bz_source_label(string $sourceKey): string
+function bz_source_label(string $sourceKey, string $sourceUrl = ''): string
 {
-    $sources = (array) bz_config('sources', []);
-    if (isset($sources[$sourceKey])) {
-        return (string) $sources[$sourceKey];
+    $source = trim($sourceKey);
+    $url = trim($sourceUrl);
+
+    // Поддерживаем новый sources_map и старый ключ sources для 100% обратной совместимости
+    $map = array_merge(
+        (array) bz_config('sources', []),
+        (array) bz_config('sources_map', [])
+    );
+
+    if ($source !== '' && isset($map[$source])) {
+        return (string) $map[$source];
     }
-    return $sourceKey !== '' ? $sourceKey : 'Блог';
+    if ($source !== '') {
+        return $source;
+    }
+    if ($url !== '') {
+        $host = (string) (parse_url($url, PHP_URL_HOST) ?? '');
+        $host = (string) preg_replace('/^www\./i', '', $host);
+        return $host !== '' ? $host : $url;
+    }
+    return '';
+}
+
+/**
+ * Собирает список подсказок для <datalist> поля «Название источника»
+ * из существующих постов и карты sources_map.
+ *
+ * @return string[]
+ */
+function bz_collect_source_suggestions(): array
+{
+    global $sql;
+    $set = [];
+    $map = array_merge(
+        (array) bz_config('sources', []),
+        (array) bz_config('sources_map', [])
+    );
+    foreach ($map as $k => $label) {
+        $val = trim((string) $label);
+        if ($val !== '' && $k !== 'manual') {
+            $set[$val] = true;
+        }
+    }
+    if (isset($sql) && $sql->table_exists('news')) {
+        foreach ($sql->select(['table' => 'news', 'select' => ['source']]) as $row) {
+            $s = trim((string) ($row['source'] ?? ''));
+            if ($s !== '' && $s !== 'manual') {
+                $set[bz_source_label($s)] = true;
+            }
+        }
+    }
+    $list = array_keys($set);
+    sort($list, SORT_NATURAL | SORT_FLAG_CASE);
+    return $list;
 }
 
 function bz_parse_tags(string|array $raw): array
