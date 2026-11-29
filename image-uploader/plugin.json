@@ -1,0 +1,8 @@
+{
+  "name": "Image Uploader & Responsive Crop",
+  "slug": "image-uploader",
+  "version": "1.0.0",
+  "author": "Foxberry",
+  "description": "Безопасная загрузка изображений (JPEG/PNG/WebP/GIF, без SVG), оптимизация GD в WebP с EXIF-поворотом и удалением метаданных, адаптивный srcset (1600/900/1200x675/480), обложки постов, AJAX-вставка в редактор и REST API.",
+  "license": "GPL-2.0-or-later"
+}

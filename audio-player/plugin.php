@@ -221,3 +221,137 @@ bz_add_filter('rss_item', function (string $extraXml, array $post): string {
     $enclosure = '        <enclosure url="' . bz_e($url) . '" length="' . $length . '" type="' . bz_e($mime) . '" />';
     return $extraXml !== '' ? ($extraXml . "\n" . $enclosure) : $enclosure;
 });
+
+/**
+ * Безопасная загрузка аудиофайла в data/attach/audio/ (используется и в админке, и в REST API).
+ *
+ * @return array{ok: bool, error: string, audio: array}
+ */
+function bz_audio_process_upload(array $upload, string $title = '', string $duration = ''): array
+{
+    if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($upload['tmp_name'])) {
+        return ['ok' => false, 'error' => 'Аудиофайл не был загружен.', 'audio' => []];
+    }
+
+    $origName = (string) ($upload['name'] ?? '');
+    $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+    $allowedExt = ['mp3', 'm4a', 'ogg', 'wav', 'opus'];
+    $maxBytes = 50 * 1024 * 1024; // 50 МБ
+    $fileSize = (int) ($upload['size'] ?? 0);
+
+    if (!in_array($ext, $allowedExt, true)) {
+        return ['ok' => false, 'error' => 'Разрешены только mp3, m4a, ogg, wav, opus.', 'audio' => []];
+    }
+    if ($fileSize <= 0 || $fileSize > $maxBytes) {
+        return ['ok' => false, 'error' => 'Размер файла должен быть от 1 байта до 50 МБ.', 'audio' => []];
+    }
+
+    $audioDir = rtrim(data_directory, '/\\') . '/attach/audio';
+    if (!is_dir($audioDir)) {
+        @mkdir($audioDir, BZ_CHMOD_DIR, true);
+    }
+    $htPath = $audioDir . '/.htaccess';
+    if (!is_file($htPath)) {
+        @file_put_contents(
+            $htPath,
+            "<FilesMatch \"\\.(mp3|m4a|ogg|wav|opus)$\">\n"
+            . "    <IfModule mod_authz_core.c>\n        Require all granted\n    </IfModule>\n"
+            . "    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Allow from all\n    </IfModule>\n"
+            . "</FilesMatch>\n"
+            . "<FilesMatch \"\\.php$\">\n"
+            . "    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n"
+            . "</FilesMatch>\n"
+        );
+    }
+
+    $baseSlug = bz_slugify(pathinfo($origName, PATHINFO_FILENAME));
+    $uniqueName = date('Ymd-His') . '-' . substr(bin2hex(random_bytes(4)), 0, 8) . '-' . mb_substr($baseSlug, 0, 40, 'UTF-8') . '.' . $ext;
+    $destPath = $audioDir . '/' . $uniqueName;
+    $tmpPath = (string) $upload['tmp_name'];
+    $moved = is_uploaded_file($tmpPath) ? @move_uploaded_file($tmpPath, $destPath) : @copy($tmpPath, $destPath);
+
+    if (!$moved) {
+        return ['ok' => false, 'error' => 'Не удалось сохранить аудиофайл на диск.', 'audio' => []];
+    }
+
+    return [
+        'ok'    => true,
+        'error' => '',
+        'audio' => [
+            'url'      => bz_url('data/attach/audio/' . $uniqueName),
+            'title'    => trim($title),
+            'duration' => trim($duration),
+            'mime'     => bz_audio_mime_for_ext($ext),
+            'size'     => $fileSize,
+        ],
+    ];
+}
+
+// 7. REST API интеграция (capabilities, serialize, save, POST api.php?action=upload_audio)
+bz_add_filter('api_capabilities', function (array $caps): array {
+    $caps['audio_podcast'] = true;
+    return $caps;
+});
+
+bz_add_filter('api_serialize_post', function (array $payload, array $post): array {
+    $xf = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
+    $url = bz_audio_safe_url((string) ($xf['audio_url'] ?? ''));
+    if ($url !== '') {
+        $ext = strtolower(pathinfo((string) (parse_url($url, PHP_URL_PATH) ?? ''), PATHINFO_EXTENSION));
+        $payload['audio'] = [
+            'url'      => $url,
+            'title'    => (string) ($xf['audio_title'] ?? ''),
+            'duration' => (string) ($xf['audio_duration'] ?? ''),
+            'mime'     => (string) ($xf['audio_mime'] ?? bz_audio_mime_for_ext($ext)),
+            'size'     => (int) ($xf['audio_size'] ?? 0),
+        ];
+    }
+    return $payload;
+});
+
+bz_add_filter('api_save_post', function (array $xfields, array $data): array {
+    if (array_key_exists('audio_url', $data)) {
+        $url = bz_audio_safe_url((string) $data['audio_url']);
+        if ($url === '') {
+            unset($xfields['audio_url'], $xfields['audio_title'], $xfields['audio_duration'], $xfields['audio_mime'], $xfields['audio_size']);
+            return $xfields;
+        }
+        $ext = strtolower(pathinfo((string) (parse_url($url, PHP_URL_PATH) ?? ''), PATHINFO_EXTENSION));
+        $xfields['audio_url'] = $url;
+        if (array_key_exists('audio_title', $data)) {
+            $xfields['audio_title'] = trim((string) $data['audio_title']);
+        }
+        if (array_key_exists('audio_duration', $data)) {
+            $xfields['audio_duration'] = trim((string) $data['audio_duration']);
+        }
+        if (array_key_exists('audio_mime', $data)) {
+            $xfields['audio_mime'] = trim((string) $data['audio_mime']) ?: bz_audio_mime_for_ext($ext);
+        } elseif (empty($xfields['audio_mime'])) {
+            $xfields['audio_mime'] = bz_audio_mime_for_ext($ext);
+        }
+        if (array_key_exists('audio_size', $data)) {
+            $xfields['audio_size'] = max(0, (int) $data['audio_size']);
+        }
+    }
+    return $xfields;
+});
+
+bz_add_action('api_action_upload_audio', function (array $ctx): void {
+    if (($ctx['method'] ?? '') !== 'POST') {
+        bz_api_json(405, ['ok' => false, 'error' => 'Method not allowed. Use POST.']);
+    }
+    if (empty($ctx['is_authed'])) {
+        bz_api_json(401, ['ok' => false, 'error' => 'Valid API token required.']);
+    }
+    $files = (array) ($ctx['files'] ?? []);
+    $file = $files['file'] ?? $files['audio'] ?? null;
+    if (!is_array($file)) {
+        bz_api_json(400, ['ok' => false, 'error' => 'Multipart field "file" (or "audio") is required.']);
+    }
+    $data = (array) ($ctx['data'] ?? []);
+    $res = bz_audio_process_upload($file, (string) ($data['title'] ?? ''), (string) ($data['duration'] ?? ''));
+    if (!$res['ok']) {
+        bz_api_json(400, ['ok' => false, 'error' => $res['error']]);
+    }
+    bz_api_json(201, ['ok' => true, 'audio' => $res['audio']]);
+});
