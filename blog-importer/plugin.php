@@ -14,12 +14,61 @@
  * @license GPL-2.0-or-later
  */
 
+function bz_bi_is_public_url(string $url): bool
+{
+    $parts = parse_url($url);
+    if (!is_array($parts)) {
+        return false;
+    }
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return false;
+    }
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+        return false;
+    }
+    $ips = @gethostbynamel($host);
+    if (!is_array($ips) || empty($ips)) {
+        return false;
+    }
+    foreach ($ips as $ip) {
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return false;
+        }
+    }
+    return true;
+}
+
 function bz_bi_http_get(string $url, int $timeout = 10): ?string
 {
-    if (!preg_match('#^https?://#i', $url)) {
+    if (!bz_bi_is_public_url($url)) {
         return null;
     }
-    return bz_updater_http_get($url, $timeout);
+    $ua = 'Foxberry-Importer/' . FOXBERRY_VERSION;
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        if ($ch !== false) {
+            $opts = [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_TIMEOUT        => $timeout,
+                CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_USERAGENT      => $ua,
+            ];
+            curl_setopt_array($ch, $opts);
+            $res = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if (is_string($res) && $code >= 200 && $code < 300) {
+                return $res;
+            }
+        }
+        return null;
+    }
+    return null;
 }
 
 /**
@@ -60,7 +109,9 @@ function bz_bi_telegraph_nodes_to_html(mixed $nodes): string
             if (str_starts_with($src, '/')) {
                 $src = 'https://telegra.ph' . $src;
             }
-            $attrs = ' src="' . bz_e($src) . '" loading="lazy" alt=""';
+            if (preg_match('#^https?://[^\s<>"]+$#i', $src)) {
+                $attrs = ' src="' . bz_e($src) . '" loading="lazy" alt=""';
+            }
         }
         if (in_array($tag, ['br', 'hr', 'img'], true)) {
             $out .= '<' . $tag . $attrs . '>';

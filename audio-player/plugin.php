@@ -124,10 +124,20 @@ bz_add_filter('admin_post_save', function (array $xfields, array $postData, arra
         $origName = (string) ($upload['name'] ?? '');
         $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
         $allowedExt = ['mp3', 'm4a', 'ogg', 'wav', 'opus'];
+        $allowedMimes = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'video/mp4', 'audio/ogg', 'application/ogg', 'audio/wav', 'audio/x-wav', 'audio/opus', 'audio/webm'];
         $maxBytes = 50 * 1024 * 1024; // 50 МБ
         $fileSize = (int) ($upload['size'] ?? 0);
+        $detectedMime = '';
+        if (function_exists('finfo_open')) {
+            $fi = @finfo_open(FILEINFO_MIME_TYPE);
+            if ($fi !== false) {
+                $detectedMime = strtolower((string) @finfo_file($fi, (string) $upload['tmp_name']));
+                finfo_close($fi);
+            }
+        }
+        $mimeOk = ($detectedMime === '' || in_array($detectedMime, $allowedMimes, true));
 
-        if (in_array($ext, $allowedExt, true) && $fileSize > 0 && $fileSize <= $maxBytes) {
+        if (in_array($ext, $allowedExt, true) && $mimeOk && $fileSize > 0 && $fileSize <= $maxBytes) {
             $audioDir = rtrim(data_directory, '/\\') . '/attach/audio';
             if (!is_dir($audioDir)) {
                 @mkdir($audioDir, BZ_CHMOD_DIR, true);
