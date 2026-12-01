@@ -2,7 +2,7 @@
   "name": "Author Note & Spoiler Banner",
   "slug": "author-note",
   "version": "1.0.0",
-  "author": "Foxberry",
+  "author": "foxymitya",
   "description": "Плашка-комментарий автора (ремарки из настоящего времени) с опциональным скрытием оригинала поста под спойлер до клика + поддержка в REST API.",
   "license": "GPL-2.0-or-later"
 }
