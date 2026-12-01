@@ -50,6 +50,6 @@ jobs:
                   fwrite(STDERR, "Missing {avatar-img} or {author-badge} in $dir/comment.tpl\n");
                   exit(1);
               }
-              echo "OK theme: $dir (v{$data[\"version\"]})\n";
+              echo "OK theme: " . $dir . " (v" . $data["version"] . ")\n";
           }
           '
