@@ -5,6 +5,7 @@
 <h1 align="center">Foxberry</h1>
 
 <p align="center">
+  <a href="#скриншоты">Скриншоты</a> &middot;
   <a href="#быстрый-старт-на-хостинге-через-браузер">Быстрый старт</a> &middot;
   <a href="#ключевые-особенности">Возможности</a> &middot;
   <a href="#rest-json-api-apiphp">REST API</a> &middot;
@@ -21,6 +22,7 @@
 
 ## Содержание
 
+* [Скриншоты](#скриншоты)
 * [Лицензия, авторы и благодарности](#лицензия-авторы-и-благодарности)
 * [Ключевые особенности](#ключевые-особенности)
 * [Приватный режим, техработы и `noindex`](#приватный-режим-техработы-и-noindex)
@@ -32,6 +34,23 @@
 * [Импорт архива через CLI](#импорт-архива-через-cli)
 * [Структура проекта](#структура-проекта)
 * **Документация разработчика:** [Создание тем (`docs/THEMES.md`)](docs/THEMES.md) · [Разработка плагинов (`docs/PLUGINS.md`)](docs/PLUGINS.md) · [История изменений (`CHANGELOG.md`)](CHANGELOG.md)
+
+## Скриншоты
+
+| Базовая тема (`default`) | Современная тема (`simple-modern`) |
+| :---: | :---: |
+| ![Главная в теме default](docs/screenshots/home-default.png) | ![Главная в теме simple-modern](docs/screenshots/home-modern.png) |
+
+| Дашборд админки | Редактор постов (Markdown) |
+| :---: | :---: |
+| ![Дашборд Foxberry](docs/screenshots/admin-dashboard.png) | ![Редактор с Markdown-панелью](docs/screenshots/admin-editor.png) |
+
+<details>
+<summary>Фирменная страница 404</summary>
+
+![Страница 404 Foxberry](docs/screenshots/page-404.png)
+
+</details>
 
 ## Лицензия, авторы и благодарности
 
