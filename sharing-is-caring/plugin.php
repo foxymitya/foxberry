@@ -44,7 +44,7 @@ bz_add_action('public_request', function (array $get, array $server): void {
     }
 
     // Серверный IP rate-limit против cookie-less спама (макс. 30 репостов за 60 сек с одного IP)
-    $rlBucket = 'share_hit:' . bz_client_ip();
+    $rlBucket = 'share_hit';
     if (function_exists('bz_rate_limit_blocked') && bz_rate_limit_blocked($rlBucket, 30, 60)) {
         http_response_code(429);
         echo json_encode(['ok' => false, 'error' => 'rate_limited']);
