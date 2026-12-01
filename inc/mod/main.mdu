@@ -7,10 +7,12 @@
  */
 
 $isAuthorOnly = (bz_user_role($currentUser) === BZ_ROLE_AUTHOR);
+$canManageComments = bz_can('manage_comments', null, $currentUser);
 $allNews = $sql->select(['table' => 'news']);
 if ($isAuthorOnly) {
     $allNews = array_values(array_filter($allNews, fn(array $n): bool => bz_is_post_owner($n, $currentUser)));
 }
+
 $byStatus = ['approved' => 0, 'pending' => 0, 'hidden' => 0, 'edited' => 0];
 $bySource = [];
 $scheduledPosts = [];
@@ -27,13 +29,41 @@ foreach ($allNews as $n) {
         $bySource[$src] = ($bySource[$src] ?? 0) + 1;
     }
 }
+
 usort($scheduledPosts, fn(array $a, array $b): int => ((int) ($a['date'] ?? 0)) <=> ((int) ($b['date'] ?? 0)));
 $nextScheduled = $scheduledPosts[0] ?? null;
+
+$recentPosts = $allNews;
+usort($recentPosts, fn(array $a, array $b): int => ((int) ($b['date'] ?? 0)) <=> ((int) ($a['date'] ?? 0)));
+$recentPosts = array_slice($recentPosts, 0, 5);
+
 arsort($bySource);
-$commentsTotal = $sql->table_count('comments');
+$allComments = $canManageComments ? $sql->select(['table' => 'comments', 'orderby' => ['date', 'DESC']]) : [];
+$commentsTotal = $canManageComments ? count($allComments) : $sql->table_count('comments');
+$pendingComments = 0;
+if ($canManageComments) {
+    foreach ($allComments as $c) {
+        if (empty($c['approved'])) {
+            $pendingComments++;
+        }
+    }
+}
+$recentComments = array_slice($allComments, 0, 5);
+$pendingPosts = (int) ($byStatus['pending'] ?? 0);
+$needsAttention = ($pendingPosts > 0) || ($canManageComments && $pendingComments > 0);
 $activeTheme = bz_active_theme();
 ?>
-<h2>Дашборд <?php echo bz_e(FOXBERRY_NAME); ?></h2>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem">
+    <h2 style="margin:0">Дашборд <?php echo bz_e(FOXBERRY_NAME); ?></h2>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <a class="btn btn-sm" href="admin.php?mod=addnews">+ Новая запись</a>
+        <?php if (bz_can('manage_settings', null, $currentUser)): ?>
+            <a class="btn btn-sm btn-sec" href="admin.php?mod=syscon">Настройки</a>
+        <?php endif; ?>
+        <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php')); ?>" target="_blank" rel="noopener">Открыть сайт &nearr;</a>
+    </div>
+</div>
+
 <div class="grid">
     <div class="stat"><div>Всего записей</div><div class="num"><?php echo count($allNews); ?></div></div>
     <div class="stat"><div>Опубликовано</div><div class="num"><?php echo ($byStatus['approved'] ?? 0) + ($byStatus['edited'] ?? 0); ?></div></div>
@@ -41,6 +71,26 @@ $activeTheme = bz_active_theme();
     <div class="stat"><div>На модерации / скрыто</div><div class="num"><?php echo ($byStatus['pending'] ?? 0) + ($byStatus['hidden'] ?? 0); ?></div></div>
     <div class="stat"><div>Комментариев</div><div class="num"><?php echo $commentsTotal; ?></div></div>
 </div>
+
+<?php if ($needsAttention): ?>
+<div class="card" style="border-left:4px solid #d97706">
+    <h3 style="margin-top:0">Требуют внимания</h3>
+    <ul style="margin:0;padding-left:1.25rem;line-height:1.7">
+        <?php if ($pendingPosts > 0): ?>
+            <li>
+                Записей на модерации: <strong><?php echo $pendingPosts; ?></strong> &mdash;
+                <a href="admin.php?mod=editnews&status=pending">перейти к модерации &rarr;</a>
+            </li>
+        <?php endif; ?>
+        <?php if ($canManageComments && $pendingComments > 0): ?>
+            <li>
+                Комментариев ожидают проверки: <strong><?php echo $pendingComments; ?></strong> &mdash;
+                <a href="admin.php?mod=comments">проверить комментарии &rarr;</a>
+            </li>
+        <?php endif; ?>
+    </ul>
+</div>
+<?php endif; ?>
 
 <?php if ($nextScheduled !== null): ?>
 <div class="card" style="border-left:4px solid #7c3aed">
@@ -56,11 +106,84 @@ $activeTheme = bz_active_theme();
 <?php endif; ?>
 
 <div class="card">
-    <h3>Источники записей</h3>
-    <?php if (empty($bySource)): ?>
-        <p>Записей пока нет. Добавьте первую запись или запустите <code>php tools/import_archive.php</code>.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem">
+        <h3 style="margin:0">Последние записи</h3>
+        <a href="admin.php?mod=editnews" style="font-size:.88rem">Все записи (<?php echo count($allNews); ?>) &rarr;</a>
+    </div>
+    <?php if (empty($recentPosts)): ?>
+        <p style="margin:0">Записей пока нет. <a href="admin.php?mod=addnews">Создайте первую запись</a>.</p>
     <?php else: ?>
         <table>
+            <thead><tr><th>Дата</th><th>Заголовок</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($recentPosts as $p):
+                $pid = (int) ($p['id'] ?? 0);
+                $st = (string) ($p['moderation_status'] ?? 'approved');
+                $isSched = bz_is_post_scheduled($p, $now);
+            ?>
+                <tr>
+                    <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($p['date'] ?? 0, $isSched ? 'd.m.Y H:i' : 'd.m.Y')); ?></td>
+                    <td><a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? 'Без заголовка'); ?></strong></a></td>
+                    <td>
+                        <?php if ($isSched): ?>
+                            <span class="badge badge-scheduled">Запланировано</span>
+                        <?php else: ?>
+                            <span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e($st); ?></span>
+                        <?php endif; ?>
+                    </td>
+                    <td style="white-space:nowrap;text-align:right">
+                        <a class="btn btn-sm btn-sec" href="admin.php?mod=editnews&id=<?php echo $pid; ?>">Править</a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>
+
+<?php if ($canManageComments): ?>
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem">
+        <h3 style="margin:0">Последние комментарии</h3>
+        <a href="admin.php?mod=comments" style="font-size:.88rem">Все комментарии (<?php echo $commentsTotal; ?>) &rarr;</a>
+    </div>
+    <?php if (empty($recentComments)): ?>
+        <p style="margin:0;color:#64748b">Комментариев пока нет.</p>
+    <?php else: ?>
+        <table>
+            <thead><tr><th>Дата</th><th>Автор</th><th>Пост</th><th>Текст</th><th>Статус</th></tr></thead>
+            <tbody>
+            <?php foreach ($recentComments as $c):
+                $pid = (int) ($c['post_id'] ?? 0);
+                $ok = !empty($c['approved']);
+                $snippet = mb_substr(trim((string) ($c['comment'] ?? '')), 0, 110, 'UTF-8');
+                if (mb_strlen(trim((string) ($c['comment'] ?? '')), 'UTF-8') > 110) {
+                    $snippet .= '…';
+                }
+            ?>
+                <tr>
+                    <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($c['date'] ?? 0, 'd.m.Y H:i')); ?></td>
+                    <td><strong><?php echo bz_e($c['author'] ?? 'Гость'); ?></strong></td>
+                    <td><a href="<?php echo bz_e(bz_url('index.php?id=' . $pid)); ?>" target="_blank" rel="noopener">#<?php echo $pid; ?></a></td>
+                    <td><?php echo bz_e($snippet); ?></td>
+                    <td>
+                        <span class="badge <?php echo $ok ? 'badge-approved' : 'badge-pending'; ?>">
+                            <?php echo $ok ? 'Одобрен' : 'На модерации'; ?>
+                        </span>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?php if (count($bySource) > 1): ?>
+<div class="card">
+    <details>
+        <summary style="cursor:pointer;font-weight:600">Источники импортированных записей (<?php echo count($bySource); ?>)</summary>
+        <table style="margin-top:.75rem">
             <thead><tr><th>Источник</th><th>Ключ</th><th>Записей</th></tr></thead>
             <tbody>
             <?php foreach ($bySource as $k => $cnt): ?>
@@ -72,8 +195,9 @@ $activeTheme = bz_active_theme();
             <?php endforeach; ?>
             </tbody>
         </table>
-    <?php endif; ?>
+    </details>
 </div>
+<?php endif; ?>
 
 <div class="card">
     <h3>Система</h3>

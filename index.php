@@ -17,6 +17,9 @@
  */
 
 require_once __DIR__ . '/inc/bootstrap.inc.php';
+if (is_file(__DIR__ . '/install.php') && !is_file(config_file) && $sql->table_count('users') === 0) {
+    bz_redirect(bz_url('install.php'));
+}
 bz_enforce_site_lock(false);
 require_once includes_directory . '/show.news.php';
 require_once includes_directory . '/show.comments.php';
