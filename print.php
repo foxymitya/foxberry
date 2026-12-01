@@ -74,7 +74,9 @@ $dateTs = (int) ($post['date'] ?? 0);
                 <span class="meta-url"><?php echo bz_e($siteTitle); ?> — <?php echo bz_e($postUrl); ?></span>
             </div>
             <?php echo $body; ?>
-            <?php if (trim((string) ($post['author_note'] ?? '')) !== ''): ?>
+            <?php
+            $showNote = (bool) bz_apply_filters('post_author_note_enabled', false, $post);
+            if ($showNote && trim((string) ($post['author_note'] ?? '')) !== ''): ?>
                 <div class="note"><strong>Комментарий автора:</strong><br><?php echo nl2br(bz_e($post['author_note'])); ?></div>
             <?php endif; ?>
         </article>

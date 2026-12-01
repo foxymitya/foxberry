@@ -141,16 +141,19 @@ if ($action === 'ping' || $action === 'capabilities') {
     if ($method !== 'GET') {
         bz_api_json(405, ['ok' => false, 'error' => 'Method not allowed. Use GET.']);
     }
-    bz_api_json(200, [
-        'ok'             => true,
-        'engine'         => FOXBERRY_NAME,
-        'version'        => FOXBERRY_VERSION,
-        'authenticated'  => $isAuthed,
-        'site_lock'      => (bool) bz_config('site_lock_enabled', false),
-        'noindex'        => bz_is_noindex_active(),
-        'active_plugins' => array_values(array_map('strval', (array) bz_config('active_plugins', []))),
-        'capabilities'   => bz_api_capabilities(),
-    ]);
+    $payload = [
+        'ok'            => true,
+        'engine'        => FOXBERRY_NAME,
+        'authenticated' => $isAuthed,
+        'site_lock'     => (bool) bz_config('site_lock_enabled', false),
+        'noindex'       => bz_is_noindex_active(),
+    ];
+    if ($isAuthed) {
+        $payload['version']        = FOXBERRY_VERSION;
+        $payload['active_plugins'] = array_values(array_map('strval', (array) bz_config('active_plugins', [])));
+        $payload['capabilities']   = bz_api_capabilities();
+    }
+    bz_api_json(200, $payload);
 }
 
 if ($action === 'posts') {
@@ -270,7 +273,7 @@ if ($action === 'create_post') {
             'hidden'            => $hidden,
             'sticky'            => !empty($data['sticky']) ? 1 : 0,
             'source'            => trim((string) ($data['source'] ?? 'api')) ?: 'api',
-            'source_url'        => trim((string) ($data['source_url'] ?? '')),
+            'source_url'        => bz_safe_http_url((string) ($data['source_url'] ?? '')),
             'tags'              => bz_parse_tags($data['tags'] ?? []),
             'moderation_status' => $status,
             'author_note'       => trim((string) ($xfields['author_note'] ?? '')),
@@ -292,6 +295,7 @@ if ($action === 'create_post') {
         ],
     ]);
     bz_cache_clear();
+    bz_audit_log('api_post_create', 'Создана запись #' . (int) $newId . ' через REST API', ['id' => 0, 'username' => 'api', 'usergroup' => BZ_ROLE_ADMIN]);
 
     $created = bz_query_posts(['id' => (int) $newId, 'include_hidden' => true, 'per_page' => 1]);
     bz_api_json(201, [
@@ -404,6 +408,7 @@ if ($action === 'update_post') {
         }
     }
     bz_cache_clear();
+    bz_audit_log('api_post_update', 'Обновлена запись #' . (int) $id . ' через REST API', ['id' => 0, 'username' => 'api', 'usergroup' => BZ_ROLE_ADMIN]);
 
     $updated = bz_query_posts(['id' => $id, 'include_hidden' => true, 'per_page' => 1]);
     bz_api_json(200, [
@@ -433,6 +438,7 @@ if ($action === 'delete_post') {
     $sql->delete(['table' => 'story', 'where' => ['post_id' => $id]]);
     $sql->delete(['table' => 'comments', 'where' => ['post_id' => $id]]);
     bz_cache_clear();
+    bz_audit_log('api_post_delete', 'Удалена запись #' . (int) $id . ' через REST API', ['id' => 0, 'username' => 'api', 'usergroup' => BZ_ROLE_ADMIN]);
 
     bz_api_json(200, ['ok' => true, 'deleted_id' => $id]);
 }

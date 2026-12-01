@@ -9,8 +9,13 @@
 function bz_session_start(): void
 {
     if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+        @ini_set('session.use_strict_mode', '1');
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443)
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
         session_set_cookie_params([
             'httponly' => true,
+            'secure'   => $isHttps,
             'samesite' => 'Lax',
         ]);
         @session_start();
@@ -496,7 +501,11 @@ function bz_enforce_site_lock(bool $isFeed = false): void
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? bz_url('index.php'));
         $cleanUri = preg_replace('/([?&])bz_lock_logout=[^&]*(&?)/', '$1', $uri);
         $cleanUri = rtrim((string) $cleanUri, '?&');
-        bz_redirect($cleanUri !== '' ? $cleanUri : bz_url('index.php'));
+        // Защита от protocol-relative open redirect (//evil.example/)
+        if ($cleanUri === '' || str_starts_with($cleanUri, '//') || !str_starts_with($cleanUri, '/')) {
+            $cleanUri = bz_url('index.php');
+        }
+        bz_redirect($cleanUri);
     }
 
     // Авторизованные пользователи админки проходят без ввода гостевого пароля

@@ -11,6 +11,10 @@ require_once __DIR__ . '/inc/bootstrap.inc.php';
 require_once includes_directory . '/show.news.php';
 
 header('Content-Type: text/html; charset=UTF-8');
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 bz_session_start();
 
 $mod = preg_replace('/[^a-z0-9_\-]/i', '', (string) ($_GET['mod'] ?? 'main')) ?: 'main';

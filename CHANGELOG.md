@@ -6,10 +6,23 @@
 ## [Unreleased]
 
 ### Planned
-- Живое тестирование всех модулей и тем на PHP 8.x (`php -l`, `php -S`)
+- Живое тестирование всех модулей и тем на PHP 8.x (`php -S` / хостинг)
 - Промо-страница проекта `https://mitya.su/foxberry` и обновление ссылок в футерах тем и админки
 - Скриншоты тем в `README.md`
 - Публичный релиз `v1.0.0` + ZIP-дистрибутив в GitHub Releases
+
+---
+
+## [0.9.6] — 2026-12-01
+
+### Security & Stability (QA Hardening Sprints 1–3)
+- **Markdown (`inc/markdown.inc.php`):** закрыт Stored XSS через NUL-плейсхолдеры и `html_entity_decode()` — случайный `random_bytes(8)` nonce, строгий allowlist схем URL и слоты для ссылок/картинок.
+- **FlatFileDB (`inc/db/flatfile.class.php`):** постоянный `.lock`-файл с `withTableLock()` для `insert`/`update`/`delete`, `RuntimeException` вместо затирания таблицы при битом JSON, fail-closed `return false` на невалидном `WHERE`, `clearMemoryCache()` после восстановления бэкапа.
+- **Установщик (`install.php`):** защита от повторной установки (`||` вместо `&&`), `flock()` на `data/.install.lock`, PRG-редирект при удалении `install.php` из админки и проверка `action=save_settings` в `syscon.mdu`.
+- **Auto-Updater (`inc/updater.inc.php`):** фиксированный официальный репозиторий `foxymitya/foxberry`, `HTTPS-only` + белый список хостов GitHub CDN + TLS-валидация, semver проверка, `opcache_reset()`.
+- **Аутентификация и RBAC (`inc/auth.inc.php`, `admin.php`, `addnews.mdu`, `editnews.mdu`, `index.php`):** серверный файловый rate-limit логина и 2FA, `session.use_strict_mode` + `secure` cookie, защитные HTTP-заголовки в админке, запрет сырого `format=html` для роли `Автор`, закрыт IDOR в `bz_is_post_owner()`, защита от open redirect и CR/LF в `bz_redirect()`, права на предпросмотр чужих отложенных постов, дедупликация `views` по сессии, компактный `otpauth://` URI для кириллических названий сайтов.
+- **Инфраструктура (`.htaccess`, `theme.inc.php`, `cache.inc.php`, `api.php`, `print.php`):** устранена двойная инъекция `<head>`, исправлен TTL кэша обновлений, добавлена строгая изоляция `.htaccess` (`data/db/`, `inc/`, `tools/`, запрет PHP/SVG в `upimages`/`attach`/`userpics`), `bz_safe_http_url()` для `source_url`, аудит и скрытие версии/плагинов в неавторизованном `api.php?action=ping`, проверка `post_author_note_enabled` в `print.php`, добавлен `{categories-list}` в `themes/default/sidebar.tpl`.
+- **Плагины (`plugins` branch):** исправлен вывод `sharing-is-caring` (`'full.tpl'`) и скрытие неопубликованных постов, добавлена MIME-валидация (`finfo_file()`) в `audio-player`, SSRF-защита и проверка `img[src]` в `blog-importer`, файловая блокировка `flock()` в `foxberry-stats`.
 
 ---
 

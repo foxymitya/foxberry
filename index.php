@@ -46,10 +46,10 @@ if ($postId > 0) {
     $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
     $isScheduledPreview = false;
 
-    // Авторизованные пользователи админки могут предпросматривать запланированные посты по прямой ссылке
+    // Авторизованные пользователи админки могут предпросматривать только доступные им запланированные посты
     if (empty($res['posts']) && bz_is_logged_in()) {
         $privRes = bz_query_posts(['id' => $postId, 'include_hidden' => true, 'per_page' => 1]);
-        if (!empty($privRes['posts']) && bz_is_post_scheduled($privRes['posts'][0])) {
+        if (!empty($privRes['posts']) && bz_is_post_scheduled($privRes['posts'][0]) && bz_can('edit_post', $privRes['posts'][0])) {
             $res = $privRes;
             $isScheduledPreview = true;
         }
@@ -69,14 +69,21 @@ if ($postId > 0) {
             $post = $res['posts'][0] ?? $post;
         }
 
-        // Увеличиваем просмотры (только для опубликованных постов)
+        // Увеличиваем просмотры (только для опубликованных постов, не чаще 1 раза за сессию на пост)
         if (!$isScheduledPreview) {
-            $sql->update([
-                'table'  => 'news',
-                'where'  => ['id' => $postId],
-                'values' => ['views' => (int) ($post['views'] ?? 0) + 1],
-            ]);
-            $post['views'] = (int) ($post['views'] ?? 0) + 1;
+            bz_session_start();
+            if (!isset($_SESSION['bz_viewed']) || !is_array($_SESSION['bz_viewed'])) {
+                $_SESSION['bz_viewed'] = [];
+            }
+            if (empty($_SESSION['bz_viewed'][$postId])) {
+                $sql->update([
+                    'table'  => 'news',
+                    'where'  => ['id' => $postId],
+                    'values' => ['views' => (int) ($post['views'] ?? 0) + 1],
+                ]);
+                $post['views'] = (int) ($post['views'] ?? 0) + 1;
+                $_SESSION['bz_viewed'][$postId] = time();
+            }
         }
 
         $pageTitle = ($post['title'] ?? 'Запись') . ' — ' . $siteTitle;

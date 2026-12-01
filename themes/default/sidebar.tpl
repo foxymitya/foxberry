@@ -4,6 +4,11 @@
 </section>
 
 <section class="bz-widget">
+    <h3>Категории</h3>
+    {categories-list}
+</section>
+
+<section class="bz-widget">
     <h3>Источники</h3>
     {sources-list}
 </section>

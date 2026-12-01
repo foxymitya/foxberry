@@ -12,7 +12,7 @@ return [
     'users' => [
         'id'           => ['type' => 'int', 'auto_increment' => 1, 'primary' => 1],
         'date'         => ['type' => 'int', 'default' => 0],
-        'usergroup'    => ['type' => 'int', 'default' => 1], // 1 = admin, 2 = editor
+        'usergroup'    => ['type' => 'int', 'default' => 4], // 1=creator, 2=admin, 3=editor, 4=author
         'username'     => ['type' => 'string', 'default' => ''],
         'password'     => ['type' => 'string', 'default' => ''], // password_hash()
         'name'         => ['type' => 'string', 'default' => ''],

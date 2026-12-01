@@ -115,12 +115,13 @@ function bz_totp_verify(
 
 function bz_totp_otpauth_uri(string $issuer, string $account, string $secretBase32): string
 {
-    $safeIssuer = trim($issuer) !== '' ? trim($issuer) : 'Foxberry';
-    $label = rawurlencode($safeIssuer) . ':' . rawurlencode($account);
-    return 'otpauth://totp/' . $label
+    // Ограничиваем длину issuer до 24 символов, чтобы даже кириллица гарантированно влезала в QR v10 (<= 271 байт)
+    $safeIssuer = trim($issuer) !== '' ? mb_substr(trim($issuer), 0, 24, 'UTF-8') : 'Foxberry';
+    $safeAccount = mb_substr(trim($account) !== '' ? trim($account) : 'admin', 0, 40, 'UTF-8');
+    return 'otpauth://totp/' . rawurlencode($safeAccount)
         . '?secret=' . rawurlencode($secretBase32)
         . '&issuer=' . rawurlencode($safeIssuer)
-        . '&algorithm=SHA1&digits=6&period=30';
+        . '&digits=6&period=30';
 }
 
 /**

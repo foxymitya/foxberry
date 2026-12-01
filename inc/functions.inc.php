@@ -161,9 +161,17 @@ function bz_save_config(array $newConfig): bool
     $php = "<?php\n/**\n * Foxberry — локальная конфигурация (генерируется автоматически).\n */\n\nreturn " . $export . ";\n";
     $tmp = config_file . '.tmp.' . getmypid();
     if (@file_put_contents($tmp, $php, LOCK_EX) === false) {
+        @unlink($tmp);
         return false;
     }
-    return @rename($tmp, config_file);
+    if (!@rename($tmp, config_file)) {
+        @unlink($tmp);
+        return false;
+    }
+    if (function_exists('opcache_invalidate')) {
+        @opcache_invalidate(config_file, true);
+    }
+    return true;
 }
 
 function bz_render_pagination(int $page, int $totalPages, array $baseParams = []): string
@@ -219,7 +227,8 @@ function bz_sanitize_html(string $html): string
 
 function bz_redirect(string $url): never
 {
-    header('Location: ' . $url);
+    $clean = str_replace(["\r", "\n", "\0"], '', trim($url));
+    header('Location: ' . ($clean !== '' ? $clean : './'));
     exit;
 }
 
