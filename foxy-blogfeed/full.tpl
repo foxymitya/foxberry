@@ -3,7 +3,7 @@
         <span class="fb-postdate"><time datetime="{date-iso}">{date}</time></span>
         <span class="fb-dash">&mdash;</span>
         <h1 class="fb-post-title">{title}</h1>
-        <span class="fb-source-badge fb-src-{source-key}">{source}</span>
+        [source]<span class="fb-source-badge fb-src-{source-key}">{source}</span>[/source]
         [category]<a class="fb-cat-link" href="{category-url}">[{category}]</a>[/category]
     </header>
 

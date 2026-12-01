@@ -5,7 +5,7 @@
             <h2 class="rp-entry-title">[full-link]{title}[/full-link]</h2>
         </div>
         <div class="rp-entry-meta">
-            <span class="rp-src-tag rp-src-{source-key}">{source}</span>
+            [source]<span class="rp-src-tag rp-src-{source-key}">{source}</span>[/source]
             [category]<a class="rp-cat-tag" href="{category-url}">{category}</a>[/category]
             <time datetime="{date-iso}">[{date}]</time>
         </div>

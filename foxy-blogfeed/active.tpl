@@ -6,7 +6,7 @@
     </div>
     <div class="fb-feed-meta">
         [author-note]<span class="fb-note-flag" title="Есть комментарий автора">&#9733; заметка</span>[/author-note]
-        <span class="fb-source-badge fb-src-{source-key}">{source}</span>
+        [source]<span class="fb-source-badge fb-src-{source-key}">{source}</span>[/source]
         <span class="fb-feed-com">[com-link]({comments-num})[/com-link]</span>
     </div>
 </article>

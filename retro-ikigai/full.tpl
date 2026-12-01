@@ -11,7 +11,7 @@
             <span>Автор: {author}</span>
             <span class="ri-meta-folder">
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="#d9b977" stroke="#99804b" stroke-width="1" aria-hidden="true"><path d="M1.5 4.5h4.2l1.4 1.5h7.4v7h-13z"/></svg>
-                <span class="ri-source-pill ri-src-{source-key}">{source}</span>
+                [source]<span class="ri-source-pill ri-src-{source-key}">{source}</span>[/source]
                 [category]<a class="ri-cat-link" href="{category-url}">{category}</a>[/category]
             </span>
             <span>Просмотров: {views}</span>
