@@ -1,8 +1,11 @@
-# Block direct HTTP access to flat-file DB and config
-<IfModule mod_authz_core.c>
-    Require all denied
-</IfModule>
-<IfModule !mod_authz_core.c>
-    Order allow,deny
-    Deny from all
-</IfModule>
+# Protect config, JSON, logs, locks in data/ (allow static media in upimages/attach/userpics)
+Options -Indexes
+<FilesMatch "\.(php|phtml|phar|json|log|lock|bak|ini)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

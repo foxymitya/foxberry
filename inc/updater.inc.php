@@ -12,47 +12,72 @@
 
 function bz_updater_repo(): string
 {
-    $repo = trim((string) bz_config('update_repo', 'foxymitya/foxberry'));
-    if (!preg_match('/^[a-zA-Z0-9_\-\.]+\/[a-zA-Z0-9_\-\.]+$/', $repo)) {
-        return 'foxymitya/foxberry';
+    // Фиксированный официальный репозиторий Foxberry (нельзя подменить через config.php)
+    return 'foxymitya/foxberry';
+}
+
+function bz_updater_is_allowed_host(string $url): bool
+{
+    $parts = parse_url($url);
+    if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
+        return false;
     }
-    return $repo;
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    return in_array($host, [
+        'api.github.com',
+        'github.com',
+        'codeload.github.com',
+        'objects.githubusercontent.com',
+        'release-assets.githubusercontent.com',
+    ], true);
 }
 
 function bz_updater_http_get(string $url, int $timeout = 6): ?string
 {
+    if (!bz_updater_is_allowed_host($url)) {
+        return null;
+    }
     $ua = 'Foxberry-Updater/' . FOXBERRY_VERSION;
     $raw = false;
 
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         if ($ch !== false) {
-            curl_setopt_array($ch, [
+            $opts = [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_MAXREDIRS      => 5,
+                CURLOPT_MAXREDIRS      => 3,
                 CURLOPT_TIMEOUT        => $timeout,
                 CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_USERAGENT      => $ua,
                 CURLOPT_HTTPHEADER     => ['Accept: application/vnd.github+json'],
-            ]);
+            ];
+            if (defined('CURLPROTO_HTTPS')) {
+                $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
+                $opts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTPS;
+            }
+            curl_setopt_array($ch, $opts);
             $res = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $effUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
             curl_close($ch);
-            if (is_string($res) && $code >= 200 && $code < 300) {
+            if (is_string($res) && $code >= 200 && $code < 300 && ($effUrl === '' || bz_updater_is_allowed_host($effUrl))) {
                 $raw = $res;
             }
         }
-    }
-
-    if ($raw === false) {
+    } elseif (ini_get('allow_url_fopen')) {
         $ctx = stream_context_create([
             'http' => [
                 'method'          => 'GET',
                 'header'          => "User-Agent: {$ua}\r\nAccept: application/vnd.github+json\r\n",
                 'timeout'         => $timeout,
-                'follow_location' => 1,
-                'max_redirects'   => 5,
+                'follow_location' => 0,
+            ],
+            'ssl' => [
+                'verify_peer'      => true,
+                'verify_peer_name' => true,
             ],
         ]);
         $res = @file_get_contents($url, false, $ctx);
@@ -249,8 +274,14 @@ function bz_updater_apply(string $zipUrl, string $targetVersion): array
     if (!is_writable(root_directory)) {
         return ['ok' => false, 'updated_files' => 0, 'pre_backup' => '', 'error' => 'Нет прав на запись в корневую папку Foxberry. Обновите файлы вручную по FTP/SFTP.'];
     }
-    if (!preg_match('#^https://(api\.github\.com|github\.com|codeload\.github\.com)/#i', $zipUrl)) {
-        return ['ok' => false, 'updated_files' => 0, 'pre_backup' => '', 'error' => 'Недопустимый URL архива обновления (разрешён только github.com).'];
+    if (!bz_updater_is_allowed_host($zipUrl)) {
+        return ['ok' => false, 'updated_files' => 0, 'pre_backup' => '', 'error' => 'Недопустимый URL архива обновления (разрешены только официальные HTTPS-хосты GitHub).'];
+    }
+    if (!preg_match('/^v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9\.\-]+)?$/', $targetVersion)) {
+        return ['ok' => false, 'updated_files' => 0, 'pre_backup' => '', 'error' => 'Некорректный формат версии релиза.'];
+    }
+    if (function_exists('set_time_limit')) {
+        @set_time_limit(120);
     }
 
     // 1. Обязательный страховочный бэкап БД перед обновлением
@@ -334,6 +365,9 @@ function bz_updater_apply(string $zipUrl, string $targetVersion): array
     @unlink($tmpZip);
 
     bz_cache_clear();
+    if (function_exists('opcache_reset')) {
+        @opcache_reset();
+    }
 
     return [
         'ok'            => $updated > 0,

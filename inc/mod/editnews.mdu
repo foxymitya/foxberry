@@ -63,8 +63,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $full = trim((string) ($_POST['full_story'] ?? ''));
                 $dateRaw = trim((string) ($_POST['date'] ?? ''));
                 $ts = $dateRaw !== '' ? (strtotime($dateRaw) ?: time()) : time();
-                $status = (string) ($_POST['moderation_status'] ?? 'approved');
-                $format = ($_POST['format'] ?? 'html') === 'markdown' ? 'markdown' : 'html';
+                $rawStatus = (string) ($_POST['moderation_status'] ?? 'approved');
+                $status = in_array($rawStatus, ['approved', 'edited', 'pending', 'hidden'], true) ? $rawStatus : 'approved';
+                $canRawHtml = bz_user_role($currentUser) <= BZ_ROLE_ADMIN;
+                $format = ($canRawHtml && ($_POST['format'] ?? 'html') === 'html') ? 'html' : 'markdown';
                 $hidden = ($status === 'hidden' || $status === 'pending') ? 1 : 0;
 
                 $xfieldsRaw = trim((string) ($_POST['xfields_json'] ?? ''));
@@ -87,7 +89,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'hidden'            => $hidden,
                     'sticky'            => !empty($_POST['sticky']) ? 1 : 0,
                     'source'            => trim((string) ($_POST['source'] ?? '')),
-                    'source_url'        => trim((string) ($_POST['source_url'] ?? '')),
+                    'source_url'        => bz_safe_http_url((string) ($_POST['source_url'] ?? '')),
                     'tags'              => bz_parse_tags((string) ($_POST['tags'] ?? '')),
                     'moderation_status' => $status,
                     'format'            => $format,

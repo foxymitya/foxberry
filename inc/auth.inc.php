@@ -253,6 +253,55 @@ function bz_verify_user_password(array $user, string $password): bool
     return false;
 }
 
+function bz_rate_limit_path(string $bucket): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'cli');
+    return rtrim(cache_directory, '/\\') . '/rl_' . sha1($bucket . '|' . $ip) . '.json';
+}
+
+function bz_rate_limit_blocked(string $bucket, int $maxFails = 5, int $windowSec = 300): bool
+{
+    $path = bz_rate_limit_path($bucket);
+    if (!is_file($path)) {
+        return false;
+    }
+    $raw = @file_get_contents($path);
+    $data = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($data)) {
+        return false;
+    }
+    $now = time();
+    $fails = array_values(array_filter((array) ($data['ts'] ?? []), static fn($t): bool => is_int($t) && ($now - $t) < $windowSec));
+    return count($fails) >= $maxFails;
+}
+
+function bz_rate_limit_hit(string $bucket, int $windowSec = 300): void
+{
+    if (!is_dir(cache_directory)) {
+        @mkdir(cache_directory, BZ_CHMOD_DIR, true);
+    }
+    $path = bz_rate_limit_path($bucket);
+    $now = time();
+    $fails = [];
+    if (is_file($path)) {
+        $raw = @file_get_contents($path);
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+        if (is_array($data)) {
+            $fails = array_values(array_filter((array) ($data['ts'] ?? []), static fn($t): bool => is_int($t) && ($now - $t) < $windowSec));
+        }
+    }
+    $fails[] = $now;
+    @file_put_contents($path, json_encode(['ts' => $fails]), LOCK_EX);
+}
+
+function bz_rate_limit_clear(string $bucket): void
+{
+    $path = bz_rate_limit_path($bucket);
+    if (is_file($path)) {
+        @unlink($path);
+    }
+}
+
 /**
  * Шаг 1 входа в админку.
  * Возвращает: 'ok' | '2fa' | 'fail'.
@@ -261,20 +310,31 @@ function bz_attempt_login(string $username, string $password): string
 {
     global $sql;
     bz_session_start();
+    $cleanUser = mb_substr(trim($username), 0, 60, 'UTF-8');
+    $bucket = 'login:' . strtolower($cleanUser);
+    if (bz_rate_limit_blocked($bucket, 5, 300)) {
+        usleep(350000);
+        return 'fail';
+    }
     $rows = $sql->select([
         'table' => 'users',
-        'where' => ['username' => trim($username), 'deleted' => 0],
+        'where' => ['username' => $cleanUser, 'deleted' => 0],
         'limit' => [1],
     ]);
     if (empty($rows)) {
-        bz_audit_log('login_failed', 'Неизвестный логин: ' . trim($username), ['id' => 0, 'username' => trim($username), 'usergroup' => 0]);
+        bz_rate_limit_hit($bucket, 300);
+        usleep(250000);
+        bz_audit_log('login_failed', 'Неизвестный логин: ' . $cleanUser, ['id' => 0, 'username' => $cleanUser, 'usergroup' => 0]);
         return 'fail';
     }
     $user = $rows[0];
     if (!bz_verify_user_password($user, $password)) {
+        bz_rate_limit_hit($bucket, 300);
+        usleep(250000);
         bz_audit_log('login_failed', 'Неверный пароль', $user);
         return 'fail';
     }
+    bz_rate_limit_clear($bucket);
 
     if (!empty($user['totp_enabled']) && trim((string) ($user['totp_secret'] ?? '')) !== '') {
         session_regenerate_id(true);
@@ -330,12 +390,18 @@ function bz_complete_2fa_login(string $code): array
 
     usleep(300000);
     $uid = (int) $user['id'];
+    $rlBucket = '2fa:' . $uid;
+    if (bz_rate_limit_blocked($rlBucket, 5, 300)) {
+        unset($_SESSION['bz_2fa_pending']);
+        return ['ok' => false, 'error' => 'Слишком много неверных попыток 2FA. Попробуйте через 5 минут.'];
+    }
     $secret = (string) ($user['totp_secret'] ?? '');
     $lastStep = (int) ($user['totp_last_step'] ?? 0);
 
     // 1. Проверка 6-значного TOTP
     $matchedStep = bz_totp_verify($secret, $code, $lastStep);
     if ($matchedStep !== null) {
+        bz_rate_limit_clear($rlBucket);
         $sql->update([
             'table'  => 'users',
             'where'  => ['id' => $uid],
@@ -350,6 +416,7 @@ function bz_complete_2fa_login(string $code): array
     $hashes = is_array($user['totp_recovery_hashes'] ?? null) ? $user['totp_recovery_hashes'] : [];
     $remaining = bz_totp_consume_recovery_code($code, $hashes);
     if ($remaining !== null) {
+        bz_rate_limit_clear($rlBucket);
         $sql->update([
             'table'  => 'users',
             'where'  => ['id' => $uid],
@@ -360,7 +427,8 @@ function bz_complete_2fa_login(string $code): array
         return ['ok' => true, 'error' => ''];
     }
 
-    // Лимит неудачных попыток (5 попыток -> сброс 2FA сессии)
+    // Лимит неудачных попыток (серверный + сессионный)
+    bz_rate_limit_hit($rlBucket, 300);
     bz_audit_log('login_failed', 'Неверный код 2FA', $user);
     $fails = (int) ($_SESSION['bz_2fa_pending']['fails'] ?? 0) + 1;
     $_SESSION['bz_2fa_pending']['fails'] = $fails;

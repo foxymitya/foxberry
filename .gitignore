@@ -8,10 +8,13 @@ data/config.php
 # Uploaded media & attachments
 data/upimages/*
 !data/upimages/.gitkeep
+!data/upimages/.htaccess
 data/attach/*
 !data/attach/.gitkeep
+!data/attach/.htaccess
 data/userpics/*
 !data/userpics/.gitkeep
+!data/userpics/.htaccess
 
 # Cache, backups & logs
 cache/*

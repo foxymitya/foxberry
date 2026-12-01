@@ -84,7 +84,7 @@ $canAutoUpdate = class_exists('ZipArchive') && is_writable(root_directory);
             <button type="submit" class="btn btn-sec">Проверить сейчас</button>
         </form>
         <?php if ($info['has_update'] && $canAutoUpdate && $info['zip_url'] !== ''): ?>
-            <form method="post" onsubmit="return confirm('Обновить Foxberry до v<?php echo bz_e($info['latest']); ?>? Перед обновлением будет автоматически создан бэкап БД (pre-update). Ваши данные в data/, plugins/ и сторонние темы не будут затронуты.')">
+            <form method="post" onsubmit="return confirm('Обновить Foxberry сейчас? Перед обновлением будет автоматически создан бэкап БД (pre-update). Ваши данные в data/, plugins/ и сторонние темы не будут затронуты.')">
                 <?php echo bz_csrf_field(); ?>
                 <input type="hidden" name="action" value="apply_update">
                 <button type="submit" class="btn <?php echo $info['is_critical'] ? 'btn-danger' : ''; ?>">
