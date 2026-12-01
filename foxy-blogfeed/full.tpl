@@ -12,7 +12,7 @@
             <span>Автор: <strong>{author}</strong></span>
             <span>&middot;</span>
             <span>Просмотров: <strong>{views}</strong></span>
-            [source-url]<span>&middot;</span> <a href="{source-url}" target="_blank" rel="noopener">Оригинал ({source}) &nearr;</a>[/source-url]
+            [source-url]<span>&middot;</span> <a href="{source-url}" target="_blank" rel="noopener nofollow">Оригинал ({source}) &nearr;</a>[/source-url]
         </div>
 
         <div class="fb-spoiler" data-fb-spoiler>

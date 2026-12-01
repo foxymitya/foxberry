@@ -796,3 +796,12 @@ img {
     flex-wrap: wrap;
     gap: 8px;
 }
+
+/* Comment avatars, RBAC role badges & logged-in indicator */
+.fb-comment-author-wrap { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.bz-avatar { width: 30px; height: 30px; border-radius: 2px; object-fit: cover; border: 1px solid #d4d496; flex-shrink: 0; }
+.bz-role-badge { display: inline-block; padding: 1px 5px; font-size: 11px; font-weight: 700; background: #f5f5dc; color: #555; border: 1px solid #d4d496; }
+.bz-role-badge.bz-role-1, .bz-role-badge.bz-role-2 { background: #fff0f0; color: #a00; border-color: #e6b8b8; }
+.bz-role-badge.bz-role-3 { background: #eef4ff; color: #1d4ed8; border-color: #bfdbfe; }
+.bz-role-badge.bz-role-4 { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+.bz-logged-as { font-size: 12px; padding: 6px 8px; background: #fdfdf2; border: 1px solid #d4d496; margin-bottom: 10px; }

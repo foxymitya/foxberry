@@ -44,7 +44,7 @@
             [tags]<span class="rp-tags-label">tags:</span> {tags}[/tags]
         </div>
         <div class="rp-entry-actions">
-            [source-url]<a class="rp-action-orig" href="{source-url}" target="_blank" rel="noopener">Оригинал ({source}) &nearr;</a>[/source-url]
+            [source-url]<a class="rp-action-orig" href="{source-url}" target="_blank" rel="noopener nofollow">Оригинал ({source}) &nearr;</a>[/source-url]
             <span class="rp-action-print">[print-link]Версия для печати[/print-link]</span>
         </div>
     </footer>

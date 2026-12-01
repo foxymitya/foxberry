@@ -44,7 +44,7 @@
 
     <footer class="ri-card-foot">
         <div class="ri-card-actions">
-            [source-url]<a class="ri-pill-btn" href="{source-url}" target="_blank" rel="noopener">Оригинал ({source}) &nearr;</a>[/source-url]
+            [source-url]<a class="ri-pill-btn" href="{source-url}" target="_blank" rel="noopener nofollow">Оригинал ({source}) &nearr;</a>[/source-url]
             <span class="ri-pill-wrap">[print-link]Версия для печати[/print-link]</span>
         </div>
         [tags]<div class="ri-card-tags">{tags}</div>[/tags]

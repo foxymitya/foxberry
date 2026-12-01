@@ -1,6 +1,6 @@
 <div class="ri-comment" id="comment-{id}">
     <div class="ri-comment-head">
-        <div class="ri-comment-author-wrap" style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+        <div class="ri-comment-author-wrap">
             {avatar-img}
             <strong class="ri-comment-author">{author}</strong>
             {author-badge}

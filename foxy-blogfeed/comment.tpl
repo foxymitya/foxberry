@@ -1,6 +1,6 @@
 <div class="fb-comment" id="comment-{id}">
     <div class="fb-comment-head">
-        <div class="fb-comment-author-wrap" style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+        <div class="fb-comment-author-wrap">
             {avatar-img}
             <strong>{author}</strong>
             {author-badge}

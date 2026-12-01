@@ -133,12 +133,18 @@
             removeNotice();
             noticeEl = document.createElement('div');
             noticeEl.className = 'ri-rail-notice';
-            noticeEl.innerHTML = '<span>' + text + '</span><button type="button" class="ri-pill-btn ri-pill-sakura">Показать все</button>';
-            var resetBtn = noticeEl.querySelector('button');
+            var span = document.createElement('span');
+            span.textContent = String(text);
+            var resetBtn = document.createElement('button');
+            resetBtn.type = 'button';
+            resetBtn.className = 'ri-pill-btn ri-pill-sakura';
+            resetBtn.textContent = 'Показать все';
             resetBtn.addEventListener('click', function () {
                 activeMode = null;
                 applyMode();
             });
+            noticeEl.appendChild(span);
+            noticeEl.appendChild(resetBtn);
             mainEl.insertBefore(noticeEl, mainEl.firstChild);
         }
 
