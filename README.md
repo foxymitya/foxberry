@@ -5,6 +5,7 @@
 <h1 align="center">Foxberry</h1>
 
 <p align="center">
+  <a href="https://mitya.su/foxberry/">Сайт проекта</a> &middot;
   <a href="#скриншоты">Скриншоты</a> &middot;
   <a href="#быстрый-старт-на-хостинге-через-браузер">Быстрый старт</a> &middot;
   <a href="#ключевые-особенности">Возможности</a> &middot;

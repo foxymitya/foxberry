@@ -372,8 +372,8 @@ $updateNotice = bz_can('manage_updates', null, $currentUser) ? bz_updater_check(
             <?php echo $moduleOutput; ?>
         </main>
         <footer class="admin-footer">
-            <div><strong><?php echo bz_e(FOXBERRY_NAME); ?></strong> v<?php echo bz_e(FOXBERRY_VERSION); ?> &middot; Based on Strawberry 1.1.3 (GPLv2)</div>
-            <div><a href="https://github.com/foxymitya/foxberry" target="_blank" rel="noopener">GitHub &nearr;</a></div>
+            <div><strong><a href="https://mitya.su/foxberry/" target="_blank" rel="noopener"><?php echo bz_e(FOXBERRY_NAME); ?></a></strong> v<?php echo bz_e(FOXBERRY_VERSION); ?> &middot; Based on Strawberry 1.1.3 (GPLv2)</div>
+            <div><a href="https://mitya.su/foxberry/" target="_blank" rel="noopener">Сайт проекта &nearr;</a> &middot; <a href="https://github.com/foxymitya/foxberry" target="_blank" rel="noopener">GitHub &nearr;</a></div>
         </footer>
     </div>
 </div>

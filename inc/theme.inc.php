@@ -288,7 +288,7 @@ function bz_render_layout(string $theme, array $vars): string
         '{content}'          => '',
         '{sidebar}'          => '',
         '{footer}'           => '&copy; ' . date('Y') . ' ' . bz_e(bz_config('site_title', 'Foxberry')),
-        '{powered-by}'       => 'Powered by <a href="https://github.com/foxymitya/foxberry" rel="noopener">Foxberry</a> (fork of Strawberry 1.1.3 / CuteNews.RU, GPLv2)',
+        '{powered-by}'       => 'Powered by <a href="https://mitya.su/foxberry/" rel="noopener">Foxberry</a> (fork of Strawberry 1.1.3 / CuteNews.RU, GPLv2)',
     ];
 
     $hasHeadTag = str_contains($tpl, '{head}');
