@@ -1,0 +1,55 @@
+name: Foxberry Themes CI
+
+on:
+  push:
+    branches: [ themes ]
+  pull_request:
+    branches: [ themes ]
+
+jobs:
+  validate-themes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout themes branch
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: json
+          coverage: none
+
+      - name: Validate theme.json manifests and required templates
+        run: |
+          php -r '
+          $requiredTpl = ["layout.tpl", "active.tpl", "full.tpl", "comment.tpl", "sidebar.tpl", "style.css"];
+          foreach (glob("*/theme.json") as $manifest) {
+              $dir = dirname($manifest);
+              $data = json_decode(file_get_contents($manifest), true, 512, JSON_THROW_ON_ERROR);
+              foreach (["name", "slug", "version", "author", "license"] as $key) {
+                  if (empty($data[$key])) {
+                      fwrite(STDERR, "Missing $key in $manifest\n");
+                      exit(1);
+                  }
+              }
+              foreach ($requiredTpl as $tpl) {
+                  if (!is_file("$dir/$tpl")) {
+                      fwrite(STDERR, "Missing $dir/$tpl\n");
+                      exit(1);
+                  }
+              }
+              $layout = file_get_contents("$dir/layout.tpl");
+              if (!str_contains($layout, "{head}") || !str_contains($layout, "{powered-by}")) {
+                  fwrite(STDERR, "Missing {head} or {powered-by} in $dir/layout.tpl\n");
+                  exit(1);
+              }
+              $comment = file_get_contents("$dir/comment.tpl");
+              if (!str_contains($comment, "{avatar-img}") || !str_contains($comment, "{author-badge}")) {
+                  fwrite(STDERR, "Missing {avatar-img} or {author-badge} in $dir/comment.tpl\n");
+                  exit(1);
+              }
+              echo "OK theme: $dir (v{$data[\"version\"]})\n";
+          }
+          '
