@@ -37,6 +37,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $cid = (int) ($_POST['id'] ?? 0);
             if ($cid > 0) {
                 $sql->delete(['table' => 'categories', 'where' => ['id' => $cid]]);
+                // Очищаем ссылки на удалённую категорию в записях news.category
+                $cidStr = (string) $cid;
+                foreach ($sql->select(['table' => 'news', 'select' => ['id', 'category']]) as $nRow) {
+                    $catRaw = trim((string) ($nRow['category'] ?? ''));
+                    if ($catRaw === '') {
+                        continue;
+                    }
+                    $parts = array_values(array_filter(array_map('trim', explode(',', $catRaw)), fn(string $v): bool => $v !== ''));
+                    if (in_array($cidStr, $parts, true)) {
+                        $remaining = array_values(array_filter($parts, fn(string $v): bool => $v !== $cidStr));
+                        $sql->update([
+                            'table'  => 'news',
+                            'where'  => ['id' => (int) ($nRow['id'] ?? 0)],
+                            'values' => ['category' => implode(',', $remaining)],
+                        ]);
+                    }
+                }
+                bz_audit_log('category_delete', 'Удалена категория #' . $cid, $currentUser);
                 bz_cache_clear();
                 $flashSuccess = 'Категория #' . $cid . ' удалена.';
             }

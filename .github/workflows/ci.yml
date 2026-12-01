@@ -47,10 +47,18 @@ jobs:
           cp data/config.example.php data/config.php
           php -r '
           require "inc/bootstrap.inc.php";
-          // 1. Markdown smoke
+          // 1. Markdown smoke & XSS regression tests (R1: slot breakout in img alt/title)
           $html = bz_render_markdown("# Hello **Foxberry**\n\n- item 1");
           if (!str_contains($html, "<h1>") || !str_contains($html, "<strong>Foxberry</strong>")) {
               fwrite(STDERR, "Markdown smoke failed\n"); exit(1);
+          }
+          $xss1 = bz_render_markdown("![<https://x/onerror=alert(1)//>](x)");
+          if (str_contains($xss1, "<a ") || preg_match("/<img[^>]+\\sonerror=/i", $xss1)) {
+              fwrite(STDERR, "Markdown XSS R1 regression failed: $xss1\n"); exit(1);
+          }
+          $xss2 = bz_render_markdown("[click](https://example.com \"<https://x/onmouseover=alert(1)//>\")");
+          if (preg_match("/<a[^>]+\\sonmouseover=/i", $xss2)) {
+              fwrite(STDERR, "Markdown XSS title regression failed: $xss2\n"); exit(1);
           }
           // 2. RFC 6238 TOTP test vector (secret "12345678901234567890", T=59 -> step=1 -> 287082)
           $b32 = bz_base32_encode("12345678901234567890");

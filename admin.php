@@ -151,13 +151,14 @@ $activePluginPageSlug = $mod === 'plugin_page' ? bz_sanitize_plugin_slug((string
 
 // Защищённые AJAX-эндпоинты для активных плагинов (admin.php?ajax=<action>)
 if (!empty($_GET['ajax'])) {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('X-Content-Type-Options: nosniff');
     $ajaxAction = preg_replace('/[^a-zA-Z0-9_\-]/', '', (string) $_GET['ajax']);
     if ($ajaxAction !== '' && bz_has_action('admin_ajax_' . $ajaxAction)) {
         bz_do_action('admin_ajax_' . $ajaxAction, $currentUser);
         exit;
     }
     http_response_code(404);
-    header('Content-Type: application/json; charset=UTF-8');
     echo json_encode(['ok' => false, 'error' => 'Unknown AJAX action']);
     exit;
 }

@@ -17,28 +17,42 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } else {
         $act = (string) ($_POST['action'] ?? '');
         $cid = (int) ($_POST['id'] ?? 0);
-        $postId = (int) ($_POST['post_id'] ?? 0);
+        $postId = 0;
 
-        if ($act === 'delete' && $cid > 0) {
-            $sql->delete(['table' => 'comments', 'where' => ['id' => $cid]]);
-            bz_audit_log('comment_delete', 'Удалён комментарий #' . $cid . ' (пост #' . $postId . ')', $currentUser);
-            $flashSuccess = 'Комментарий #' . $cid . ' удалён.';
-        } elseif ($act === 'toggle' && $cid > 0) {
-            $approved = (int) ($_POST['approved'] ?? 1);
-            $sql->update(['table' => 'comments', 'where' => ['id' => $cid], 'values' => ['approved' => $approved]]);
-            $flashSuccess = 'Статус комментария обновлён.';
+        if ($cid > 0 && in_array($act, ['delete', 'toggle'], true)) {
+            $existingRows = $sql->select(['table' => 'comments', 'where' => ['id' => $cid], 'limit' => [1]]);
+            $existingComment = $existingRows[0] ?? null;
+            if ($existingComment === null) {
+                $flashError = 'Комментарий #' . $cid . ' не найден.';
+            } else {
+                $postId = (int) ($existingComment['post_id'] ?? 0);
+                if ($act === 'delete') {
+                    $sql->delete(['table' => 'comments', 'where' => ['id' => $cid]]);
+                    bz_audit_log('comment_delete', 'Удалён комментарий #' . $cid . ' (пост #' . $postId . ')', $currentUser);
+                    $flashSuccess = 'Комментарий #' . $cid . ' удалён.';
+                } elseif ($act === 'toggle') {
+                    $approved = !empty($_POST['approved']) ? 1 : 0;
+                    $sql->update(['table' => 'comments', 'where' => ['id' => $cid], 'values' => ['approved' => $approved]]);
+                    $flashSuccess = 'Статус комментария обновлён.';
+                }
+                if ($postId > 0) {
+                    $cnt = $sql->count(['table' => 'comments', 'where' => ['post_id' => $postId, 'approved' => 1]]);
+                    $sql->update(['table' => 'news', 'where' => ['id' => $postId], 'values' => ['comments' => $cnt]]);
+                }
+                bz_cache_clear();
+            }
         }
-        if ($postId > 0) {
-            $cnt = $sql->count(['table' => 'comments', 'where' => ['post_id' => $postId, 'approved' => 1]]);
-            $sql->update(['table' => 'news', 'where' => ['id' => $postId], 'values' => ['comments' => $cnt]]);
-        }
-        bz_cache_clear();
     }
 }
 
-$comments = $sql->select(['table' => 'comments', 'orderby' => ['date', 'DESC'], 'limit' => [100]]);
+$allComments = $sql->select(['table' => 'comments', 'orderby' => ['date', 'DESC']]);
+$perPage = 50;
+$totalComments = count($allComments);
+$totalPages = max(1, (int) ceil($totalComments / $perPage));
+$curPage = min($totalPages, max(1, (int) ($_GET['page'] ?? 1)));
+$comments = array_slice($allComments, ($curPage - 1) * $perPage, $perPage);
 ?>
-<h2>Комментарии (<?php echo count($comments); ?>)</h2>
+<h2>Комментарии (<?php echo $totalComments; ?>)</h2>
 <div class="card">
     <table>
         <thead><tr><th>ID</th><th>Дата</th><th>Пост</th><th>Автор</th><th>Текст</th><th>Действия</th></tr></thead>
@@ -75,4 +89,15 @@ $comments = $sql->select(['table' => 'comments', 'orderby' => ['date', 'DESC'], 
         <?php endforeach; ?>
         </tbody>
     </table>
+    <?php if ($totalPages > 1): ?>
+        <div style="display:flex;gap:.5rem;align-items:center;margin-top:1rem;flex-wrap:wrap">
+            <?php if ($curPage > 1): ?>
+                <a class="btn btn-sm btn-sec" href="admin.php?mod=comments&page=<?php echo $curPage - 1; ?>">&larr; Назад</a>
+            <?php endif; ?>
+            <span style="font-size:.9rem;color:#64748b">Страница <?php echo $curPage; ?> из <?php echo $totalPages; ?></span>
+            <?php if ($curPage < $totalPages): ?>
+                <a class="btn btn-sm btn-sec" href="admin.php?mod=comments&page=<?php echo $curPage + 1; ?>">Вперёд &rarr;</a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 </div>

@@ -35,15 +35,42 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $currentUser = bz_current_user() ?? $currentUser;
             $flashSuccess = 'Профиль обновлён.';
         } elseif ($act === 'change_password') {
+            $currentPass = (string) ($_POST['current_password'] ?? '');
+            $currentTotp = trim((string) ($_POST['current_totp'] ?? ''));
             $newPass = (string) ($_POST['new_password'] ?? '');
-            if (mb_strlen($newPass) < 6) {
-                $flashError = 'Пароль должен быть не короче 6 символов.';
+            $has2fa = !empty($currentUser['totp_enabled']) && trim((string) ($currentUser['totp_secret'] ?? '')) !== '';
+
+            if ($currentPass === '' || !bz_verify_user_password($currentUser, $currentPass)) {
+                $flashError = 'Неверный текущий пароль.';
+            } elseif (mb_strlen($newPass) < 6) {
+                $flashError = 'Новый пароль должен быть не короче 6 символов.';
+            } elseif ($has2fa) {
+                $matchedStep = bz_totp_verify((string) ($currentUser['totp_secret'] ?? ''), $currentTotp, (int) ($currentUser['totp_last_step'] ?? 0));
+                if ($matchedStep === null) {
+                    $flashError = 'Для смены пароля введите действующий 6-значный код 2FA (TOTP).';
+                } else {
+                    $sql->update([
+                        'table'  => 'users',
+                        'where'  => ['id' => $uid],
+                        'values' => [
+                            'password'       => password_hash($newPass, PASSWORD_DEFAULT),
+                            'totp_last_step' => $matchedStep,
+                        ],
+                    ]);
+                    session_regenerate_id(true);
+                    $currentUser = bz_current_user() ?? $currentUser;
+                    bz_audit_log('password_change', 'Смена пароля с подтверждением 2FA', $currentUser);
+                    $flashSuccess = 'Пароль успешно обновлён.';
+                }
             } else {
                 $sql->update([
                     'table'  => 'users',
                     'where'  => ['id' => $uid],
                     'values' => ['password' => password_hash($newPass, PASSWORD_DEFAULT)],
                 ]);
+                session_regenerate_id(true);
+                $currentUser = bz_current_user() ?? $currentUser;
+                bz_audit_log('password_change', 'Смена пароля', $currentUser);
                 $flashSuccess = 'Пароль успешно обновлён.';
             }
         } elseif ($act === 'totp_start') {
@@ -84,8 +111,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $passOk = ($confirmPass !== '' && bz_verify_user_password($currentUser, $confirmPass));
             $codeOk = ($confirmCode !== '' && bz_totp_verify((string) ($currentUser['totp_secret'] ?? ''), $confirmCode, (int) ($currentUser['totp_last_step'] ?? 0)) !== null);
 
-            if (!$passOk && !$codeOk) {
-                $flashError = 'Для отключения 2FA введите текущий пароль или действующий 6-значный код TOTP.';
+            if (!$passOk || !$codeOk) {
+                $flashError = 'Для отключения 2FA введите и текущий пароль, и действующий 6-значный код TOTP.';
             } else {
                 $sql->update([
                     'table'  => 'users',
@@ -231,8 +258,8 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="totp_disable">
             <div class="row2">
-                <label>Текущий пароль<input type="password" name="confirm_password" placeholder="Или введите код TOTP справа"></label>
-                <label>Либо 6-значный код TOTP<input type="text" name="confirm_totp" inputmode="numeric" placeholder="123456"></label>
+                <label>Текущий пароль *<input type="password" name="confirm_password" required autocomplete="current-password"></label>
+                <label>6-значный код TOTP *<input type="text" name="confirm_totp" required inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
             </div>
             <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Отключить 2FA для вашего аккаунта?')">Отключить 2FA</button>
         </form>
@@ -273,10 +300,14 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
 
 <div class="card">
     <h3>Сменить свой пароль (<?php echo bz_e($currentUser['username'] ?? ''); ?>)</h3>
-    <form method="post" style="max-width:360px">
+    <form method="post" style="max-width:380px">
         <?php echo bz_csrf_field(); ?>
         <input type="hidden" name="action" value="change_password">
-        <label>Новый пароль (от 6 символов)<input type="password" name="new_password" required minlength="6"></label>
+        <label>Текущий пароль *<input type="password" name="current_password" required autocomplete="current-password"></label>
+        <?php if ($totpEnabled): ?>
+            <label>6-значный код 2FA (TOTP) *<input type="text" name="current_totp" required inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
+        <?php endif; ?>
+        <label>Новый пароль (от 6 символов) *<input type="password" name="new_password" required minlength="6" autocomplete="new-password"></label>
         <button type="submit" class="btn">Обновить пароль</button>
     </form>
 </div>

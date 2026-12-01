@@ -13,6 +13,17 @@
 
 ---
 
+## [0.9.7] — 2026-12-01
+
+### Security & Hardening (QA Sprint 4 — Pre-v1.0.0)
+- **Markdown XSS R1 (`inc/markdown.inc.php`, `.github/workflows/ci.yml`):** закрыт обход Stored XSS через раскрытие HTML-слотов в атрибутах `alt` и `title` (пейлоад `![<https://x/onerror=alert(1)//>](x)`); для атрибутов используется отдельная карта экранированного текста `$slotPlain`; добавлены регрессионные тесты в CI.
+- **Безопасность аккаунта и RBAC (`inc/mod/users.mdu`, `inc/mod/main.mdu`, `inc/auth.inc.php`, `api.php`):** смена пароля требует текущий пароль (+ 6-значный код 2FA при включённой 2FA); отключение 2FA требует **и** пароль, **и** код TOTP; скрыты чужие отложенные посты и `PHP_VERSION` от роли `Автор` на дашборде; добавлена проверка Open Redirect в `bz_enforce_site_lock()` (`POST site_unlock`) и `bz_safe_http_url()` в `api.php` (`update_post`).
+- **Целостность данных и надёжность (`inc/db/flatfile.class.php`, `inc/backup.inc.php`, `inc/updater.inc.php`, `inc/mod/updates.mdu`):** `FlatFileDB::altertable()` обёрнут в `withTableLock()`; в `bz_backup_restore()` добавлены строгий префикс `tables/`, проверка структуры `schema`/`rows` и лимит распаковки ZIP (128 МБ / 200 файлов); в `bz_updater_apply()` добавлена проверка контрольной суммы `SHA-256` (из `.sha256` asset или описания релиза) и staging-обновление с автоматическим откатом при сбое.
+- **Админка и CLI (`admin.php`, `inc/mod/editnews.mdu`, `inc/mod/comments.mdu`, `inc/mod/categories.mdu`, `print.php`, `tools/init_demo.php`):** обязательные заголовки `Content-Type: application/json` + `X-Content-Type-Options: nosniff` для `admin_ajax_*`; фильтрация по Автору/статусу до пагинации в `editnews.mdu`; получение `post_id` из БД, нормализация `approved` к `0/1` и пагинация в `comments.mdu`; очистка `news.category` при удалении категории в `categories.mdu`; передача `'full'` в фильтр `post_content` в `print.php`; исправлен `getopt()` (`:`) и минимальная длина пароля в `tools/init_demo.php`.
+- **Плагины (`plugins` branch + `extra-plugins/`):** добавлена `finfo_open()` MIME-валидация в `bz_audio_process_upload()` (`audio-player/plugin.php`) и синхронизирована локальная папка `extra-plugins/`.
+
+---
+
 ## [0.9.6] — 2026-12-01
 
 ### Security & Stability (QA Hardening Sprints 1–3)

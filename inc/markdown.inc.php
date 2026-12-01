@@ -45,40 +45,53 @@ function bz_markdown_inline(string $text): string
     $text = str_replace("\x00", '', $text);
     $nonce = bin2hex(random_bytes(8));
     $slots = [];
-    $putSlot = static function (string $html) use (&$slots, $nonce): string {
+    $slotPlain = [];
+    $putSlot = static function (string $html, string $plain = '') use (&$slots, &$slotPlain, $nonce): string {
         $key = 'BZSLOT' . $nonce . '_' . count($slots) . 'X';
         $slots[$key] = $html;
+        $slotPlain[$key] = $plain;
         return $key;
+    };
+    $attrPlain = static function (string $val) use (&$slotPlain): string {
+        if (!empty($slotPlain)) {
+            $val = strtr($val, $slotPlain);
+            $val = strtr($val, $slotPlain);
+        }
+        return $val;
     };
 
     // 1. Вырезаем инлайн-код `...` до экранирования
     $text = (string) preg_replace_callback('/`([^`\n]+)`/', function (array $m) use ($putSlot): string {
-        return $putSlot('<code>' . bz_e($m[1]) . '</code>');
+        $escaped = bz_e($m[1]);
+        return $putSlot('<code>' . $escaped . '</code>', $escaped);
     }, $text);
 
     // 2. Автоссылки <https://...> сохраняем до экранирования угловых скобок
     $text = (string) preg_replace_callback('/<(https?:\/\/[^\s<>]+)>/i', function (array $m) use ($putSlot): string {
         $safe = bz_markdown_safe_url($m[1]);
-        return $putSlot('<a href="' . $safe . '" rel="noopener noreferrer">' . bz_e($m[1]) . '</a>');
+        $escaped = bz_e($m[1]);
+        return $putSlot('<a href="' . $safe . '" rel="noopener noreferrer">' . $escaped . '</a>', $escaped);
     }, $text);
 
     // 3. Экранируем сырой HTML
     $text = bz_e($text);
 
-    // 4. Картинки ![alt](url) — убираем в слоты, чтобы */_ в URL не ломали HTML-атрибуты
-    $text = (string) preg_replace_callback('/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m) use ($putSlot): string {
-        $alt = $m[1];
+    // 4. Картинки ![alt](url) — убираем в слоты, в атрибутах alt/title раскрываем только экранированный текст
+    $text = (string) preg_replace_callback('/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m) use ($putSlot, $attrPlain): string {
+        $alt = $attrPlain($m[1]);
         $src = bz_markdown_safe_url($m[2]);
-        $titleAttr = isset($m[3]) && $m[3] !== '' ? ' title="' . $m[3] . '"' : '';
-        return $putSlot('<img src="' . $src . '" alt="' . $alt . '"' . $titleAttr . ' loading="lazy">');
+        $titleVal = isset($m[3]) && $m[3] !== '' ? $attrPlain($m[3]) : '';
+        $titleAttr = $titleVal !== '' ? ' title="' . $titleVal . '"' : '';
+        return $putSlot('<img src="' . $src . '" alt="' . $alt . '"' . $titleAttr . ' loading="lazy">', $alt);
     }, $text);
 
-    // 5. Ссылки [text](url) — убираем в слоты, чтобы */_ в URL не ломали HTML-атрибуты
-    $text = (string) preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m) use ($putSlot): string {
+    // 5. Ссылки [text](url) — убираем в слоты, в атрибуте title раскрываем только экранированный текст
+    $text = (string) preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/', function (array $m) use ($putSlot, $attrPlain): string {
         $label = $m[1];
         $href = bz_markdown_safe_url($m[2]);
-        $titleAttr = isset($m[3]) && $m[3] !== '' ? ' title="' . $m[3] . '"' : '';
-        return $putSlot('<a href="' . $href . '"' . $titleAttr . ' rel="noopener noreferrer">' . $label . '</a>');
+        $titleVal = isset($m[3]) && $m[3] !== '' ? $attrPlain($m[3]) : '';
+        $titleAttr = $titleVal !== '' ? ' title="' . $titleVal . '"' : '';
+        return $putSlot('<a href="' . $href . '"' . $titleAttr . ' rel="noopener noreferrer">' . $label . '</a>', $attrPlain($label));
     }, $text);
 
     // 6. Жирный **text** и __text__

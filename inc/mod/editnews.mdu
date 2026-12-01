@@ -215,24 +215,29 @@ if ($editId > 0) {
 } else {
     $filterStatus = trim((string) ($_GET['status'] ?? ''));
     $filterSource = trim((string) ($_GET['source'] ?? ''));
+    $perPage = 50;
     $res = bz_query_posts([
         'source'         => $filterSource,
         'include_hidden' => true,
-        'per_page'       => 50,
-        'page'           => max(1, (int) ($_GET['page'] ?? 1)),
+        'per_page'       => 1000000,
+        'page'           => 1,
     ]);
-    $rows = $res['posts'];
-    // Автор видит только собственные посты
+    $allFiltered = $res['posts'];
+    // Фильтрация по Автору и статусу выполняется ДО среза пагинации
     if (bz_user_role($currentUser) === BZ_ROLE_AUTHOR) {
-        $rows = array_values(array_filter($rows, fn(array $r): bool => bz_is_post_owner($r, $currentUser)));
+        $allFiltered = array_values(array_filter($allFiltered, fn(array $r): bool => bz_is_post_owner($r, $currentUser)));
     }
     if ($filterStatus === 'scheduled') {
-        $rows = array_values(array_filter($rows, fn($r) => bz_is_post_scheduled($r)));
+        $allFiltered = array_values(array_filter($allFiltered, fn($r) => bz_is_post_scheduled($r)));
     } elseif ($filterStatus !== '') {
-        $rows = array_values(array_filter($rows, fn($r) => ($r['moderation_status'] ?? 'approved') === $filterStatus));
+        $allFiltered = array_values(array_filter($allFiltered, fn($r) => ($r['moderation_status'] ?? 'approved') === $filterStatus));
     }
+    $totalFiltered = count($allFiltered);
+    $totalPages = max(1, (int) ceil($totalFiltered / $perPage));
+    $curPage = min($totalPages, max(1, (int) ($_GET['page'] ?? 1)));
+    $rows = array_slice($allFiltered, ($curPage - 1) * $perPage, $perPage);
     ?>
-    <h2>Записи и модерация (<?php echo count($rows); ?>)</h2>
+    <h2>Записи и модерация (<?php echo $totalFiltered; ?>)</h2>
     <div class="card">
         <form method="get" style="display:flex;gap:.75rem;align-items:end;flex-wrap:wrap">
             <input type="hidden" name="mod" value="editnews">
@@ -313,6 +318,25 @@ if ($editId > 0) {
             <?php endforeach; ?>
             </tbody>
         </table>
+        <?php if ($totalPages > 1):
+            $baseQuery = ['mod' => 'editnews'];
+            if ($filterStatus !== '') {
+                $baseQuery['status'] = $filterStatus;
+            }
+            if ($filterSource !== '') {
+                $baseQuery['source'] = $filterSource;
+            }
+        ?>
+            <div style="display:flex;gap:.5rem;align-items:center;margin-top:1rem;flex-wrap:wrap">
+                <?php if ($curPage > 1): ?>
+                    <a class="btn btn-sm btn-sec" href="admin.php?<?php echo bz_e(http_build_query($baseQuery + ['page' => $curPage - 1])); ?>">&larr; Назад</a>
+                <?php endif; ?>
+                <span style="font-size:.9rem;color:#64748b">Страница <?php echo $curPage; ?> из <?php echo $totalPages; ?></span>
+                <?php if ($curPage < $totalPages): ?>
+                    <a class="btn btn-sm btn-sec" href="admin.php?<?php echo bz_e(http_build_query($baseQuery + ['page' => $curPage + 1])); ?>">Вперёд &rarr;</a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
     <?php
 }

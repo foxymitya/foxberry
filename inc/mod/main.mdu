@@ -6,7 +6,11 @@
  * @license GPL-2.0-or-later
  */
 
+$isAuthorOnly = (bz_user_role($currentUser) === BZ_ROLE_AUTHOR);
 $allNews = $sql->select(['table' => 'news']);
+if ($isAuthorOnly) {
+    $allNews = array_values(array_filter($allNews, fn(array $n): bool => bz_is_post_owner($n, $currentUser)));
+}
 $byStatus = ['approved' => 0, 'pending' => 0, 'hidden' => 0, 'edited' => 0];
 $bySource = [];
 $scheduledPosts = [];
@@ -74,5 +78,11 @@ $activeTheme = bz_active_theme();
 <div class="card">
     <h3>Система</h3>
     <p>Движок: <strong><?php echo bz_e(FOXBERRY_NAME . ' ' . FOXBERRY_VERSION); ?></strong> (форк <?php echo bz_e(FOXBERRY_BASED_ON); ?>, GPLv2)</p>
-    <p>PHP: <strong><?php echo bz_e(PHP_VERSION); ?></strong> &middot; Хранилище: <strong>FlatFileDB (JSON, без СУБД)</strong> &middot; Активная тема: <strong><?php echo bz_e($activeTheme); ?></strong> (<a href="admin.php?mod=themes">сменить</a>)</p>
+    <p>
+        <?php if (!$isAuthorOnly): ?>
+            PHP: <strong><?php echo bz_e(PHP_VERSION); ?></strong> &middot;
+        <?php endif; ?>
+        Хранилище: <strong>FlatFileDB (JSON, без СУБД)</strong> &middot; Активная тема: <strong><?php echo bz_e($activeTheme); ?></strong>
+        <?php if (bz_can('manage_themes', null, $currentUser)): ?> (<a href="admin.php?mod=themes">сменить</a>)<?php endif; ?>
+    </p>
 </div>

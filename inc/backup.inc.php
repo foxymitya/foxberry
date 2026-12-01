@@ -203,6 +203,13 @@ function bz_backup_delete(string $filename): bool
     return @unlink($path);
 }
 
+function bz_backup_is_valid_table(mixed $decoded): bool
+{
+    return is_array($decoded)
+        && isset($decoded['schema']) && is_array($decoded['schema'])
+        && isset($decoded['rows']) && is_array($decoded['rows']);
+}
+
 /**
  * Безопасное восстановление БД из ZIP или JSON-бандла.
  * Перед откатом автоматически создаёт страховочный бэкап pre-restore.
@@ -227,21 +234,45 @@ function bz_backup_restore(string $filename): array
         if ($zip->open($path) !== true) {
             return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Не удалось открыть ZIP-архив.'];
         }
+        $maxFiles = 200;
+        $maxTotalBytes = 128 * 1024 * 1024; // 128 МБ защиты от zip-bomb
+        $totalUncompressed = 0;
+
+        if ($zip->numFiles > $maxFiles) {
+            $zip->close();
+            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Слишком много файлов в ZIP-архиве бэкапа.'];
+        }
+
         for ($i = 0; $i < $zip->numFiles; $i++) {
-            $entryName = (string) $zip->getNameIndex($i);
+            $entryName = str_replace('\\', '/', (string) $zip->getNameIndex($i));
             if (str_contains($entryName, '..') || str_starts_with($entryName, '/')) {
                 continue;
             }
-            $base = basename($entryName);
-            if ($base === 'manifest.json' || !preg_match('/^[a-zA-Z0-9_\-]+\.json$/', $base)) {
+            // Строгий префикс tables/<table_name>.json
+            if (!preg_match('/^tables\/([a-zA-Z0-9_\-]+\.json)$/', $entryName, $m)) {
                 continue;
+            }
+            $base = $m[1];
+            if ($base === 'manifest.json') {
+                continue;
+            }
+            $stat = $zip->statIndex($i);
+            $entrySize = is_array($stat) ? (int) ($stat['size'] ?? 0) : 0;
+            if ($entrySize < 0 || ($totalUncompressed + $entrySize) > $maxTotalBytes) {
+                $zip->close();
+                return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Превышен лимит размера распаковки ZIP-бэкапа.'];
             }
             $content = $zip->getFromIndex($i);
             if (!is_string($content)) {
                 continue;
             }
+            $totalUncompressed += strlen($content);
+            if ($totalUncompressed > $maxTotalBytes) {
+                $zip->close();
+                return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Превышен лимит размера распаковки ZIP-бэкапа.'];
+            }
             $decoded = json_decode($content, true);
-            if (is_array($decoded) && array_key_exists('rows', $decoded)) {
+            if (bz_backup_is_valid_table($decoded)) {
                 $tablesToWrite[$base] = $content;
             }
         }
@@ -253,7 +284,7 @@ function bz_backup_restore(string $filename): array
             return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Некорректный формат JSON-бэкапа.'];
         }
         foreach ($decoded['tables'] as $tName => $tData) {
-            if (!preg_match('/^[a-zA-Z0-9_\-]+$/', (string) $tName) || !is_array($tData)) {
+            if (!preg_match('/^[a-zA-Z0-9_\-]+$/', (string) $tName) || !bz_backup_is_valid_table($tData)) {
                 continue;
             }
             $encoded = json_encode($tData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);

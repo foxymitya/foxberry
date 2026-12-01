@@ -26,7 +26,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!$check['ok'] || !$check['has_update'] || $check['zip_url'] === '') {
                 $flashError = 'Новое обновление не найдено или недоступен ZIP-архив.';
             } else {
-                $res = bz_updater_apply($check['zip_url'], $check['latest']);
+                $res = bz_updater_apply(
+                    $check['zip_url'],
+                    $check['latest'],
+                    (string) ($check['sha256'] ?? ''),
+                    (string) ($check['sha256_url'] ?? ''),
+                    (string) ($check['zip_asset_name'] ?? '')
+                );
                 if ($res['ok']) {
                     $details = 'Обновление ядра ' . FOXBERRY_VERSION . ' -> ' . $check['latest']
                         . ' (файлов: ' . $res['updated_files']

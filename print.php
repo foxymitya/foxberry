@@ -23,7 +23,7 @@ $post = $res['posts'][0];
 $postFormat = (string) ($post['format'] ?? 'html');
 $rawBody = trim((string) ($post['full_story'] ?? '')) !== '' ? (string) $post['full_story'] : (string) $post['short_story'];
 $body = bz_format_post_content($rawBody, $postFormat);
-$body = (string) bz_apply_filters('post_content', $body, $post);
+$body = (string) bz_apply_filters('post_content', $body, $post, 'full');
 
 $siteTitle = (string) bz_config('site_title', FOXBERRY_NAME);
 $postUrl = bz_url('index.php?id=' . (int) ($post['id'] ?? $postId));

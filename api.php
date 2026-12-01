@@ -343,7 +343,7 @@ if ($action === 'update_post') {
         $newsValues['source'] = trim((string) $data['source']);
     }
     if (array_key_exists('source_url', $data)) {
-        $newsValues['source_url'] = trim((string) $data['source_url']);
+        $newsValues['source_url'] = bz_safe_http_url((string) $data['source_url']);
     }
     if (array_key_exists('tags', $data)) {
         $newsValues['tags'] = bz_parse_tags($data['tags']);

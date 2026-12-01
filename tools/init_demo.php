@@ -16,10 +16,19 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/inc/bootstrap.inc.php';
 
-$opts = getopt('', ['admin::', 'password::', 'with-demo']);
+$opts = getopt('', ['admin:', 'password:', 'with-demo']);
 $adminUser = trim((string) ($opts['admin'] ?? 'admin'));
 $adminPass = (string) ($opts['password'] ?? 'changeme');
 $withDemo = array_key_exists('with-demo', $opts);
+
+if (!preg_match('/^[a-zA-Z0-9_\-\.]{2,40}$/', $adminUser)) {
+    fwrite(STDERR, "[ERROR] Некорректный логин администратора (допустимы 2–40 латинских символов, цифр и _-.).\n");
+    exit(1);
+}
+if (mb_strlen($adminPass) < 6) {
+    fwrite(STDERR, "[ERROR] Пароль администратора должен быть не короче 6 символов.\n");
+    exit(1);
+}
 
 // Создаём data/config.php, если ещё нет
 if (!is_file(config_file)) {

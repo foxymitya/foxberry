@@ -554,8 +554,11 @@ function bz_enforce_site_lock(bool $isFeed = false): void
                 $_SESSION['bz_site_unlock_fp'] = $expectedFp;
                 unset($_SESSION['bz_lock_fails'], $_SESSION['bz_lock_until']);
 
-                $target = (string) ($_SERVER['REQUEST_URI'] ?? bz_url('index.php'));
-                bz_redirect($target !== '' ? $target : bz_url('index.php'));
+                $target = (string) ($_SERVER['REQUEST_URI'] ?? '');
+                if ($target === '' || !str_starts_with($target, '/') || str_starts_with($target, '//') || str_contains($target, '\\')) {
+                    $target = bz_url('index.php');
+                }
+                bz_redirect($target);
             } else {
                 $fails = (int) ($_SESSION['bz_lock_fails'] ?? 0) + 1;
                 $_SESSION['bz_lock_fails'] = $fails;

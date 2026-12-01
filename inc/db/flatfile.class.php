@@ -134,32 +134,34 @@ class FlatFileDB
         $values = (array) ($arg['values'] ?? []);
         $db = $arg['db'] ?? null;
 
-        $data = $this->readTable($table, $db);
-        if ($data === null) {
-            return false;
-        }
+        return (bool) $this->withTableLock($table, $db, function () use ($table, $action, $name, $values, $db): bool {
+            $data = $this->readTable($table, $db, true);
+            if ($data === null) {
+                return false;
+            }
 
-        if ($action === 'insert' && $name !== '') {
-            $data['schema'][$name] = $values;
-            $default = $this->defaultValueForColumn($values);
-            foreach ($data['rows'] as &$row) {
-                if (!array_key_exists($name, $row)) {
-                    $row[$name] = $default;
+            if ($action === 'insert' && $name !== '') {
+                $data['schema'][$name] = $values;
+                $default = $this->defaultValueForColumn($values);
+                foreach ($data['rows'] as &$row) {
+                    if (!array_key_exists($name, $row)) {
+                        $row[$name] = $default;
+                    }
                 }
+                unset($row);
+            } elseif ($action === 'drop' && $name !== '') {
+                unset($data['schema'][$name]);
+                foreach ($data['rows'] as &$row) {
+                    unset($row[$name]);
+                }
+                unset($row);
+            } elseif ($action === 'modify' && $name !== '') {
+                $data['schema'][$name] = array_merge($data['schema'][$name] ?? [], $values);
             }
-            unset($row);
-        } elseif ($action === 'drop' && $name !== '') {
-            unset($data['schema'][$name]);
-            foreach ($data['rows'] as &$row) {
-                unset($row[$name]);
-            }
-            unset($row);
-        } elseif ($action === 'modify' && $name !== '') {
-            $data['schema'][$name] = array_merge($data['schema'][$name] ?? [], $values);
-        }
 
-        $this->queries++;
-        return $this->writeTable($table, $data, $db);
+            $this->queries++;
+            return $this->writeTable($table, $data, $db);
+        });
     }
 
     public function select(array $arg): array

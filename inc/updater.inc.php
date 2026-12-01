@@ -196,30 +196,44 @@ function bz_updater_check(bool $force = false): array
         }
     }
 
-    // Предпочитаем официальный ZIP-архив из assets, иначе zipball_url
+    // Предпочитаем официальный ZIP-архив из assets, иначе zipball_url; также ищем SHA-256 файл/хеш
     $zipUrl = (string) ($latest['zipball_url'] ?? '');
+    $zipAssetName = '';
+    $sha256Url = '';
     foreach ((array) ($latest['assets'] ?? []) as $asset) {
-        $aName = strtolower((string) ($asset['name'] ?? ''));
+        $aRawName = (string) ($asset['name'] ?? '');
+        $aName = strtolower($aRawName);
         $aUrl = (string) ($asset['browser_download_url'] ?? '');
-        if ($aUrl !== '' && str_ends_with($aName, '.zip')) {
+        if ($aUrl !== '' && str_ends_with($aName, '.zip') && $zipAssetName === '') {
             $zipUrl = $aUrl;
-            break;
+            $zipAssetName = $aRawName;
         }
+        if ($aUrl !== '' && (str_ends_with($aName, '.sha256') || str_contains($aName, 'sha256') || $aName === 'checksums.txt')) {
+            $sha256Url = $aUrl;
+        }
+    }
+    $expectedSha256 = '';
+    $releaseBody = trim((string) ($latest['body'] ?? ''));
+    if (preg_match('/sha-?256\s*[:=]\s*`?([a-f0-9]{64})`?/i', $releaseBody, $sm)) {
+        $expectedSha256 = strtolower($sm[1]);
     }
 
     $result = [
-        'ok'            => true,
-        'current'       => $current,
-        'latest'        => $latestVer,
-        'has_update'    => $hasUpdate,
-        'is_critical'   => $isCritical,
-        'release_name'  => trim((string) ($latest['name'] ?? ('v' . $latestVer))),
-        'release_notes' => trim((string) ($latest['body'] ?? '')),
-        'html_url'      => (string) ($latest['html_url'] ?? $base['html_url']),
-        'zip_url'       => $zipUrl,
-        'published_at'  => (string) ($latest['published_at'] ?? ''),
-        'checked_at'    => time(),
-        'error'         => '',
+        'ok'             => true,
+        'current'        => $current,
+        'latest'         => $latestVer,
+        'has_update'     => $hasUpdate,
+        'is_critical'    => $isCritical,
+        'release_name'   => trim((string) ($latest['name'] ?? ('v' . $latestVer))),
+        'release_notes'  => $releaseBody,
+        'html_url'       => (string) ($latest['html_url'] ?? $base['html_url']),
+        'zip_url'        => $zipUrl,
+        'zip_asset_name' => $zipAssetName,
+        'sha256'         => $expectedSha256,
+        'sha256_url'     => $sha256Url,
+        'published_at'   => (string) ($latest['published_at'] ?? ''),
+        'checked_at'     => time(),
+        'error'          => '',
     ];
 
     bz_cache_set($cacheKey, $result, time() + 21600);
@@ -261,13 +275,62 @@ function bz_updater_is_allowed_core_path(string $relPath): bool
     return in_array($norm, $allowedRootFiles, true);
 }
 
+function bz_updater_parse_sha256(string $text, string $assetName = ''): string
+{
+    $lines = preg_split('/\r?\n/', trim($text)) ?: [];
+    $fallback = '';
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if ($line === '') {
+            continue;
+        }
+        if (preg_match('/^([a-f0-9]{64})(?:\s+\*?(.+))?$/i', $line, $m)) {
+            $hash = strtolower($m[1]);
+            $file = trim((string) ($m[2] ?? ''));
+            if ($assetName !== '' && $file !== '' && basename($file) === basename($assetName)) {
+                return $hash;
+            }
+            if ($fallback === '') {
+                $fallback = $hash;
+            }
+        }
+    }
+    return $fallback;
+}
+
+function bz_updater_rrmdir(string $dir): void
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+    $items = scandir($dir) ?: [];
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+        $p = $dir . '/' . $item;
+        if (is_dir($p)) {
+            bz_updater_rrmdir($p);
+        } else {
+            @unlink($p);
+        }
+    }
+    @rmdir($dir);
+}
+
 /**
- * Выполняет безопасное обновление ядра из ZIP-архива GitHub релиза.
+ * Выполняет безопасное обновление ядра из ZIP-архива GitHub релиза
+ * с проверкой SHA-256 (при наличии), staging-распаковкой и откатом при сбое.
  *
  * @return array{ok: bool, updated_files: int, pre_backup: string, error: string}
  */
-function bz_updater_apply(string $zipUrl, string $targetVersion): array
-{
+function bz_updater_apply(
+    string $zipUrl,
+    string $targetVersion,
+    string $expectedSha256 = '',
+    string $sha256Url = '',
+    string $zipAssetName = ''
+): array {
     if (!class_exists('ZipArchive')) {
         return ['ok' => false, 'updated_files' => 0, 'pre_backup' => '', 'error' => 'Расширение PHP ZipArchive недоступно. Скачайте релиз вручную с GitHub.'];
     }
@@ -292,20 +355,45 @@ function bz_updater_apply(string $zipUrl, string $targetVersion): array
     if (!is_dir(cache_directory)) {
         @mkdir(cache_directory, BZ_CHMOD_DIR, true);
     }
-    $tmpZip = rtrim(cache_directory, '/\\') . '/update-' . getmypid() . '-' . mt_rand(1000, 9999) . '.zip';
+    $runId = getmypid() . '-' . mt_rand(1000, 9999);
+    $tmpZip = rtrim(cache_directory, '/\\') . '/update-' . $runId . '.zip';
     $zipBinary = bz_updater_http_get($zipUrl, 25);
     if ($zipBinary === null || strlen($zipBinary) < 1000) {
         return ['ok' => false, 'updated_files' => 0, 'pre_backup' => $preBackup, 'error' => 'Не удалось скачать ZIP-архив с GitHub.'];
     }
+
+    // 2.1. Проверка SHA-256 (если задан хеш в релизе или приложен .sha256 файл)
+    $expectedHash = strtolower(trim($expectedSha256));
+    if ($expectedHash === '' && $sha256Url !== '' && bz_updater_is_allowed_host($sha256Url)) {
+        $sumRaw = bz_updater_http_get($sha256Url, 10);
+        if (is_string($sumRaw)) {
+            $expectedHash = bz_updater_parse_sha256($sumRaw, $zipAssetName);
+        }
+    }
+    if ($expectedHash !== '' && preg_match('/^[a-f0-9]{64}$/', $expectedHash)) {
+        $actualHash = hash('sha256', $zipBinary);
+        if (!hash_equals($expectedHash, $actualHash)) {
+            return ['ok' => false, 'updated_files' => 0, 'pre_backup' => $preBackup, 'error' => 'Контрольная сумма SHA-256 архива обновления не совпала! Установка прервана.'];
+        }
+    }
+
     if (@file_put_contents($tmpZip, $zipBinary, LOCK_EX) === false) {
         return ['ok' => false, 'updated_files' => 0, 'pre_backup' => $preBackup, 'error' => 'Не удалось сохранить временный ZIP в cache/.'];
     }
 
-    // 3. Распаковываем только разрешённые системные файлы ядра
+    // 3. Распаковываем все разрешённые файлы ядра сначала в staging-директорию
     $zip = new ZipArchive();
     if ($zip->open($tmpZip) !== true) {
         @unlink($tmpZip);
         return ['ok' => false, 'updated_files' => 0, 'pre_backup' => $preBackup, 'error' => 'Повреждённый ZIP-архив обновления.'];
+    }
+
+    $maxFiles = 2000;
+    $maxTotalBytes = 64 * 1024 * 1024; // 64 МБ
+    if ($zip->numFiles > $maxFiles) {
+        $zip->close();
+        @unlink($tmpZip);
+        return ['ok' => false, 'updated_files' => 0, 'pre_backup' => $preBackup, 'error' => 'Архив обновления содержит слишком много файлов.'];
     }
 
     // Определяем общий префикс папки внутри GitHub zipball (например foxymitya-foxberry-abc1234/)
@@ -328,11 +416,24 @@ function bz_updater_apply(string $zipUrl, string $targetVersion): array
         }
     }
 
-    $updated = 0;
+    $stageDir = rtrim(cache_directory, '/\\') . '/update-stage-' . $runId;
+    $rollbackDir = rtrim(cache_directory, '/\\') . '/update-rollback-' . $runId;
+    if (!@mkdir($stageDir, BZ_CHMOD_DIR, true) || !@mkdir($rollbackDir, BZ_CHMOD_DIR, true)) {
+        $zip->close();
+        @unlink($tmpZip);
+        bz_updater_rrmdir($stageDir);
+        bz_updater_rrmdir($rollbackDir);
+        return ['ok' => false, 'updated_files' => 0, 'pre_backup' => $preBackup, 'error' => 'Не удалось создать staging-директорию в cache/.'];
+    }
+
+    $stagedFiles = [];
+    $totalBytes = 0;
+    $stageError = '';
+
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $rawName = str_replace('\\', '/', (string) $zip->getNameIndex($i));
         if (str_ends_with($rawName, '/')) {
-            continue; // директория
+            continue;
         }
         $rel = ($commonPrefix !== '' && str_starts_with($rawName, $commonPrefix))
             ? substr($rawName, strlen($commonPrefix))
@@ -344,25 +445,100 @@ function bz_updater_apply(string $zipUrl, string $targetVersion): array
 
         $content = $zip->getFromIndex($i);
         if (!is_string($content)) {
-            continue;
+            $stageError = 'Не удалось прочитать файл из ZIP: ' . $rel;
+            break;
+        }
+        $totalBytes += strlen($content);
+        if ($totalBytes > $maxTotalBytes) {
+            $stageError = 'Превышен лимит размера распаковки архива обновления.';
+            break;
         }
 
-        $dest = root_directory . '/' . $rel;
-        $destDir = dirname($dest);
-        if (!is_dir($destDir)) {
-            @mkdir($destDir, BZ_CHMOD_DIR, true);
+        $stagePath = $stageDir . '/' . $rel;
+        $stageParent = dirname($stagePath);
+        if (!is_dir($stageParent) && !@mkdir($stageParent, BZ_CHMOD_DIR, true)) {
+            $stageError = 'Не удалось создать директорию staging: ' . $rel;
+            break;
         }
-
-        $tmpDest = $dest . '.upd.' . getmypid();
-        if (@file_put_contents($tmpDest, $content, LOCK_EX) !== false && @rename($tmpDest, $dest)) {
-            $updated++;
-        } else {
-            @unlink($tmpDest);
+        if (@file_put_contents($stagePath, $content, LOCK_EX) === false) {
+            $stageError = 'Не удалось записать файл в staging: ' . $rel;
+            break;
         }
+        $stagedFiles[] = $rel;
     }
 
     $zip->close();
     @unlink($tmpZip);
+
+    if ($stageError !== '' || empty($stagedFiles)) {
+        bz_updater_rrmdir($stageDir);
+        bz_updater_rrmdir($rollbackDir);
+        return [
+            'ok'            => false,
+            'updated_files' => 0,
+            'pre_backup'    => $preBackup,
+            'error'         => $stageError !== '' ? $stageError : 'В архиве не найдено разрешённых файлов ядра.',
+        ];
+    }
+
+    // 4. Применяем файлы из staging в root_directory с резервированием для отката
+    $applied = []; // list of ['rel' => string, 'had_prev' => bool]
+    $applyError = '';
+
+    foreach ($stagedFiles as $rel) {
+        $stagePath = $stageDir . '/' . $rel;
+        $destPath = root_directory . '/' . $rel;
+        $destDir = dirname($destPath);
+        if (!is_dir($destDir) && !@mkdir($destDir, BZ_CHMOD_DIR, true)) {
+            $applyError = 'Не удалось создать директорию ' . dirname($rel);
+            break;
+        }
+
+        $hadPrev = is_file($destPath);
+        if ($hadPrev) {
+            $rbPath = $rollbackDir . '/' . $rel;
+            $rbDir = dirname($rbPath);
+            if (!is_dir($rbDir)) {
+                @mkdir($rbDir, BZ_CHMOD_DIR, true);
+            }
+            if (!@copy($destPath, $rbPath)) {
+                $applyError = 'Не удалось сохранить резервную копию файла ' . $rel;
+                break;
+            }
+        }
+
+        if (!@rename($stagePath, $destPath)) {
+            $applyError = 'Не удалось обновить файл ' . $rel;
+            break;
+        }
+        $applied[] = ['rel' => $rel, 'had_prev' => $hadPrev];
+    }
+
+    // 5. Если произошла ошибка на полпути — откатываем все затронутые файлы
+    if ($applyError !== '') {
+        foreach (array_reverse($applied) as $item) {
+            $destPath = root_directory . '/' . $item['rel'];
+            if ($item['had_prev']) {
+                $rbPath = $rollbackDir . '/' . $item['rel'];
+                if (is_file($rbPath)) {
+                    @copy($rbPath, $destPath);
+                }
+            } else {
+                @unlink($destPath);
+            }
+        }
+        bz_updater_rrmdir($stageDir);
+        bz_updater_rrmdir($rollbackDir);
+        return [
+            'ok'            => false,
+            'updated_files' => 0,
+            'pre_backup'    => $preBackup,
+            'error'         => $applyError . '. Выполнен автоматический откат файлов ядра.',
+        ];
+    }
+
+    bz_updater_rrmdir($stageDir);
+    bz_updater_rrmdir($rollbackDir);
 
     bz_cache_clear();
     if (function_exists('opcache_reset')) {
@@ -370,9 +546,9 @@ function bz_updater_apply(string $zipUrl, string $targetVersion): array
     }
 
     return [
-        'ok'            => $updated > 0,
-        'updated_files' => $updated,
+        'ok'            => true,
+        'updated_files' => count($applied),
         'pre_backup'    => $preBackup,
-        'error'         => $updated > 0 ? '' : 'Не удалось обновить ни одного файла ядра (проверьте права записи).',
+        'error'         => '',
     ];
 }
