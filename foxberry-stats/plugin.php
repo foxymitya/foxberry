@@ -103,34 +103,46 @@ bz_add_action('public_request', function (array $get, array $server): void {
         return; // Не накручиваем визиты залогиненными админами/авторами
     }
 
-    $stats = bz_stats_load();
-    $today = date('Y-m-d');
-
-    if ($botName !== null) {
-        $stats['total_bots'] = (int) ($stats['total_bots'] ?? 0) + 1;
-        $b = is_array($stats['bots'][$botName] ?? null) ? $stats['bots'][$botName] : ['hits' => 0, 'last_seen' => ''];
-        $b['hits'] = (int) $b['hits'] + 1;
-        $b['last_seen'] = date('Y-m-d H:i');
-        $stats['bots'][$botName] = $b;
-    } else {
-        $stats['total_human'] = (int) ($stats['total_human'] ?? 0) + 1;
-        $stats['daily'][$today] = (int) ($stats['daily'][$today] ?? 0) + 1;
-
-        $ref = trim((string) ($server['HTTP_REFERER'] ?? ''));
-        $selfHost = strtolower((string) preg_replace('/:\d+$/', '', (string) ($server['HTTP_HOST'] ?? '')));
-        $refKey = 'Прямые заходы';
-        if ($ref !== '') {
-            $refHost = strtolower((string) (parse_url($ref, PHP_URL_HOST) ?? ''));
-            $refHost = (string) preg_replace('/^www\./', '', $refHost);
-            $selfClean = (string) preg_replace('/^www\./', '', $selfHost);
-            if ($refHost !== '' && $refHost !== $selfClean) {
-                $refKey = $refHost;
-            }
+    $lockFp = @fopen(bz_stats_file() . '.lock', 'c+b');
+    if ($lockFp === false || !flock($lockFp, LOCK_EX)) {
+        if ($lockFp !== false) {
+            fclose($lockFp);
         }
-        $stats['referrers'][$refKey] = (int) ($stats['referrers'][$refKey] ?? 0) + 1;
+        return;
     }
+    try {
+        $stats = bz_stats_load();
+        $today = date('Y-m-d');
 
-    bz_stats_save($stats);
+        if ($botName !== null) {
+            $stats['total_bots'] = (int) ($stats['total_bots'] ?? 0) + 1;
+            $b = is_array($stats['bots'][$botName] ?? null) ? $stats['bots'][$botName] : ['hits' => 0, 'last_seen' => ''];
+            $b['hits'] = (int) $b['hits'] + 1;
+            $b['last_seen'] = date('Y-m-d H:i');
+            $stats['bots'][$botName] = $b;
+        } else {
+            $stats['total_human'] = (int) ($stats['total_human'] ?? 0) + 1;
+            $stats['daily'][$today] = (int) ($stats['daily'][$today] ?? 0) + 1;
+
+            $ref = trim((string) ($server['HTTP_REFERER'] ?? ''));
+            $selfHost = strtolower((string) preg_replace('/:\d+$/', '', (string) ($server['HTTP_HOST'] ?? '')));
+            $refKey = 'Прямые заходы';
+            if ($ref !== '') {
+                $refHost = strtolower((string) (parse_url($ref, PHP_URL_HOST) ?? ''));
+                $refHost = (string) preg_replace('/^www\./', '', $refHost);
+                $selfClean = (string) preg_replace('/^www\./', '', $selfHost);
+                if ($refHost !== '' && $refHost !== $selfClean) {
+                    $refKey = $refHost;
+                }
+            }
+            $stats['referrers'][$refKey] = (int) ($stats['referrers'][$refKey] ?? 0) + 1;
+        }
+
+        bz_stats_save($stats);
+    } finally {
+        flock($lockFp, LOCK_UN);
+        fclose($lockFp);
+    }
 }, 20);
 
 // 2. Страница «Статистика» в левом меню админки

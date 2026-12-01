@@ -51,6 +51,11 @@ bz_add_action('public_request', function (array $get, array $server): void {
     }
 
     $post = $rows[0];
+    if (!bz_is_post_publicly_visible($post)) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'error' => 'not_found']);
+        exit;
+    }
     $xfields = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
     $count = (int) ($xfields['shares_count'] ?? 0);
     $byNet = is_array($xfields['shares_by_net'] ?? null) ? $xfields['shares_by_net'] : [];
