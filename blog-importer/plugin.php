@@ -14,56 +14,112 @@
  * @license GPL-2.0-or-later
  */
 
-function bz_bi_is_public_url(string $url): bool
+/**
+ * Проверяет, что URL публичный (без user:pass, только порты 80/443, только публичные IPv4/IPv6),
+ * и возвращает данные для привязки IP через CURLOPT_RESOLVE (защита от DNS rebinding / SSRF).
+ *
+ * @return array{host: string, port: int, ip: string}|null
+ */
+function bz_bi_resolve_public_url(string $url): ?array
 {
     $parts = parse_url($url);
     if (!is_array($parts)) {
-        return false;
+        return null;
+    }
+    if (isset($parts['user']) || isset($parts['pass'])) {
+        return null;
     }
     $scheme = strtolower((string) ($parts['scheme'] ?? ''));
     if ($scheme !== 'http' && $scheme !== 'https') {
-        return false;
+        return null;
     }
-    $host = strtolower((string) ($parts['host'] ?? ''));
+    $port = isset($parts['port']) ? (int) $parts['port'] : ($scheme === 'https' ? 443 : 80);
+    if ($port !== 80 && $port !== 443) {
+        return null;
+    }
+    $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
     if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
-        return false;
+        return null;
     }
-    $ips = @gethostbynamel($host);
-    if (!is_array($ips) || empty($ips)) {
-        return false;
+
+    $ips = [];
+    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+        $ips[] = $host;
+    } else {
+        if (function_exists('dns_get_record')) {
+            $recs = @dns_get_record($host, DNS_A | DNS_AAAA);
+            if (is_array($recs)) {
+                foreach ($recs as $r) {
+                    if (!empty($r['ip'])) {
+                        $ips[] = (string) $r['ip'];
+                    } elseif (!empty($r['ipv6'])) {
+                        $ips[] = (string) $r['ipv6'];
+                    }
+                }
+            }
+        }
+        if (empty($ips)) {
+            $v4 = @gethostbynamel($host);
+            if (is_array($v4)) {
+                $ips = $v4;
+            }
+        }
+    }
+
+    if (empty($ips)) {
+        return null;
     }
     foreach ($ips as $ip) {
         if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-            return false;
+            return null;
         }
     }
-    return true;
+
+    return ['host' => $host, 'port' => $port, 'ip' => $ips[0]];
 }
 
-function bz_bi_http_get(string $url, int $timeout = 10): ?string
+function bz_bi_is_public_url(string $url): bool
 {
-    if (!bz_bi_is_public_url($url)) {
+    return bz_bi_resolve_public_url($url) !== null;
+}
+
+function bz_bi_http_get(string $url, int $timeout = 10, int $maxBytes = 10485760): ?string
+{
+    $resolved = bz_bi_resolve_public_url($url);
+    if ($resolved === null) {
         return null;
     }
     $ua = 'Foxberry-Importer/' . FOXBERRY_VERSION;
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         if ($ch !== false) {
+            $buffer = '';
+            $overflow = false;
+            $pinIp = str_contains($resolved['ip'], ':') ? ('[' . $resolved['ip'] . ']') : $resolved['ip'];
             $opts = [
-                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_RETURNTRANSFER => false,
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_TIMEOUT        => $timeout,
                 CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_USERAGENT      => $ua,
+                CURLOPT_RESOLVE        => [$resolved['host'] . ':' . $resolved['port'] . ':' . $pinIp],
+                CURLOPT_WRITEFUNCTION  => static function ($chHandle, string $chunk) use (&$buffer, &$overflow, $maxBytes): int {
+                    $len = strlen($chunk);
+                    if (strlen($buffer) + $len > $maxBytes) {
+                        $overflow = true;
+                        return 0;
+                    }
+                    $buffer .= $chunk;
+                    return $len;
+                },
             ];
             curl_setopt_array($ch, $opts);
-            $res = curl_exec($ch);
+            $ok = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
-            if (is_string($res) && $code >= 200 && $code < 300) {
-                return $res;
+            if ($ok && !$overflow && $code >= 200 && $code < 300) {
+                return $buffer;
             }
         }
         return null;
@@ -160,7 +216,7 @@ function bz_bi_parse_markdown_frontmatter(string $raw): array
 function bz_bi_parse_wordpress(string $xmlContent): array
 {
     libxml_use_internal_errors(true);
-    $xml = @simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA);
+    $xml = @simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
     if ($xml === false || empty($xml->channel->item)) {
         return [];
     }
@@ -232,7 +288,7 @@ function bz_bi_parse_wordpress(string $xmlContent): array
 function bz_bi_parse_lj(string $xmlContent): array
 {
     libxml_use_internal_errors(true);
-    $xml = @simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA);
+    $xml = @simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
     if ($xml === false) {
         return [];
     }
@@ -277,7 +333,7 @@ function bz_bi_parse_lj(string $xmlContent): array
 function bz_bi_parse_rss_atom(string $xmlContent, string $sourceName = ''): array
 {
     libxml_use_internal_errors(true);
-    $xml = @simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA);
+    $xml = @simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
     if ($xml === false) {
         return [];
     }
@@ -391,12 +447,17 @@ function bz_bi_import_records(array $records, array $actor, string $defaultStatu
             continue;
         }
         $extId = trim((string) ($rec['external_id'] ?? $rec['id'] ?? ''));
-        $srcUrl = trim((string) ($rec['source_url'] ?? $rec['original_url'] ?? $rec['url'] ?? ''));
+        $srcUrl = bz_safe_http_url((string) ($rec['source_url'] ?? $rec['original_url'] ?? $rec['url'] ?? ''));
         $rawDate = $rec['date'] ?? $rec['published_at'] ?? time();
         $ts = is_numeric($rawDate) ? (int) $rawDate : (strtotime((string) $rawDate) ?: time());
 
+        $format = (($rec['format'] ?? 'html') === 'markdown') ? 'markdown' : 'html';
         $short = (string) ($rec['short_story'] ?? $rec['body_html'] ?? $rec['content'] ?? $rec['body'] ?? $rec['text'] ?? '');
         $full = (string) ($rec['full_story'] ?? '');
+        if ($format === 'html' && function_exists('bz_sanitize_html')) {
+            $short = bz_sanitize_html($short);
+            $full = bz_sanitize_html($full);
+        }
         $title = trim((string) ($rec['title'] ?? $rec['subject'] ?? ''));
         if ($title === '') {
             $plain = trim((string) preg_replace('/\s+/u', ' ', strip_tags($short)));
@@ -413,11 +474,22 @@ function bz_bi_import_records(array $records, array $actor, string $defaultStatu
             continue;
         }
 
-        $format = (($rec['format'] ?? 'html') === 'markdown') ? 'markdown' : 'html';
         $author = trim((string) ($rec['author'] ?? '')) ?: bz_user_display_name($actor);
         $source = trim((string) ($rec['source'] ?? $rec['platform'] ?? ''));
-        $tags = bz_parse_tags($rec['tags'] ?? []);
+        $rawTags = $rec['tags'] ?? [];
+        $tags = (is_array($rawTags) || is_string($rawTags)) ? bz_parse_tags($rawTags) : [];
         $comments = is_array($rec['comments'] ?? null) ? $rec['comments'] : [];
+
+        // Фильтруем произвольные xfields (только безопасные скалярные ключи)
+        $cleanXfields = [];
+        if (is_array($rec['xfields'] ?? null)) {
+            foreach ($rec['xfields'] as $xk => $xv) {
+                $xkStr = (string) $xk;
+                if (preg_match('/^[a-zA-Z0-9_\-]{1,40}$/', $xkStr) && is_scalar($xv)) {
+                    $cleanXfields[$xkStr] = mb_substr((string) $xv, 0, 2000, 'UTF-8');
+                }
+            }
+        }
 
         $newId = $sql->insert([
             'table'  => 'news',
@@ -439,7 +511,7 @@ function bz_bi_import_records(array $records, array $actor, string $defaultStatu
                 'moderation_status' => $status,
                 'author_note'       => trim((string) ($rec['author_note'] ?? '')),
                 'format'            => $format,
-                'xfields'           => is_array($rec['xfields'] ?? null) ? $rec['xfields'] : [],
+                'xfields'           => $cleanXfields,
             ],
         ]);
 
@@ -515,13 +587,29 @@ bz_register_admin_page(
                 $upload = $_FILES['import_file'] ?? null;
                 $fileContent = '';
                 $fileName = '';
+                $maxUploadBytes = 20 * 1024 * 1024; // 20 МБ
                 if (is_array($upload) && ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && !empty($upload['tmp_name'])) {
-                    $fileContent = (string) @file_get_contents((string) $upload['tmp_name']);
-                    $fileName = (string) ($upload['name'] ?? '');
+                    $tmpPath = (string) $upload['tmp_name'];
+                    $upSize = (int) ($upload['size'] ?? 0);
+                    if (!is_uploaded_file($tmpPath)) {
+                        $flashErr = 'Некорректная загрузка файла.';
+                    } elseif ($upSize <= 0 || $upSize > $maxUploadBytes) {
+                        $flashErr = 'Размер файла импорта не должен превышать 20 МБ.';
+                    } else {
+                        $fileName = (string) ($upload['name'] ?? '');
+                        $upExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                        if ($upExt !== 'zip') {
+                            $fileContent = (string) @file_get_contents($tmpPath);
+                        } else {
+                            $fileContent = '__ZIP__';
+                        }
+                    }
                 }
                 $urlInput = trim((string) ($_POST['import_url'] ?? ''));
 
-                if ($activePlatform === 'wordpress') {
+                if ($flashErr !== '') {
+                    // ошибка валидации загрузки
+                } elseif ($activePlatform === 'wordpress') {
                     if ($fileContent === '') {
                         $flashErr = 'Загрузите файл WordPress WXR (.xml).';
                     } else {
@@ -571,10 +659,25 @@ bz_register_admin_page(
                         if ($ext === 'zip' && class_exists('ZipArchive') && !empty($upload['tmp_name'])) {
                             $zip = new ZipArchive();
                             if ($zip->open((string) $upload['tmp_name']) === true) {
-                                for ($i = 0; $i < $zip->numFiles; $i++) {
-                                    $nm = (string) $zip->getNameIndex($i);
-                                    if (preg_match('/\.(md|markdown)$/i', $nm) && !str_contains($nm, '__MACOSX')) {
-                                        $mdFiles[basename($nm)] = (string) $zip->getFromIndex($i);
+                                $maxZipFiles = 500;
+                                $maxEntryBytes = 2 * 1024 * 1024;
+                                $maxTotalBytes = 32 * 1024 * 1024;
+                                $totalBytes = 0;
+                                $limit = min($zip->numFiles, $maxZipFiles);
+                                for ($i = 0; $i < $limit; $i++) {
+                                    $nm = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+                                    if (str_contains($nm, '..') || str_contains($nm, '__MACOSX') || !preg_match('/\.(md|markdown)$/i', $nm)) {
+                                        continue;
+                                    }
+                                    $st = $zip->statIndex($i);
+                                    $eSize = is_array($st) ? (int) ($st['size'] ?? 0) : 0;
+                                    if ($eSize <= 0 || $eSize > $maxEntryBytes || ($totalBytes + $eSize) > $maxTotalBytes) {
+                                        continue;
+                                    }
+                                    $rawEntry = $zip->getFromIndex($i);
+                                    if (is_string($rawEntry) && strlen($rawEntry) <= $maxEntryBytes && ($totalBytes + strlen($rawEntry)) <= $maxTotalBytes) {
+                                        $totalBytes += strlen($rawEntry);
+                                        $mdFiles[$nm] = $rawEntry;
                                     }
                                 }
                                 $zip->close();
@@ -585,16 +688,21 @@ bz_register_admin_page(
                         foreach ($mdFiles as $fn => $mdRaw) {
                             $parsed = bz_bi_parse_markdown_frontmatter($mdRaw);
                             $m = $parsed['meta'];
+                            $metaTitle = is_scalar($m['title'] ?? null) ? trim((string) $m['title']) : '';
+                            $metaSource = is_scalar($m['source'] ?? null) ? trim((string) $m['source']) : '';
+                            $metaUrl = is_scalar($m['source_url'] ?? null) ? (string) $m['source_url'] : (is_scalar($m['url'] ?? null) ? (string) $m['url'] : '');
+                            $metaCat = is_scalar($m['category'] ?? null) ? trim((string) $m['category']) : '';
+                            $metaDate = is_scalar($m['date'] ?? null) ? $m['date'] : time();
                             $records[] = [
                                 'external_id' => 'md-' . sha1($fn . substr($parsed['body'], 0, 200)),
-                                'title'       => (string) ($m['title'] ?? pathinfo($fn, PATHINFO_FILENAME)),
-                                'date'        => $m['date'] ?? time(),
+                                'title'       => $metaTitle !== '' ? $metaTitle : pathinfo($fn, PATHINFO_FILENAME),
+                                'date'        => $metaDate,
                                 'short_story' => $parsed['body'],
                                 'format'      => 'markdown',
-                                'source'      => (string) ($m['source'] ?? 'Markdown'),
-                                'source_url'  => (string) ($m['source_url'] ?? $m['url'] ?? ''),
+                                'source'      => $metaSource !== '' ? $metaSource : 'Markdown',
+                                'source_url'  => bz_safe_http_url($metaUrl),
                                 'tags'        => $m['tags'] ?? [],
-                                'category'    => (string) ($m['category'] ?? ''),
+                                'category'    => $metaCat,
                             ];
                         }
                     }

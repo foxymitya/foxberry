@@ -27,13 +27,13 @@ function bz_audio_mime_for_ext(string $ext): string
 function bz_audio_safe_url(string $url): string
 {
     $trimmed = trim($url);
-    if ($trimmed === '') {
+    if ($trimmed === '' || preg_match('/[\s"\'\x00-\x1f<>]/', $trimmed)) {
         return '';
     }
-    if (preg_match('/^(javascript|vbscript|data):/i', preg_replace('/[\x00-\x20]+/', '', $trimmed) ?? '')) {
-        return '';
+    if (preg_match('#^/?data/attach/audio/[a-zA-Z0-9_\-./]+$#', $trimmed) && !str_contains($trimmed, '..')) {
+        return $trimmed;
     }
-    return $trimmed;
+    return bz_safe_http_url($trimmed);
 }
 
 function bz_audio_render_player(string $url, string $title = '', string $duration = '', string $mime = ''): string
@@ -132,12 +132,12 @@ bz_add_filter('admin_post_save', function (array $xfields, array $postData, arra
             $fi = @finfo_open(FILEINFO_MIME_TYPE);
             if ($fi !== false) {
                 $detectedMime = strtolower((string) @finfo_file($fi, (string) $upload['tmp_name']));
-                finfo_close($fi);
             }
         }
-        $mimeOk = ($detectedMime === '' || in_array($detectedMime, $allowedMimes, true));
+        // Fail-closed: отклоняем, если MIME не определён или не входит в белый список
+        $mimeOk = ($detectedMime !== '' && in_array($detectedMime, $allowedMimes, true));
 
-        if (in_array($ext, $allowedExt, true) && $mimeOk && $fileSize > 0 && $fileSize <= $maxBytes) {
+        if (is_uploaded_file((string) $upload['tmp_name']) && in_array($ext, $allowedExt, true) && $mimeOk && $fileSize > 0 && $fileSize <= $maxBytes) {
             $audioDir = rtrim(data_directory, '/\\') . '/attach/audio';
             if (!is_dir($audioDir)) {
                 @mkdir($audioDir, BZ_CHMOD_DIR, true);
@@ -147,12 +147,13 @@ bz_add_filter('admin_post_save', function (array $xfields, array $postData, arra
             if (!is_file($htPath)) {
                 @file_put_contents(
                     $htPath,
-                    "<FilesMatch \"\\.(mp3|m4a|ogg|wav|opus)$\">\n"
+                    "Options -Indexes -ExecCGI\n"
+                    . "<IfModule mod_headers.c>\n    Header set X-Content-Type-Options \"nosniff\"\n</IfModule>\n"
+                    . "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n"
+                    . "<IfModule !mod_authz_core.c>\n    Order deny,allow\n    Deny from all\n</IfModule>\n"
+                    . "<FilesMatch \"\\.(mp3|m4a|ogg|wav|opus)$\">\n"
                     . "    <IfModule mod_authz_core.c>\n        Require all granted\n    </IfModule>\n"
-                    . "    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Allow from all\n    </IfModule>\n"
-                    . "</FilesMatch>\n"
-                    . "<FilesMatch \"\\.php$\">\n"
-                    . "    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n"
+                    . "    <IfModule !mod_authz_core.c>\n        Allow from all\n    </IfModule>\n"
                     . "</FilesMatch>\n"
                 );
             }
@@ -163,6 +164,7 @@ bz_add_filter('admin_post_save', function (array $xfields, array $postData, arra
 
             if (@move_uploaded_file((string) $upload['tmp_name'], $destPath)) {
                 $audioUrl = bz_url('data/attach/audio/' . $uniqueName);
+                bz_audit_log('audio_upload', 'Загружен аудиофайл: ' . $uniqueName);
                 $audioMime = bz_audio_mime_for_ext($ext);
                 $audioSize = $fileSize;
             }
@@ -256,16 +258,19 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
     if ($fileSize <= 0 || $fileSize > $maxBytes) {
         return ['ok' => false, 'error' => 'Размер файла должен быть от 1 байта до 50 МБ.', 'audio' => []];
     }
+    $tmpPath = (string) $upload['tmp_name'];
+    if (!is_uploaded_file($tmpPath)) {
+        return ['ok' => false, 'error' => 'Некорректная загрузка файла.', 'audio' => []];
+    }
     $detectedMime = '';
     if (function_exists('finfo_open')) {
         $fi = @finfo_open(FILEINFO_MIME_TYPE);
         if ($fi !== false) {
-            $detectedMime = strtolower((string) @finfo_file($fi, (string) $upload['tmp_name']));
-            finfo_close($fi);
+            $detectedMime = strtolower((string) @finfo_file($fi, $tmpPath));
         }
     }
-    if ($detectedMime !== '' && !in_array($detectedMime, $allowedMimes, true)) {
-        return ['ok' => false, 'error' => 'Недопустимый MIME-тип аудиофайла (' . $detectedMime . ').', 'audio' => []];
+    if ($detectedMime === '' || !in_array($detectedMime, $allowedMimes, true)) {
+        return ['ok' => false, 'error' => 'Недопустимый или нераспознанный MIME-тип аудиофайла.', 'audio' => []];
     }
 
     $audioDir = rtrim(data_directory, '/\\') . '/attach/audio';
@@ -276,12 +281,13 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
     if (!is_file($htPath)) {
         @file_put_contents(
             $htPath,
-            "<FilesMatch \"\\.(mp3|m4a|ogg|wav|opus)$\">\n"
+            "Options -Indexes -ExecCGI\n"
+            . "<IfModule mod_headers.c>\n    Header set X-Content-Type-Options \"nosniff\"\n</IfModule>\n"
+            . "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\n    Order deny,allow\n    Deny from all\n</IfModule>\n"
+            . "<FilesMatch \"\\.(mp3|m4a|ogg|wav|opus)$\">\n"
             . "    <IfModule mod_authz_core.c>\n        Require all granted\n    </IfModule>\n"
-            . "    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Allow from all\n    </IfModule>\n"
-            . "</FilesMatch>\n"
-            . "<FilesMatch \"\\.php$\">\n"
-            . "    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n"
+            . "    <IfModule !mod_authz_core.c>\n        Allow from all\n    </IfModule>\n"
             . "</FilesMatch>\n"
         );
     }
@@ -289,12 +295,11 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
     $baseSlug = bz_slugify(pathinfo($origName, PATHINFO_FILENAME));
     $uniqueName = date('Ymd-His') . '-' . substr(bin2hex(random_bytes(4)), 0, 8) . '-' . mb_substr($baseSlug, 0, 40, 'UTF-8') . '.' . $ext;
     $destPath = $audioDir . '/' . $uniqueName;
-    $tmpPath = (string) $upload['tmp_name'];
-    $moved = is_uploaded_file($tmpPath) ? @move_uploaded_file($tmpPath, $destPath) : @copy($tmpPath, $destPath);
 
-    if (!$moved) {
+    if (!@move_uploaded_file($tmpPath, $destPath)) {
         return ['ok' => false, 'error' => 'Не удалось сохранить аудиофайл на диск.', 'audio' => []];
     }
+    bz_audit_log('audio_upload', 'Загружен аудиофайл через API: ' . $uniqueName);
 
     return [
         'ok'    => true,

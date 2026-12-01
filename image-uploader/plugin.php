@@ -14,6 +14,49 @@
  * @license GPL-2.0-or-later
  */
 
+function bz_img_safe_url(string $url): string
+{
+    $trimmed = trim($url);
+    if ($trimmed === '' || preg_match('/[\s,"\'\x00-\x1f<>]/', $trimmed)) {
+        return '';
+    }
+    if (preg_match('#^/?data/upimages/[a-zA-Z0-9_\-./]+$#', $trimmed) && !str_contains($trimmed, '..')) {
+        return $trimmed;
+    }
+    $http = bz_safe_http_url($trimmed);
+    if ($http !== '' && !preg_match('/[\s,]/', $http)) {
+        return $http;
+    }
+    return '';
+}
+
+function bz_img_sanitize_cover(array $cover): ?array
+{
+    $url = bz_img_safe_url((string) ($cover['url'] ?? ''));
+    if ($url === '') {
+        return null;
+    }
+    $cleanVariants = [];
+    if (is_array($cover['variants'] ?? null)) {
+        foreach (['large', 'medium', 'cover', 'thumb'] as $vk) {
+            if (!empty($cover['variants'][$vk])) {
+                $safeV = bz_img_safe_url((string) $cover['variants'][$vk]);
+                if ($safeV !== '') {
+                    $cleanVariants[$vk] = $safeV;
+                }
+            }
+        }
+    }
+    return [
+        'url'      => $url,
+        'alt'      => mb_substr(trim((string) ($cover['alt'] ?? '')), 0, 200, 'UTF-8'),
+        'mode'     => (($cover['mode'] ?? 'cover') === 'original') ? 'original' : 'cover',
+        'width'    => max(0, (int) ($cover['width'] ?? 0)),
+        'height'   => max(0, (int) ($cover['height'] ?? 0)),
+        'variants' => $cleanVariants,
+    ];
+}
+
 function bz_img_ensure_htaccess(string $dir): void
 {
     if (!is_dir($dir)) {
@@ -23,12 +66,13 @@ function bz_img_ensure_htaccess(string $dir): void
     if (!is_file($ht)) {
         @file_put_contents(
             $ht,
-            "<FilesMatch \"\\.(jpe?g|png|webp|gif)$\">\n"
+            "Options -Indexes -ExecCGI\n"
+            . "<IfModule mod_headers.c>\n    Header set X-Content-Type-Options \"nosniff\"\n</IfModule>\n"
+            . "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\n    Order deny,allow\n    Deny from all\n</IfModule>\n"
+            . "<FilesMatch \"\\.(jpe?g|png|webp|gif)$\">\n"
             . "    <IfModule mod_authz_core.c>\n        Require all granted\n    </IfModule>\n"
-            . "    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Allow from all\n    </IfModule>\n"
-            . "</FilesMatch>\n"
-            . "<FilesMatch \"\\.(php|phtml|phar|svg|html?)$\">\n"
-            . "    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n"
+            . "    <IfModule !mod_authz_core.c>\n        Allow from all\n    </IfModule>\n"
             . "</FilesMatch>\n"
         );
     }
@@ -58,6 +102,9 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
     }
 
     $tmpPath = (string) $file['tmp_name'];
+    if (!is_uploaded_file($tmpPath)) {
+        return ['ok' => false, 'error' => 'Некорректная загрузка файла.', 'image' => []];
+    }
     $allowedMimes = [
         'image/jpeg' => 'jpg',
         'image/png'  => 'png',
@@ -71,7 +118,6 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
         $finfo = @finfo_open(FILEINFO_MIME_TYPE);
         if ($finfo !== false) {
             $detectedMime = (string) @finfo_file($finfo, $tmpPath);
-            @finfo_close($finfo);
         }
     }
     $imgInfo = @getimagesize($tmpPath);
@@ -85,8 +131,8 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
 
     $origW = (int) $imgInfo[0];
     $origH = (int) $imgInfo[1];
-    if ($origW > 6000 || $origH > 6000) {
-        return ['ok' => false, 'error' => 'Превышено максимальное разрешение исходника (6000x6000).', 'image' => []];
+    if ($origW > 4096 || $origH > 4096) {
+        return ['ok' => false, 'error' => 'Превышено максимальное разрешение исходника (4096x4096).', 'image' => []];
     }
 
     $ym = date('Y-m');
@@ -117,11 +163,11 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
     if (!$srcImg) {
         $canonExt = $allowedMimes[$gisMime];
         $destFile = $targetDir . '/' . $uid . '.' . $canonExt;
-        $moved = is_uploaded_file($tmpPath) ? @move_uploaded_file($tmpPath, $destFile) : @copy($tmpPath, $destFile);
-        if (!$moved) {
+        if (!@move_uploaded_file($tmpPath, $destFile)) {
             return ['ok' => false, 'error' => 'Не удалось сохранить изображение на диск.', 'image' => []];
         }
         $url = bz_url($relPrefix . '.' . $canonExt);
+        bz_audit_log('image_upload', 'Загружено изображение: ' . $uid . '.' . $canonExt);
         return [
             'ok'    => true,
             'error' => '',
@@ -147,7 +193,6 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
             default => false,
         };
         if ($rotated !== false) {
-            imagedestroy($srcImg);
             $srcImg = $rotated;
             $origW = imagesx($srcImg);
             $origH = imagesy($srcImg);
@@ -211,35 +256,34 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
     if ($saveGd($imLarge, $targetDir . '/' . $uid . '-large.' . $outExt)) {
         $variants['large'] = bz_url($relPrefix . '-large.' . $outExt);
     }
-    imagedestroy($imLarge);
+    unset($imLarge);
 
     // medium (900px)
     [$imMed] = $resizeFit($srcImg, $origW, $origH, 900);
     if ($saveGd($imMed, $targetDir . '/' . $uid . '-medium.' . $outExt)) {
         $variants['medium'] = bz_url($relPrefix . '-medium.' . $outExt);
     }
-    imagedestroy($imMed);
+    unset($imMed);
 
     // cover (1200x675, 16:9 центр)
     $imCov = $cropCover($srcImg, $origW, $origH, 1200, 675);
     if ($saveGd($imCov, $targetDir . '/' . $uid . '-cover.' . $outExt)) {
         $variants['cover'] = bz_url($relPrefix . '-cover.' . $outExt);
     }
-    imagedestroy($imCov);
+    unset($imCov);
 
     // thumb (480px)
     [$imTh] = $resizeFit($srcImg, $origW, $origH, 480);
     if ($saveGd($imTh, $targetDir . '/' . $uid . '-thumb.' . $outExt)) {
         $variants['thumb'] = bz_url($relPrefix . '-thumb.' . $outExt);
     }
-    imagedestroy($imTh);
-
-    imagedestroy($srcImg);
+    unset($imTh, $srcImg);
 
     $mainUrl = $variants['medium'] ?? $variants['large'] ?? $variants['cover'] ?? '';
     if ($mainUrl === '') {
         return ['ok' => false, 'error' => 'Не удалось сохранить оптимизированное изображение.', 'image' => []];
     }
+    bz_audit_log('image_upload', 'Загружено и оптимизировано изображение: ' . $uid . '.' . $outExt);
 
     return [
         'ok'    => true,
@@ -257,12 +301,16 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
 
 function bz_img_render_cover(array $cover, string $fallbackAlt = ''): string
 {
-    $variants = is_array($cover['variants'] ?? null) ? $cover['variants'] : [];
-    $mode = (string) ($cover['mode'] ?? 'cover');
-    $alt = trim((string) ($cover['alt'] ?? '')) ?: $fallbackAlt;
+    $clean = bz_img_sanitize_cover($cover);
+    if ($clean === null) {
+        return '';
+    }
+    $variants = $clean['variants'];
+    $mode = $clean['mode'];
+    $alt = $clean['alt'] !== '' ? $clean['alt'] : $fallbackAlt;
 
     if ($mode === 'cover' && !empty($variants['cover'])) {
-        $src = (string) $variants['cover'];
+        $src = $variants['cover'];
         $srcsetParts = [];
         if (!empty($variants['thumb'])) {
             $srcsetParts[] = bz_e($variants['thumb']) . ' 480w';
@@ -270,7 +318,7 @@ function bz_img_render_cover(array $cover, string $fallbackAlt = ''): string
         $srcsetParts[] = bz_e($variants['cover']) . ' 1200w';
         $wrapClass = 'bz-cover-wrap bz-cover-16x9';
     } else {
-        $src = (string) ($variants['medium'] ?? $variants['large'] ?? ($cover['url'] ?? ''));
+        $src = (string) ($variants['medium'] ?? $variants['large'] ?? $clean['url']);
         if ($src === '') {
             return '';
         }
@@ -317,7 +365,7 @@ bz_add_filter('post_before_content', function (string $html, array $post): strin
 bz_add_action('admin_post_form', function (?array $post): void {
     $xf = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
     $cover = is_array($xf['cover_image'] ?? null) ? $xf['cover_image'] : [];
-    $coverUrl = (string) ($cover['variants']['thumb'] ?? $cover['url'] ?? '');
+    $coverUrl = bz_img_safe_url((string) ($cover['variants']['thumb'] ?? $cover['url'] ?? ''));
     $coverMode = (string) ($cover['mode'] ?? 'cover');
     $coverAlt = (string) ($cover['alt'] ?? '');
     $jsUrl = bz_plugin_url('image-uploader', 'admin.js');
@@ -424,7 +472,10 @@ bz_add_filter('api_serialize_post', function (array $payload, array $post): arra
 bz_add_filter('api_save_post', function (array $xfields, array $data): array {
     if (array_key_exists('cover_image', $data)) {
         if (is_array($data['cover_image']) && !empty($data['cover_image']['url'])) {
-            $xfields['cover_image'] = $data['cover_image'];
+            $cleanCover = bz_img_sanitize_cover($data['cover_image']);
+            if ($cleanCover !== null) {
+                $xfields['cover_image'] = $cleanCover;
+            }
         } elseif ($data['cover_image'] === null || $data['cover_image'] === '') {
             unset($xfields['cover_image']);
         }

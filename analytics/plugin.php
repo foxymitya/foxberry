@@ -45,14 +45,15 @@ bz_register_admin_page(
                     $flashErr = 'Неверный формат Google Analytics 4 ID (ожидается G-XXXXXXXXXX).';
                 } elseif ($ym !== '' && !preg_match('/^\d{5,12}$/', $ym)) {
                     $flashErr = 'Неверный формат ID Яндекс.Метрики (ожидается 5–12 цифр).';
-                } elseif ($src !== '' && !preg_match('#^https?://#i', $src)) {
-                    $flashErr = 'URL скрипта Plausible/Umami должен начинаться с https://.';
+                } elseif ($src !== '' && bz_safe_http_url($src) === '') {
+                    $flashErr = 'URL скрипта Plausible/Umami должен быть корректным http(s)-адресом.';
                 } else {
+                    $safeSrc = $src !== '' ? bz_safe_http_url($src) : '';
                     $s = [
                         'ga4_id'           => $ga4,
                         'ym_id'            => $ym,
                         'ym_webvisor'      => !empty($_POST['ym_webvisor']),
-                        'custom_src'       => $src,
+                        'custom_src'       => $safeSrc,
                         'plausible_domain' => $dom,
                         'umami_website_id' => $uma,
                         'skip_logged_in'   => !empty($_POST['skip_logged_in']),
@@ -143,8 +144,9 @@ bz_add_filter('head_html', function (string $html): string {
             . '<noscript><div><img src="https://mc.yandex.ru/watch/' . $yid . '" style="position:absolute;left:-9999px;" alt=""></div></noscript>';
     }
 
-    if ($s['custom_src'] !== '' && preg_match('#^https?://#i', $s['custom_src'])) {
-        $attrs = ' defer src="' . bz_e($s['custom_src']) . '"';
+    $safeCustomSrc = $s['custom_src'] !== '' ? bz_safe_http_url($s['custom_src']) : '';
+    if ($safeCustomSrc !== '') {
+        $attrs = ' defer src="' . bz_e($safeCustomSrc) . '"';
         if ($s['plausible_domain'] !== '') {
             $attrs .= ' data-domain="' . bz_e($s['plausible_domain']) . '"';
         }

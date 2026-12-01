@@ -42,9 +42,21 @@
                 }, 1800);
             };
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url).then(done, done);
+                navigator.clipboard.writeText(url).then(done).catch(function () {});
             } else {
-                done();
+                try {
+                    var ta = document.createElement('textarea');
+                    ta.value = url;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    if (document.execCommand('copy')) {
+                        done();
+                    }
+                    document.body.removeChild(ta);
+                } catch (err) {}
             }
             hitShare(postId, net, bar);
             return;

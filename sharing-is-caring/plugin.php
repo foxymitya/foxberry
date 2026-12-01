@@ -43,39 +43,69 @@ bz_add_action('public_request', function (array $get, array $server): void {
         exit;
     }
 
-    $rows = $sql->select(['table' => 'news', 'where' => ['id' => $postId], 'limit' => [0, 1]]);
-    if (empty($rows)) {
-        http_response_code(404);
-        echo json_encode(['ok' => false, 'error' => 'not_found']);
+    // Серверный IP rate-limit против cookie-less спама (макс. 30 репостов за 60 сек с одного IP)
+    $rlBucket = 'share_hit:' . bz_client_ip();
+    if (function_exists('bz_rate_limit_blocked') && bz_rate_limit_blocked($rlBucket, 30, 60)) {
+        http_response_code(429);
+        echo json_encode(['ok' => false, 'error' => 'rate_limited']);
         exit;
     }
 
-    $post = $rows[0];
-    if (!bz_is_post_publicly_visible($post)) {
-        http_response_code(404);
-        echo json_encode(['ok' => false, 'error' => 'not_found']);
+    $lockDir = rtrim(cache_directory, '/\\');
+    if (!is_dir($lockDir)) {
+        @mkdir($lockDir, BZ_CHMOD_DIR, true);
+    }
+    $lockFp = @fopen($lockDir . '/share_hit.lock', 'c+b');
+    if ($lockFp === false || !flock($lockFp, LOCK_EX)) {
+        if ($lockFp !== false) {
+            fclose($lockFp);
+        }
+        http_response_code(503);
+        echo json_encode(['ok' => false, 'error' => 'busy']);
         exit;
     }
-    $xfields = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
-    $count = (int) ($xfields['shares_count'] ?? 0);
-    $byNet = is_array($xfields['shares_by_net'] ?? null) ? $xfields['shares_by_net'] : [];
 
-    // Анти-спам: 1 засчитанный шэр на (post_id, network) за сессию
-    $sessKey = $postId . ':' . $net;
-    if (!isset($_SESSION['bz_shared']) || !is_array($_SESSION['bz_shared'])) {
-        $_SESSION['bz_shared'] = [];
-    }
-    if (empty($_SESSION['bz_shared'][$sessKey])) {
-        $count++;
-        $byNet[$net] = (int) ($byNet[$net] ?? 0) + 1;
-        $xfields['shares_count'] = $count;
-        $xfields['shares_by_net'] = $byNet;
-        $sql->update([
-            'table'  => 'news',
-            'where'  => ['id' => $postId],
-            'values' => ['xfields' => $xfields],
-        ]);
-        $_SESSION['bz_shared'][$sessKey] = time();
+    try {
+        $rows = $sql->select(['table' => 'news', 'where' => ['id' => $postId], 'limit' => [0, 1]]);
+        if (empty($rows)) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'not_found']);
+            exit;
+        }
+
+        $post = $rows[0];
+        if (!bz_is_post_publicly_visible($post)) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'not_found']);
+            exit;
+        }
+        $xfields = is_array($post['xfields'] ?? null) ? $post['xfields'] : [];
+        $count = (int) ($xfields['shares_count'] ?? 0);
+        $byNet = is_array($xfields['shares_by_net'] ?? null) ? $xfields['shares_by_net'] : [];
+
+        // Анти-спам: 1 засчитанный шэр на (post_id, network) за сессию + серверный rate-limit по IP
+        $sessKey = $postId . ':' . $net;
+        if (!isset($_SESSION['bz_shared']) || !is_array($_SESSION['bz_shared'])) {
+            $_SESSION['bz_shared'] = [];
+        }
+        if (empty($_SESSION['bz_shared'][$sessKey])) {
+            if (function_exists('bz_rate_limit_hit')) {
+                bz_rate_limit_hit($rlBucket, 60);
+            }
+            $count++;
+            $byNet[$net] = (int) ($byNet[$net] ?? 0) + 1;
+            $xfields['shares_count'] = $count;
+            $xfields['shares_by_net'] = $byNet;
+            $sql->update([
+                'table'  => 'news',
+                'where'  => ['id' => $postId],
+                'values' => ['xfields' => $xfields],
+            ]);
+            $_SESSION['bz_shared'][$sessKey] = time();
+        }
+    } finally {
+        flock($lockFp, LOCK_UN);
+        fclose($lockFp);
     }
 
     echo json_encode(['ok' => true, 'shares_count' => $count, 'shares_by_net' => $byNet]);
@@ -104,6 +134,14 @@ bz_add_filter('post_after_content', function (string $html, array $post, string 
     }
 
     $url = bz_url('index.php?id=' . $postId);
+    if (!preg_match('#^https?://#i', $url)) {
+        $isHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+            || (int) ($_SERVER['SERVER_PORT'] ?? 80) === 443;
+        $host = trim((string) ($_SERVER['HTTP_HOST'] ?? ''));
+        if ($host !== '' && preg_match('/^[a-zA-Z0-9\.\-:\[\]]+$/', $host)) {
+            $url = ($isHttps ? 'https://' : 'http://') . $host . '/' . ltrim($url, '/');
+        }
+    }
     $title = (string) ($post['title'] ?? bz_config('site_title', 'Foxberry'));
     $encUrl = rawurlencode($url);
     $encTitle = rawurlencode($title);
@@ -173,10 +211,13 @@ bz_register_admin_page(
                     $config['plugins_settings'] = [];
                 }
                 $config['plugins_settings']['sharing'] = $s;
-                bz_save_config($config);
-                bz_cache_clear();
-                bz_audit_log('settings_update', 'Обновлены настройки плагина sharing-is-caring');
-                $flashOk = 'Настройки кнопок «Поделиться» сохранены.';
+                if (bz_save_config($config)) {
+                    bz_cache_clear();
+                    bz_audit_log('settings_update', 'Обновлены настройки плагина sharing-is-caring', $currentUser);
+                    $flashOk = 'Настройки кнопок «Поделиться» сохранены.';
+                } else {
+                    $flashErr = 'Не удалось сохранить data/config.php.';
+                }
             }
         }
         $nets = (array) ($s['networks'] ?? []);

@@ -40,8 +40,8 @@
           || document.querySelector('textarea[name="short_story"]');
 
         if (target) {
-          var start = target.selectionStart || target.value.length;
-          var end = target.selectionEnd || target.value.length;
+          var start = typeof target.selectionStart === 'number' ? target.selectionStart : target.value.length;
+          var end = typeof target.selectionEnd === 'number' ? target.selectionEnd : target.value.length;
           target.value = target.value.substring(0, start) + snippet + target.value.substring(end);
           target.focus();
         }

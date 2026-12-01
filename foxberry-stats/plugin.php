@@ -103,6 +103,10 @@ bz_add_action('public_request', function (array $get, array $server): void {
         return; // Не накручиваем визиты залогиненными админами/авторами
     }
 
+    $statsDir = dirname(bz_stats_file());
+    if (!is_dir($statsDir)) {
+        @mkdir($statsDir, BZ_CHMOD_DIR, true);
+    }
     $lockFp = @fopen(bz_stats_file() . '.lock', 'c+b');
     if ($lockFp === false || !flock($lockFp, LOCK_EX)) {
         if ($lockFp !== false) {
@@ -158,9 +162,26 @@ bz_register_admin_page(
             if (!bz_csrf_verify()) {
                 $flashErr = 'Ошибка CSRF.';
             } else {
-                bz_stats_save(['daily' => [], 'referrers' => [], 'bots' => [], 'total_human' => 0, 'total_bots' => 0]);
-                bz_audit_log('stats_reset', 'Сброшена статистика визитов, рефереров и роботов');
-                $flashOk = 'Статистика визитов, источников и роботов сброшена.';
+                $statsDir = dirname(bz_stats_file());
+                if (!is_dir($statsDir)) {
+                    @mkdir($statsDir, BZ_CHMOD_DIR, true);
+                }
+                $lockFp = @fopen(bz_stats_file() . '.lock', 'c+b');
+                if ($lockFp !== false && flock($lockFp, LOCK_EX)) {
+                    try {
+                        bz_stats_save(['daily' => [], 'referrers' => [], 'bots' => [], 'total_human' => 0, 'total_bots' => 0]);
+                    } finally {
+                        flock($lockFp, LOCK_UN);
+                        fclose($lockFp);
+                    }
+                    bz_audit_log('stats_reset', 'Сброшена статистика визитов, рефереров и роботов', $currentUser);
+                    $flashOk = 'Статистика визитов, источников и роботов сброшена.';
+                } else {
+                    if ($lockFp !== false) {
+                        fclose($lockFp);
+                    }
+                    $flashErr = 'Не удалось получить блокировку файла статистики.';
+                }
             }
         }
 
