@@ -246,6 +246,7 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
     $origName = (string) ($upload['name'] ?? '');
     $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
     $allowedExt = ['mp3', 'm4a', 'ogg', 'wav', 'opus'];
+    $allowedMimes = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'video/mp4', 'audio/ogg', 'application/ogg', 'audio/wav', 'audio/x-wav', 'audio/opus', 'audio/webm'];
     $maxBytes = 50 * 1024 * 1024; // 50 МБ
     $fileSize = (int) ($upload['size'] ?? 0);
 
@@ -254,6 +255,17 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
     }
     if ($fileSize <= 0 || $fileSize > $maxBytes) {
         return ['ok' => false, 'error' => 'Размер файла должен быть от 1 байта до 50 МБ.', 'audio' => []];
+    }
+    $detectedMime = '';
+    if (function_exists('finfo_open')) {
+        $fi = @finfo_open(FILEINFO_MIME_TYPE);
+        if ($fi !== false) {
+            $detectedMime = strtolower((string) @finfo_file($fi, (string) $upload['tmp_name']));
+            finfo_close($fi);
+        }
+    }
+    if ($detectedMime !== '' && !in_array($detectedMime, $allowedMimes, true)) {
+        return ['ok' => false, 'error' => 'Недопустимый MIME-тип аудиофайла (' . $detectedMime . ').', 'audio' => []];
     }
 
     $audioDir = rtrim(data_directory, '/\\') . '/attach/audio';
