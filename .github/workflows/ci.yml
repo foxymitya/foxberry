@@ -74,3 +74,27 @@ jobs:
           echo "All core smoke tests PASSED on PHP " . PHP_VERSION . PHP_EOL;
           '
           rm -f data/config.php
+
+      - name: Lint official plugins & themes branches (PHP & JSON)
+        run: |
+          set -e
+          if git fetch --depth=1 origin plugins themes 2>/dev/null; then
+            rm -rf /tmp/ci-plugins /tmp/ci-themes
+            mkdir -p /tmp/ci-plugins /tmp/ci-themes
+            git archive origin/plugins | tar -x -C /tmp/ci-plugins
+            git archive origin/themes  | tar -x -C /tmp/ci-themes
+            find /tmp/ci-plugins -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+            php -r '
+            foreach (["/tmp/ci-plugins", "/tmp/ci-themes"] as $dir) {
+                $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
+                foreach ($it as $f) {
+                    if ($f->getExtension() !== "json") continue;
+                    json_decode(file_get_contents($f->getPathname()), true, 512, JSON_THROW_ON_ERROR);
+                    echo "OK JSON: " . $f->getPathname() . PHP_EOL;
+                }
+            }
+            '
+            rm -rf /tmp/ci-plugins /tmp/ci-themes
+          else
+            echo "Skipping plugins/themes branch lint (branches not present on remote)."
+          fi
