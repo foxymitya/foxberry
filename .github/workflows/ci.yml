@@ -30,19 +30,32 @@ jobs:
           set -e
           find . -path './.git' -prune -o -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Validate plugin.json manifests
+      - name: Validate plugin.json manifests and lang/*.json
         run: |
           php -r '
           $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("."));
           foreach ($it as $f) {
               if ($f->getExtension() !== "json" || str_contains($f->getPathname(), "/.git/")) continue;
               $data = json_decode(file_get_contents($f->getPathname()), true, 512, JSON_THROW_ON_ERROR);
-              foreach (["name", "slug", "version", "author", "license"] as $key) {
-                  if (empty($data[$key])) {
-                      fwrite(STDERR, "Missing $key in " . $f->getPathname() . PHP_EOL);
-                      exit(1);
+              if ($f->getFilename() === "plugin.json") {
+                  foreach (["name", "slug", "version", "author", "license"] as $key) {
+                      if (empty($data[$key])) {
+                          fwrite(STDERR, "Missing $key in " . $f->getPathname() . PHP_EOL);
+                          exit(1);
+                      }
                   }
+                  echo "OK plugin manifest: " . $f->getPathname() . PHP_EOL;
+              } else {
+                  echo "OK JSON: " . $f->getPathname() . PHP_EOL;
               }
-              echo "OK plugin manifest: " . $f->getPathname() . PHP_EOL;
+          }
+          foreach (glob("*/lang", GLOB_ONLYDIR) as $langDir) {
+              $en = json_decode(file_get_contents("$langDir/en.json"), true, 512, JSON_THROW_ON_ERROR);
+              $ru = json_decode(file_get_contents("$langDir/ru.json"), true, 512, JSON_THROW_ON_ERROR);
+              if (array_diff(array_keys($en), array_keys($ru)) || array_diff(array_keys($ru), array_keys($en))) {
+                  fwrite(STDERR, "i18n key mismatch in $langDir\n");
+                  exit(1);
+              }
+              echo "OK i18n parity: $langDir (" . count($en) . " keys)" . PHP_EOL;
           }
           '
