@@ -74,7 +74,7 @@
                 </span>
                 <span class="ri-px88-txt"><strong>RSS 2.0</strong><span>SYNDICATE</span></span>
             </a>
-            <a class="ri-px88 ri-px88-olive" href="{admin-url}" title="Панель управления">
+            <a class="ri-px88 ri-px88-olive" href="{admin-url}" title="{t:ri.tab_admin}">
                 <span class="ri-px88-ico">
                     <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
                         <rect x="1" y="1" width="6" height="6" fill="#eef2e6"/>
@@ -99,7 +99,7 @@
             </span>
         </div>
         <div class="ri-px88-counter-wrap">
-            <div class="ri-px88-counter" title="Статистика архива">
+            <div class="ri-px88-counter" title="{t:sidebar.stats}">
                 <span class="ri-px88-c-head">ARCHIVE</span>
                 <span class="ri-px88-c-lcd">{stats-posts} / {stats-comments}</span>
             </div>

@@ -11,8 +11,17 @@
   "ri.rail_random": "ランダム記事",
   "ri.rail_top": "先頭へ戻る",
   "ri.fav_add": "お気に入りに追加",
+  "ri.fav_remove": "お気に入りから削除",
   "ri.note_from_future": "未来の著者からのメモ",
   "ri.about_archive": "アーカイブについて",
   "ri.posts_in_archive": "アーカイブ記事数",
-  "ri.links_banners": "リンク＆バナー"
+  "ri.links_banners": "リンク＆バナー",
+  "ri.show_all": "すべて表示",
+  "ri.fav_count_prefix": "このページのお気に入り記事:",
+  "ri.fav_empty": "このページにはまだお気に入り記事がありません。記事カードのハートを押してください。",
+  "ri.notes_count_prefix": "著者ノート付きの記事:",
+  "ri.notes_empty": "このページには著者ノート付きの記事がありません。",
+  "ri.toast_fav_add": "お気に入りに追加しました",
+  "ri.toast_fav_remove": "お気に入りから削除しました",
+  "ri.toast_no_note": "この記事には著者ノートがありません"
 }

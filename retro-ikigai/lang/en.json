@@ -11,8 +11,17 @@
   "ri.rail_random": "Random post",
   "ri.rail_top": "Back to top",
   "ri.fav_add": "Add to favorites",
+  "ri.fav_remove": "Remove from favorites",
   "ri.note_from_future": "Note from the author",
   "ri.about_archive": "About this archive",
   "ri.posts_in_archive": "Posts in archive",
-  "ri.links_banners": "Links & banners"
+  "ri.links_banners": "Links & banners",
+  "ri.show_all": "Show all",
+  "ri.fav_count_prefix": "Favorite posts on this page:",
+  "ri.fav_empty": "No favorite posts on this page yet. Click the heart icon on any post card.",
+  "ri.notes_count_prefix": "Posts with author's notes:",
+  "ri.notes_empty": "No posts with author's notes on this page.",
+  "ri.toast_fav_add": "Added to favorites",
+  "ri.toast_fav_remove": "Removed from favorites",
+  "ri.toast_no_note": "This post has no author's note"
 }

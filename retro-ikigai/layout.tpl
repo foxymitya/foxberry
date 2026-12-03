@@ -71,7 +71,7 @@
                     <p class="ri-site-subtitle">{site-subtitle}</p>
                 </div>
                 <!-- Пиксельный домик (inline SVG) -->
-                <a class="ri-pixel-house" href="{base-url}" title="{site-title}" aria-label="На главную">
+                <a class="ri-pixel-house" href="{base-url}" title="{site-title}" aria-label="{t:ri.tab_home}">
                     <svg width="46" height="42" viewBox="0 0 16 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
                         <rect x="7" y="1" width="2" height="1" fill="#8c5848"/>
                         <rect x="5" y="2" width="6" height="1" fill="#9c6452"/>
@@ -104,7 +104,17 @@
 
         <!-- Основная кремовая область: левые закладки + лента + сайдбар -->
         <div class="ri-body-shell">
-            <aside class="ri-bookmark-rail" aria-label="{t:ri.rail_aria}">
+            <aside class="ri-bookmark-rail" aria-label="{t:ri.rail_aria}"
+                data-fav-add="{t:ri.fav_add}"
+                data-fav-remove="{t:ri.fav_remove}"
+                data-show-all="{t:ri.show_all}"
+                data-fav-count-prefix="{t:ri.fav_count_prefix}"
+                data-fav-empty="{t:ri.fav_empty}"
+                data-notes-count-prefix="{t:ri.notes_count_prefix}"
+                data-notes-empty="{t:ri.notes_empty}"
+                data-toast-fav-add="{t:ri.toast_fav_add}"
+                data-toast-fav-remove="{t:ri.toast_fav_remove}"
+                data-toast-no-note="{t:ri.toast_no_note}">
                 <button type="button" class="ri-rail-tab" data-ri-action="favorites" data-tooltip="{t:ri.rail_favorites}" title="{t:ri.rail_favorites}" aria-pressed="false">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="#c47a74" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.4C2.5 4.4 4.1 3 6 3c1.1 0 2 .6 2 1.4C8 3.6 8.9 3 10 3c1.9 0 3.5 1.4 3.5 3.6C13.5 10.6 8 14 8 14z"/></svg>
                     <span class="ri-rail-badge" data-ri-fav-count hidden>0</span>

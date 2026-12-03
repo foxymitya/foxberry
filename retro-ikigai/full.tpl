@@ -26,10 +26,10 @@
                     <div class="ri-postcard-head">
                         <span class="ri-sakura-icon" aria-hidden="true">&#10048;</span>
                         <strong>{t:ri.note_from_future}</strong>
-                        <span class="ri-postcard-state" data-ri-state>{t:spoiler.hidden}</span>
+                        <span class="ri-postcard-state" data-ri-state data-hidden-label="{t:spoiler.hidden}" data-shown-label="{t:spoiler.shown}">{t:spoiler.hidden}</span>
                     </div>
                     <div class="ri-postcard-text">{author-note}</div>
-                    <button type="button" class="ri-pill-btn ri-pill-sakura" data-ri-toggle aria-expanded="false">
+                    <button type="button" class="ri-pill-btn ri-pill-sakura" data-ri-toggle data-reveal-text="{t:spoiler.reveal}" data-hide-text="{t:spoiler.hide}" aria-expanded="false">
                         {t:spoiler.reveal}
                     </button>
                 </div>

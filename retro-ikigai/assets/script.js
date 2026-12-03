@@ -6,8 +6,10 @@
 (function () {
     'use strict';
 
-    var REVEAL_TEXT = 'Всё равно прочитать оригинал (на свой страх и риск)';
-    var HIDE_TEXT = 'Спрятать оригинал под открытку';
+    var DEFAULT_REVEAL_TEXT = 'Read original anyway';
+    var DEFAULT_HIDE_TEXT = 'Hide original';
+    var DEFAULT_HIDDEN_LABEL = 'Original hidden';
+    var DEFAULT_SHOWN_LABEL = 'Original visible';
     var FAV_STORAGE_KEY = 'ri_foxberry_favorites_v1';
 
     function loadFavorites() {
@@ -59,6 +61,11 @@
                     return;
                 }
 
+                var revealText = btn.getAttribute('data-reveal-text') || btn.textContent.trim() || DEFAULT_REVEAL_TEXT;
+                var hideText = btn.getAttribute('data-hide-text') || DEFAULT_HIDE_TEXT;
+                var hiddenLabel = stateLabel ? (stateLabel.getAttribute('data-hidden-label') || DEFAULT_HIDDEN_LABEL) : DEFAULT_HIDDEN_LABEL;
+                var shownLabel = stateLabel ? (stateLabel.getAttribute('data-shown-label') || DEFAULT_SHOWN_LABEL) : DEFAULT_SHOWN_LABEL;
+
                 if (!spoiler.classList.contains('is-unlocked')) {
                     spoiler.classList.add('is-locked');
                 }
@@ -68,18 +75,18 @@
                     if (isUnlocked) {
                         spoiler.classList.remove('is-unlocked');
                         spoiler.classList.add('is-locked');
-                        btn.textContent = REVEAL_TEXT;
+                        btn.textContent = revealText;
                         btn.setAttribute('aria-expanded', 'false');
                         if (stateLabel) {
-                            stateLabel.textContent = 'оригинал скрыт';
+                            stateLabel.textContent = hiddenLabel;
                         }
                     } else {
                         spoiler.classList.remove('is-locked');
                         spoiler.classList.add('is-unlocked');
-                        btn.textContent = HIDE_TEXT;
+                        btn.textContent = hideText;
                         btn.setAttribute('aria-expanded', 'true');
                         if (stateLabel) {
-                            stateLabel.textContent = 'оригинал открыт';
+                            stateLabel.textContent = shownLabel;
                         }
                     }
                 });
@@ -97,6 +104,19 @@
         var btnRandom = document.querySelector('[data-ri-action="random"]');
         var btnTop = document.querySelector('[data-ri-action="top"]');
         var mainEl = document.querySelector('.ri-main');
+        var railEl = document.querySelector('.ri-bookmark-rail');
+        var i18n = {
+            favAdd: (railEl && railEl.getAttribute('data-fav-add')) || 'Add to favorites',
+            favRemove: (railEl && railEl.getAttribute('data-fav-remove')) || 'Remove from favorites',
+            showAll: (railEl && railEl.getAttribute('data-show-all')) || 'Show all',
+            favCountPrefix: (railEl && railEl.getAttribute('data-fav-count-prefix')) || 'Favorite posts on this page:',
+            favEmpty: (railEl && railEl.getAttribute('data-fav-empty')) || 'No favorite posts on this page yet.',
+            notesCountPrefix: (railEl && railEl.getAttribute('data-notes-count-prefix')) || 'Posts with author notes:',
+            notesEmpty: (railEl && railEl.getAttribute('data-notes-empty')) || 'No posts with author notes on this page.',
+            toastFavAdd: (railEl && railEl.getAttribute('data-toast-fav-add')) || 'Added to favorites',
+            toastFavRemove: (railEl && railEl.getAttribute('data-toast-fav-remove')) || 'Removed from favorites',
+            toastNoNote: (railEl && railEl.getAttribute('data-toast-no-note')) || 'This post has no author note'
+        };
 
         var favorites = loadFavorites();
         var activeMode = null; // null | 'favorites' | 'notes'
@@ -108,7 +128,9 @@
                 var isFav = favorites.indexOf(id) !== -1;
                 btn.classList.toggle('is-fav', isFav);
                 btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-                btn.title = isFav ? 'Убрать из избранного' : 'Добавить в избранное';
+                var label = isFav ? i18n.favRemove : i18n.favAdd;
+                btn.title = label;
+                btn.setAttribute('aria-label', label);
             });
 
             if (favCountBadge) {
@@ -128,17 +150,23 @@
             noticeEl = null;
         }
 
-        function showNotice(text) {
+        function showNotice(text, count) {
             if (!mainEl) return;
             removeNotice();
             noticeEl = document.createElement('div');
             noticeEl.className = 'ri-rail-notice';
             var span = document.createElement('span');
             span.textContent = String(text);
+            if (typeof count === 'number') {
+                span.appendChild(document.createTextNode(' '));
+                var strong = document.createElement('strong');
+                strong.textContent = String(count);
+                span.appendChild(strong);
+            }
             var resetBtn = document.createElement('button');
             resetBtn.type = 'button';
             resetBtn.className = 'ri-pill-btn ri-pill-sakura';
-            resetBtn.textContent = 'Показать все';
+            resetBtn.textContent = i18n.showAll;
             resetBtn.addEventListener('click', function () {
                 activeMode = null;
                 applyMode();
@@ -177,13 +205,17 @@
             });
 
             if (activeMode === 'favorites') {
-                showNotice(shown > 0
-                    ? 'Избранные записи на этой странице: <strong>' + shown + '</strong>'
-                    : 'В избранном пока нет записей с этой страницы. Нажмите на сердечко в карточке поста.');
+                if (shown > 0) {
+                    showNotice(i18n.favCountPrefix, shown);
+                } else {
+                    showNotice(i18n.favEmpty);
+                }
             } else if (activeMode === 'notes') {
-                showNotice(shown > 0
-                    ? 'Записи с заметками автора: <strong>' + shown + '</strong>'
-                    : 'На этой странице нет записей с заметками автора.');
+                if (shown > 0) {
+                    showNotice(i18n.notesCountPrefix, shown);
+                } else {
+                    showNotice(i18n.notesEmpty);
+                }
             }
         }
 
@@ -193,10 +225,10 @@
                 var idx = favorites.indexOf(id);
                 if (idx === -1) {
                     favorites.push(id);
-                    showToast('Запись добавлена в избранное');
+                    showToast(i18n.toastFavAdd);
                 } else {
                     favorites.splice(idx, 1);
-                    showToast('Запись убрана из избранного');
+                    showToast(i18n.toastFavRemove);
                 }
                 saveFavorites(favorites);
                 syncFavUI();
@@ -215,13 +247,12 @@
 
         if (btnNotes) {
             btnNotes.addEventListener('click', function () {
-                // Если мы на странице одного поста с открыткой — просто скроллим к ней
                 if (cards.length === 1) {
                     var overlay = cards[0].querySelector('[data-ri-overlay]');
                     if (overlay) {
                         overlay.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     } else {
-                        showToast('У этой записи нет заметки автора');
+                        showToast(i18n.toastNoNote);
                     }
                     return;
                 }
