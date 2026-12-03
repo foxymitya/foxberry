@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://mitya.su/foxberry/">Project Site</a> &middot;
+  <a href="https://mitya.su/en/foxberry/">Project Site</a> &middot;
   <a href="#screenshots">Screenshots</a> &middot;
   <a href="#quick-start-browser-installer">Quick Start</a> &middot;
   <a href="#key-features">Features</a> &middot;
