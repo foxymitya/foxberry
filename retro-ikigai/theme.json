@@ -6,6 +6,7 @@
   "description": "Cozy Web 2.0 theme in sage-and-cream palette with sakura & bamboo motifs, rounded tabs, reader utility rail, 88x31 pixel buttons, and interactive author postcard.",
   "description_i18n": {
     "ru": "Уютная Web 2.0 тема в шалфейно-кремовой палитре с мотивами сакуры и бамбука, округлыми вкладками, панелью утилит, пиксельными кнопками 88x31 и открыткой автора.",
+    "en": "Cozy Web 2.0 theme in sage-and-cream palette with sakura & bamboo motifs, rounded tabs, reader utility rail, 88x31 pixel buttons, and interactive author postcard.",
     "ja": "桜と竹をモチーフにしたセージ＆クリーム配色の温かみあるWeb 2.0風テーマ。丸みのあるタブ、読者ツールバー、88×31ピクセルボタン、著者ポストカード付き。"
   },
   "license": "GPL-2.0-or-later"

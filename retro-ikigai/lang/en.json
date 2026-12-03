@@ -1,0 +1,18 @@
+{
+  "ri.tab_home": "Home",
+  "ri.tab_sources": "Sources",
+  "ri.tab_tags": "Tags",
+  "ri.tab_rss": "RSS Feed",
+  "ri.tab_admin": "Admin",
+  "ri.rail_aria": "Reader utilities",
+  "ri.rail_favorites": "Favorites",
+  "ri.rail_notes": "Author's notes",
+  "ri.rail_search": "Search archive",
+  "ri.rail_random": "Random post",
+  "ri.rail_top": "Back to top",
+  "ri.fav_add": "Add to favorites",
+  "ri.note_from_future": "Note from the author",
+  "ri.about_archive": "About this archive",
+  "ri.posts_in_archive": "Posts in archive",
+  "ri.links_banners": "Links & banners"
+}
