@@ -5,14 +5,14 @@
 </p>
 
 <p>
-  <a href="https://mitya.su/foxberry/">Project Site</a> &middot;
+  <a href="https://mitya.su/en/foxberry/">Project Site</a> &middot;
   <a href="https://github.com/foxymitya/foxberry">Foxberry Core (main)</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/tree/plugins">Official Plugins</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/blob/main/docs/THEMES.md">Themes Guide</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/blob/main/docs/TRANSLATING.md">Translating Guide</a>
 </p>
 
-Official catalog of extra themes for the flat-file **[Foxberry](https://mitya.su/foxberry/)** CMS (PHP 8.x, GPLv2).
+Official catalog of extra themes for the flat-file **[Foxberry](https://mitya.su/en/foxberry/)** CMS (PHP 8.x, GPLv2).
 
 The `main` branch ships with two universal themes (`default` and `simple-modern`). This branch collects stylized, editorial, and retro themes fully compatible with **Foxberry `v1.1.0+`** (supporting `{lang}`, `{dir}`, `{t:...}`, `{avatar-img}`, `{author-badge}`, `[source]...[/source]`, `author-note`, `noindex`, print view, and all official plugins).
 
