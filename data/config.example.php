@@ -13,6 +13,7 @@ return [
     'site_subtitle'    => 'Олдскульный flat-file блог на PHP 8',
     'site_description' => 'Архивный блог и дневник без СУБД',
     'site_url'         => '', // Например: https://example.com (без завершающего слэша)
+    'language'         => 'ru', // Язык интерфейса из lang/<locale>.json (ru, en, es, ja и др.)
     'charset'          => 'UTF-8',
     'timezone'         => 'Europe/Moscow',
 

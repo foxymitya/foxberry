@@ -14,12 +14,12 @@
                 <div class="sm-spoiler-overlay" data-sm-overlay>
                     <div class="sm-note-box">
                         <div class="sm-note-meta">
-                            <span>Заметка автора</span>
-                            <span class="sm-note-pill" data-sm-state>Оригинал скрыт</span>
+                            <span>{t:post.author_note_short}</span>
+                            <span class="sm-note-pill" data-sm-state data-hidden-label="{t:spoiler.hidden}" data-shown-label="{t:spoiler.shown}">{t:spoiler.hidden}</span>
                         </div>
                         <div class="sm-note-body">{author-note}</div>
-                        <button type="button" class="sm-reveal-btn" data-sm-toggle aria-expanded="false">
-                            Всё равно прочитать оригинал (на свой страх и риск)
+                        <button type="button" class="sm-reveal-btn" data-sm-toggle data-reveal-text="{t:spoiler.reveal}" data-hide-text="{t:spoiler.hide}" aria-expanded="false">
+                            {t:spoiler.reveal}
                         </button>
                     </div>
                 </div>
@@ -31,7 +31,7 @@
             </div>
 
             [has-full]
-            <p class="sm-more-wrap">[full-link]Читать далее &rarr;[/full-link]</p>
+            <p class="sm-more-wrap">[full-link]{t:post.read_more} &rarr;[/full-link]</p>
             [/has-full]
         </div>
     </div>
@@ -44,11 +44,11 @@
         <span class="sm-meta-item sm-meta-tags">{tags}</span>
         [/tags]
         <span class="sm-meta-item">
-            [com-link]Комментарии ({comments-num})[/com-link]
+            [com-link]{t:post.comments_link} ({comments-num})[/com-link]
         </span>
         [source-url]
         <span class="sm-meta-item">
-            <a href="{source-url}" target="_blank" rel="noopener">Оригинал &nearr;</a>
+            <a href="{source-url}" target="_blank" rel="noopener">{t:post.original} &nearr;</a>
         </span>
         [/source-url]
     </footer>

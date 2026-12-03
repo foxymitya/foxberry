@@ -19,7 +19,7 @@ $contentHtml = bz_render_404_content($theme);
 $sidebarHtml = bz_render_sidebar($theme, []);
 
 echo bz_render_layout($theme, [
-    '{page-title}' => bz_e('404 — Страница не найдена — ' . $siteTitle),
+    '{page-title}' => bz_e(bz_t('error.404_heading') . ' — ' . $siteTitle),
     '{content}'    => $contentHtml,
     '{sidebar}'    => $sidebarHtml,
 ]);

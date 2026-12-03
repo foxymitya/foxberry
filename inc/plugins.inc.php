@@ -154,6 +154,15 @@ function bz_discover_plugins(): array
             $meta['slug'] = $safe;
             $meta['path'] = $dir;
             $meta['entry'] = $entryPath;
+            if (function_exists('bz_locale')) {
+                $loc = bz_locale();
+                if (is_array($parsed['name_i18n'] ?? null)) {
+                    $meta['name'] = (string) ($parsed['name_i18n'][$loc] ?? $parsed['name_i18n']['en'] ?? $meta['name']);
+                }
+                if (is_array($parsed['description_i18n'] ?? null)) {
+                    $meta['description'] = (string) ($parsed['description_i18n'][$loc] ?? $parsed['description_i18n']['en'] ?? $meta['description']);
+                }
+            }
         }
         $plugins[$safe] = $meta;
     }
@@ -182,6 +191,9 @@ function bz_load_active_plugins(): void
     foreach ($active as $slug) {
         $safe = bz_sanitize_plugin_slug((string) $slug);
         if ($safe !== '' && isset($discovered[$safe]) && is_file($discovered[$safe]['entry'])) {
+            if (function_exists('bz_load_textdomain') && is_dir($discovered[$safe]['path'] . '/lang')) {
+                bz_load_textdomain('plugin:' . $safe, $discovered[$safe]['path'] . '/lang');
+            }
             require_once $discovered[$safe]['entry'];
         }
     }

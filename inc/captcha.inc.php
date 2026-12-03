@@ -43,7 +43,7 @@ function bz_captcha_render_html(): string
         $b = random_int(1, 12);
         $_SESSION['bz_captcha_answer'] = $a + $b;
         return '<div class="bz-form-row bz-captcha-box">'
-            . '<label>Проверка от спама: сколько будет <strong>' . $a . ' + ' . $b . '</strong>? *'
+            . '<label>' . bz_e_t('captcha.question', ['a' => $a, 'b' => $b])
             . '<input type="text" name="bz_captcha_answer" inputmode="numeric" pattern="[0-9]+" required autocomplete="off" style="max-width:160px">'
             . '</label>'
             . '</div>';
@@ -51,7 +51,7 @@ function bz_captcha_render_html(): string
 
     $siteKey = trim((string) bz_config('captcha_site_key', ''));
     if ($siteKey === '') {
-        return '<div class="bz-alert bz-alert-error">Капча (' . bz_e($mode) . ') включена, но не задан Site Key в настройках.</div>';
+        return '<div class="bz-alert bz-alert-error">' . bz_e_t('captcha.missing_site_key', ['mode' => $mode]) . '</div>';
     }
 
     if ($mode === 'turnstile') {
@@ -131,7 +131,7 @@ function bz_captcha_verify(): ?string
 
     // Всегда проверяем honeypot
     if (trim((string) ($_POST['website_hp'] ?? '')) !== '') {
-        return 'Сработала защита от спама.';
+        return bz_t('captcha.honeypot_triggered');
     }
 
     if ($mode === 'none') {
@@ -141,7 +141,7 @@ function bz_captcha_verify(): ?string
     if ($mode === 'builtin') {
         $ts = (int) ($_SESSION['bz_captcha_ts'] ?? 0);
         if ($ts <= 0 || (time() - $ts) < 2) {
-            return 'Форма отправлена слишком быстро. Подождите пару секунд и попробуйте снова.';
+            return bz_t('captcha.too_fast');
         }
 
         $expected = $_SESSION['bz_captcha_answer'] ?? null;
@@ -149,14 +149,14 @@ function bz_captcha_verify(): ?string
 
         $provided = trim((string) ($_POST['bz_captcha_answer'] ?? ''));
         if ($expected === null || $provided === '' || !ctype_digit($provided) || (int) $provided !== (int) $expected) {
-            return 'Неверный ответ на проверочный вопрос.';
+            return bz_t('captcha.wrong_answer');
         }
         return null;
     }
 
     $secret = trim((string) bz_config('captcha_secret_key', ''));
     if ($secret === '') {
-        return 'Не настроен Secret Key капчи в админке.';
+        return bz_t('captcha.missing_secret_key');
     }
 
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
@@ -164,7 +164,7 @@ function bz_captcha_verify(): ?string
     if ($mode === 'turnstile') {
         $token = trim((string) ($_POST['cf-turnstile-response'] ?? ''));
         if ($token === '') {
-            return 'Пройдите проверку Cloudflare Turnstile.';
+            return bz_t('captcha.turnstile_required');
         }
         $resp = bz_captcha_http_post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
             'secret'   => $secret,
@@ -172,7 +172,7 @@ function bz_captcha_verify(): ?string
             'remoteip' => $ip,
         ]);
         if (empty($resp['success'])) {
-            return 'Проверка Cloudflare Turnstile не пройдена. Попробуйте ещё раз.';
+            return bz_t('captcha.turnstile_failed');
         }
         return null;
     }
@@ -180,7 +180,7 @@ function bz_captcha_verify(): ?string
     if ($mode === 'hcaptcha') {
         $token = trim((string) ($_POST['h-captcha-response'] ?? ''));
         if ($token === '') {
-            return 'Пройдите проверку hCaptcha.';
+            return bz_t('captcha.hcaptcha_required');
         }
         $resp = bz_captcha_http_post('https://api.hcaptcha.com/siteverify', [
             'secret'   => $secret,
@@ -188,7 +188,7 @@ function bz_captcha_verify(): ?string
             'remoteip' => $ip,
         ]);
         if (empty($resp['success'])) {
-            return 'Проверка hCaptcha не пройдена. Попробуйте ещё раз.';
+            return bz_t('captcha.hcaptcha_failed');
         }
         return null;
     }

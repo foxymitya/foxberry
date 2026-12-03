@@ -7,7 +7,7 @@
  */
 
 if (!bz_can('edit_post', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для просмотра и редактирования записей.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('posts.no_edit_permission') . '</div>';
     return;
 }
 
@@ -18,7 +18,7 @@ $editId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 // Обработка POST-действий с проверкой прав на конкретную запись
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $act = (string) ($_POST['action'] ?? '');
         $pid = (int) ($_POST['id'] ?? 0);
@@ -27,21 +27,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         if ($act === 'delete' && $pid > 0) {
             if ($targetPost === null) {
-                $flashError = 'Запись не найдена.';
+                $flashError = bz_t('error.post_not_found');
             } elseif (!bz_can('delete_post', $targetPost, $currentUser)) {
-                $flashError = 'Недостаточно прав для удаления этой записи.';
+                $flashError = bz_t('posts.no_delete_permission');
             } else {
                 $sql->delete(['table' => 'news', 'where' => ['id' => $pid]]);
                 $sql->delete(['table' => 'story', 'where' => ['post_id' => $pid]]);
                 $sql->delete(['table' => 'comments', 'where' => ['post_id' => $pid]]);
                 bz_cache_clear();
-                bz_audit_log('post_delete', 'Удалена запись #' . $pid . ': ' . ($targetPost['title'] ?? ''), $currentUser);
-                $flashSuccess = 'Запись #' . $pid . ' удалена.';
+                bz_audit_log('post_delete', 'Deleted post #' . $pid . ': ' . ($targetPost['title'] ?? ''), $currentUser);
+                $flashSuccess = bz_t('posts.deleted', ['id' => $pid]);
                 $editId = 0;
             }
         } elseif ($act === 'quick_status' && $pid > 0) {
             if ($targetPost === null || !bz_can('edit_post', $targetPost, $currentUser)) {
-                $flashError = 'Недостаточно прав для изменения этой записи.';
+                $flashError = bz_t('posts.no_edit_permission');
             } else {
                 $st = (string) ($_POST['moderation_status'] ?? 'approved');
                 $hidden = ($st === 'hidden' || $st === 'pending') ? 1 : 0;
@@ -51,12 +51,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'values' => ['moderation_status' => $st, 'hidden' => $hidden],
                 ]);
                 bz_cache_clear();
-                bz_audit_log('post_update', 'Запись #' . $pid . ' -> статус ' . $st, $currentUser);
-                $flashSuccess = 'Статус записи #' . $pid . ' обновлён на ' . $st . '.';
+                bz_audit_log('post_update', 'Post #' . $pid . ' -> status ' . $st, $currentUser);
+                $flashSuccess = bz_t('posts.status_updated', ['id' => $pid, 'status' => bz_t('status.' . $st)]);
             }
         } elseif ($act === 'save' && $pid > 0) {
             if ($targetPost === null || !bz_can('edit_post', $targetPost, $currentUser)) {
-                $flashError = 'Недостаточно прав для редактирования этой записи.';
+                $flashError = bz_t('posts.no_edit_permission');
             } else {
                 $title = trim((string) ($_POST['title'] ?? ''));
                 $short = trim((string) ($_POST['short_story'] ?? ''));
@@ -116,8 +116,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $sql->update(['table' => 'story', 'where' => ['post_id' => $pid], 'values' => ['short' => $short, 'full' => $full]]);
                 }
                 bz_cache_clear();
-                bz_audit_log('post_update', 'Обновлена запись #' . $pid . ': ' . $title, $currentUser);
-                $flashSuccess = 'Запись #' . $pid . ' сохранена.';
+                bz_audit_log('post_update', 'Updated post #' . $pid . ': ' . $title, $currentUser);
+                $flashSuccess = bz_t('posts.saved', ['id' => $pid]);
             }
         }
     }
@@ -127,47 +127,47 @@ if ($editId > 0) {
     $res = bz_query_posts(['id' => $editId, 'include_hidden' => true, 'per_page' => 1]);
     $post = $res['posts'][0] ?? null;
     if (!$post) {
-        echo '<div class="alert alert-err">Запись не найдена.</div>';
+        echo '<div class="alert alert-err">' . bz_e_t('error.post_not_found') . '</div>';
     } elseif (!bz_can('edit_post', $post, $currentUser)) {
         http_response_code(403);
-        echo '<div class="alert alert-err">Недостаточно прав для редактирования этой записи.</div>';
+        echo '<div class="alert alert-err">' . bz_e_t('posts.no_edit_permission') . '</div>';
     } else {
         $dtVal = date('Y-m-d\TH:i', (int) ($post['date'] ?? time()));
         $xJson = !empty($post['xfields']) ? json_encode($post['xfields'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
         ?>
-        <h2>Редактирование записи #<?php echo $editId; ?>
+        <h2><?php echo bz_e_t('posts.edit_title', ['id' => $editId]); ?>
             <?php if (bz_is_post_scheduled($post)): ?>
-                <span class="badge badge-scheduled">Запланировано на <?php echo bz_e(bz_format_date($post['date'] ?? 0)); ?></span>
+                <span class="badge badge-scheduled"><?php echo bz_e_t('posts.scheduled_for', ['date' => bz_format_date($post['date'] ?? 0)]); ?></span>
             <?php endif; ?>
         </h2>
         <p>
-            <a href="admin.php?mod=editnews">&larr; Ко всем записям</a>
+            <a href="admin.php?mod=editnews">&larr; <?php echo bz_e_t('posts.back_to_list'); ?></a>
             &nbsp;&middot;&nbsp;
-            <a href="<?php echo bz_e(bz_post_url($post)); ?>" target="_blank" rel="noopener">Открыть / предпросмотр &nearr;</a>
+            <a href="<?php echo bz_e(bz_post_url($post)); ?>" target="_blank" rel="noopener"><?php echo bz_e_t('posts.open_preview'); ?> &nearr;</a>
         </p>
         <form method="post" enctype="multipart/form-data" class="card">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="id" value="<?php echo $editId; ?>">
 
-            <label>Заголовок *<input type="text" name="title" required value="<?php echo bz_e($post['title'] ?? ''); ?>"></label>
+            <label><?php echo bz_e_t('common.title'); ?> *<input type="text" name="title" required value="<?php echo bz_e($post['title'] ?? ''); ?>"></label>
             <div class="row2">
-                <label>Дата и время публикации <small style="font-weight:400;color:#64748b">(укажите время в будущем для отложенной публикации по таймеру)</small>
+                <label><?php echo bz_e_t('posts.date_label'); ?> <small style="font-weight:400;color:#64748b">(<?php echo bz_e_t('posts.date_hint'); ?>)</small>
                     <input type="datetime-local" id="edit_post_date" name="date" value="<?php echo bz_e($dtVal); ?>">
                     <?php echo bz_date_presets_html('edit_post_date'); ?>
                 </label>
-                <label>Статус модерации
+                <label><?php echo bz_e_t('posts.moderation_status'); ?>
                     <select name="moderation_status">
                         <?php foreach (['approved', 'edited', 'pending', 'hidden'] as $st): ?>
-                            <option value="<?php echo $st; ?>" <?php echo ($post['moderation_status'] ?? 'approved') === $st ? 'selected' : ''; ?>><?php echo $st; ?></option>
+                            <option value="<?php echo $st; ?>" <?php echo ($post['moderation_status'] ?? 'approved') === $st ? 'selected' : ''; ?>><?php echo bz_e_t('status.' . $st); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
             </div>
             <div class="row2">
-                <label>Ссылка на источник (опционально)<input type="url" name="source_url" placeholder="https://example.com/article" value="<?php echo bz_e($post['source_url'] ?? ''); ?>"></label>
-                <label>Название источника (опционально)
-                    <input type="text" name="source" list="bz-sources-list" placeholder="Например: Habr, Telegram или оставьте пустым" value="<?php echo bz_e($post['source'] ?? ''); ?>">
+                <label><?php echo bz_e_t('posts.source_url'); ?><input type="url" name="source_url" placeholder="https://example.com/article" value="<?php echo bz_e($post['source_url'] ?? ''); ?>"></label>
+                <label><?php echo bz_e_t('posts.source_name'); ?>
+                    <input type="text" name="source" list="bz-sources-list" placeholder="<?php echo bz_e_t('posts.source_placeholder'); ?>" value="<?php echo bz_e($post['source'] ?? ''); ?>">
                     <datalist id="bz-sources-list">
                         <?php foreach ($sourceSuggestions as $sLabel): ?>
                             <option value="<?php echo bz_e($sLabel); ?>"></option>
@@ -176,37 +176,37 @@ if ($editId > 0) {
                 </label>
             </div>
             <div class="row2">
-                <label>Категория
+                <label><?php echo bz_e_t('filter.category'); ?>
                     <select name="category">
-                        <option value="">— без категории —</option>
+                        <option value="">— <?php echo bz_e_t('sidebar.no_categories'); ?> —</option>
                         <?php foreach ($cats as $cid => $c): ?>
                             <option value="<?php echo bz_e($cid); ?>" <?php echo (string) ($post['category'] ?? '') === (string) $cid ? 'selected' : ''; ?>><?php echo bz_e($c['name']); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <label>Теги (через запятую)<input type="text" name="tags" value="<?php echo bz_e(implode(', ', bz_parse_tags($post['tags'] ?? []))); ?>"></label>
+                <label><?php echo bz_e_t('posts.tags_label'); ?><input type="text" name="tags" value="<?php echo bz_e(implode(', ', bz_parse_tags($post['tags'] ?? []))); ?>"></label>
             </div>
             <div class="row2">
-                <label>Формат текста
+                <label><?php echo bz_e_t('posts.format_label'); ?>
                     <?php $curFormat = (string) ($post['format'] ?? 'html'); ?>
                     <select name="format">
                         <option value="markdown" <?php echo $curFormat === 'markdown' ? 'selected' : ''; ?>>Markdown</option>
                         <option value="html" <?php echo $curFormat !== 'markdown' ? 'selected' : ''; ?>>HTML</option>
                     </select>
                 </label>
-                <label>Дополнительные поля xfields (JSON)<input type="text" name="xfields_json" value="<?php echo bz_e($xJson); ?>"></label>
+                <label><?php echo bz_e_t('posts.xfields_label'); ?><input type="text" name="xfields_json" value="<?php echo bz_e($xJson); ?>"></label>
             </div>
-            <label>Краткий текст *
+            <label><?php echo bz_e_t('posts.short_story'); ?> *
                 <?php echo bz_markdown_toolbar_html('edit_short_story'); ?>
                 <textarea id="edit_short_story" name="short_story" required><?php echo bz_e($post['short_story'] ?? ''); ?></textarea>
             </label>
-            <label>Полный текст
+            <label><?php echo bz_e_t('posts.full_story'); ?>
                 <?php echo bz_markdown_toolbar_html('edit_full_story'); ?>
                 <textarea id="edit_full_story" name="full_story"><?php echo bz_e($post['full_story'] ?? ''); ?></textarea>
             </label>
             <?php bz_do_action('admin_post_form', $post); ?>
-            <label><input type="checkbox" name="sticky" value="1" style="width:auto" <?php echo !empty($post['sticky']) ? 'checked' : ''; ?>> Закрепить сверху</label>
-            <button type="submit" class="btn">Сохранить изменения</button>
+            <label><input type="checkbox" name="sticky" value="1" style="width:auto" <?php echo !empty($post['sticky']) ? 'checked' : ''; ?>> <?php echo bz_e_t('posts.sticky'); ?></label>
+            <button type="submit" class="btn"><?php echo bz_e_t('common.save_changes'); ?></button>
         </form>
         <?php echo bz_markdown_toolbar_script(); ?>
         <?php echo bz_date_presets_script(); ?>
@@ -237,22 +237,22 @@ if ($editId > 0) {
     $curPage = min($totalPages, max(1, (int) ($_GET['page'] ?? 1)));
     $rows = array_slice($allFiltered, ($curPage - 1) * $perPage, $perPage);
     ?>
-    <h2>Записи и модерация (<?php echo $totalFiltered; ?>)</h2>
+    <h2><?php echo bz_e_t('admin.menu_posts'); ?> (<?php echo $totalFiltered; ?>)</h2>
     <div class="card">
         <form method="get" style="display:flex;gap:.75rem;align-items:end;flex-wrap:wrap">
             <input type="hidden" name="mod" value="editnews">
-            <label style="margin:0">Статус
+            <label style="margin:0"><?php echo bz_e_t('common.status'); ?>
                 <select name="status">
-                    <option value="">Все</option>
-                    <option value="scheduled" <?php echo $filterStatus === 'scheduled' ? 'selected' : ''; ?>>Запланированные (таймер)</option>
+                    <option value=""><?php echo bz_e_t('common.all'); ?></option>
+                    <option value="scheduled" <?php echo $filterStatus === 'scheduled' ? 'selected' : ''; ?>><?php echo bz_e_t('dashboard.stat_scheduled'); ?></option>
                     <?php foreach (['approved', 'edited', 'pending', 'hidden'] as $st): ?>
-                        <option value="<?php echo $st; ?>" <?php echo $filterStatus === $st ? 'selected' : ''; ?>><?php echo $st; ?></option>
+                        <option value="<?php echo $st; ?>" <?php echo $filterStatus === $st ? 'selected' : ''; ?>><?php echo bz_e_t('status.' . $st); ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
-            <label style="margin:0">Источник
+            <label style="margin:0"><?php echo bz_e_t('filter.source'); ?>
                 <select name="source">
-                    <option value="">Все</option>
+                    <option value=""><?php echo bz_e_t('common.all'); ?></option>
                     <?php
                     $filterSources = [];
                     foreach ($sql->select(['table' => 'news', 'select' => ['source']]) as $sr) {
@@ -268,13 +268,13 @@ if ($editId > 0) {
                     <?php endforeach; ?>
                 </select>
             </label>
-            <button type="submit" class="btn">Фильтровать</button>
+            <button type="submit" class="btn"><?php echo bz_e_t('common.filter'); ?></button>
         </form>
     </div>
 
     <div class="card">
         <table>
-            <thead><tr><th>ID</th><th>Дата</th><th>Заголовок</th><th>Источник</th><th>Статус</th><th>Действия</th></tr></thead>
+            <thead><tr><th>ID</th><th><?php echo bz_e_t('common.date'); ?></th><th><?php echo bz_e_t('common.title'); ?></th><th><?php echo bz_e_t('filter.source'); ?></th><th><?php echo bz_e_t('common.status'); ?></th><th><?php echo bz_e_t('common.actions'); ?></th></tr></thead>
             <tbody>
             <?php foreach ($rows as $p):
                 $st = (string) ($p['moderation_status'] ?? 'approved');
@@ -285,32 +285,32 @@ if ($editId > 0) {
                     <td><?php echo $pid; ?></td>
                     <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($p['date'] ?? 0, $isSched ? 'd.m.Y H:i' : 'd.m.Y')); ?></td>
                     <td>
-                        <a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? 'Без заголовка'); ?></strong></a>
+                        <a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? bz_t('post.untitled')); ?></strong></a>
                         <?php if (trim((string) ($p['author_note'] ?? '')) !== ''): ?><span class="badge">+note</span><?php endif; ?>
                     </td>
                     <td><?php $sl = bz_source_label((string) ($p['source'] ?? ''), (string) ($p['source_url'] ?? '')); echo $sl !== '' ? bz_e($sl) : '<span style="color:#94a3b8">&mdash;</span>'; ?></td>
                     <td>
                         <?php if ($isSched): ?>
-                            <span class="badge badge-scheduled">Запланировано</span>
+                            <span class="badge badge-scheduled"><?php echo bz_e_t('status.scheduled'); ?></span>
                         <?php else: ?>
-                            <span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e($st); ?></span>
+                            <span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e_t('status.' . $st); ?></span>
                         <?php endif; ?>
                     </td>
                     <td style="white-space:nowrap">
-                        <a class="btn btn-sm" href="admin.php?mod=editnews&id=<?php echo $pid; ?>">Править</a>
+                        <a class="btn btn-sm" href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><?php echo bz_e_t('common.edit'); ?></a>
                         <form method="post" style="display:inline">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="quick_status">
                             <input type="hidden" name="id" value="<?php echo $pid; ?>">
                             <input type="hidden" name="moderation_status" value="<?php echo $st === 'approved' ? 'hidden' : 'approved'; ?>">
-                            <button type="submit" class="btn btn-sm btn-sec"><?php echo $st === 'approved' ? 'Скрыть' : 'Одобрить'; ?></button>
+                            <button type="submit" class="btn btn-sm btn-sec"><?php echo $st === 'approved' ? bz_e_t('common.hide') : bz_e_t('common.approve'); ?></button>
                         </form>
                         <?php if (bz_can('delete_post', $p, $currentUser)): ?>
-                        <form method="post" style="display:inline" onsubmit="return confirm('Удалить запись #<?php echo $pid; ?>?')">
+                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('posts.confirm_delete', ['id' => $pid]); ?>')">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="id" value="<?php echo $pid; ?>">
-                            <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                            <button type="submit" class="btn btn-sm btn-danger"><?php echo bz_e_t('common.delete'); ?></button>
                         </form>
                         <?php endif; ?>
                     </td>
@@ -329,11 +329,11 @@ if ($editId > 0) {
         ?>
             <div style="display:flex;gap:.5rem;align-items:center;margin-top:1rem;flex-wrap:wrap">
                 <?php if ($curPage > 1): ?>
-                    <a class="btn btn-sm btn-sec" href="admin.php?<?php echo bz_e(http_build_query($baseQuery + ['page' => $curPage - 1])); ?>">&larr; Назад</a>
+                    <a class="btn btn-sm btn-sec" href="admin.php?<?php echo bz_e(http_build_query($baseQuery + ['page' => $curPage - 1])); ?>">&larr; <?php echo bz_e_t('pagination.prev'); ?></a>
                 <?php endif; ?>
-                <span style="font-size:.9rem;color:#64748b">Страница <?php echo $curPage; ?> из <?php echo $totalPages; ?></span>
+                <span style="font-size:.9rem;color:#64748b"><?php echo bz_e_t('pagination.page_of', ['page' => $curPage, 'total' => $totalPages]); ?></span>
                 <?php if ($curPage < $totalPages): ?>
-                    <a class="btn btn-sm btn-sec" href="admin.php?<?php echo bz_e(http_build_query($baseQuery + ['page' => $curPage + 1])); ?>">Вперёд &rarr;</a>
+                    <a class="btn btn-sm btn-sec" href="admin.php?<?php echo bz_e(http_build_query($baseQuery + ['page' => $curPage + 1])); ?>"><?php echo bz_e_t('pagination.next'); ?> &rarr;</a>
                 <?php endif; ?>
             </div>
         <?php endif; ?>

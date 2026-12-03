@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{lang}" dir="{dir}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,9 +17,9 @@
             <p class="bz-site-subtitle">{site-subtitle}</p>
         </div>
         <nav class="bz-top-nav">
-            <a href="{base-url}">Лента</a>
+            <a href="{base-url}">{t:nav.feed}</a>
             <a href="{rss-url}">RSS</a>
-            <a href="{admin-url}">Админка</a>
+            <a href="{admin-url}">{t:nav.admin}</a>
         </nav>
     </div>
 </header>

@@ -10,7 +10,7 @@
     <div class="sm-comment-body">{comment}</div>
     [reply]
     <div class="sm-comment-reply">
-        <strong>Ответ автора:</strong> {reply}
+        <strong>{t:comments.author_reply}:</strong> {reply}
     </div>
     [/reply]
 </div>

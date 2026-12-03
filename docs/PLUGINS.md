@@ -2,6 +2,7 @@
   <a href="../README.md">&larr; Обзор Foxberry</a> &middot;
   <a href="THEMES.md">Создание тем</a> &middot;
   <strong>Разработка плагинов</strong> &middot;
+  <a href="TRANSLATING.md">Локализация (i18n)</a> &middot;
   <a href="../CHANGELOG.md">Changelog</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/tree/plugins">Каталог плагинов &nearr;</a>
 </p>
@@ -58,6 +59,8 @@ plugins/
 | `bz_plugin_url(string $slug, string $relPath = '')` | Получить публичный URL ресурса внутри `plugins/<slug>/` |
 | `bz_is_plugin_active(string $slug): bool` | Проверить, активен ли плагин |
 | `bz_register_admin_page(string $slug, string $title, callable $renderer, string $capability = 'manage_settings', string $iconSvg = '')` | Добавить собственный раздел в левое меню админки |
+| `bz_pt(string $slug, string $key, array $params = []): string` | Получить переведённую строку из `plugins/<slug>/lang/<locale>.json` с фолбэком на ядро (см. [TRANSLATING.md](TRANSLATING.md)) |
+| `bz_e_pt(string $slug, string $key, array $params = []): string` | HTML-экранированный перевод `bz_e(bz_pt(...))` |
 
 ---
 

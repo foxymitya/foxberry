@@ -5,201 +5,183 @@
 <h1 align="center">Foxberry</h1>
 
 <p align="center">
-  <a href="https://mitya.su/foxberry/">Сайт проекта</a> &middot;
-  <a href="#скриншоты">Скриншоты</a> &middot;
-  <a href="#быстрый-старт-на-хостинге-через-браузер">Быстрый старт</a> &middot;
-  <a href="#ключевые-особенности">Возможности</a> &middot;
-  <a href="#rest-json-api-apiphp">REST API</a> &middot;
-  <a href="docs/THEMES.md">Создание тем</a> &middot;
-  <a href="docs/PLUGINS.md">Разработка плагинов</a> &middot;
-  <a href="CHANGELOG.md">Changelog</a> &middot;
-  <a href="https://github.com/foxymitya/foxberry/tree/themes">Каталог тем</a> &middot;
-  <a href="https://github.com/foxymitya/foxberry/tree/plugins">Каталог плагинов</a>
+  <strong>🌐 English</strong> &middot; <a href="README.ru.md">Русский</a>
 </p>
 
-**Foxberry** — модернизированный легковесный **flat-file PHP 8.x** движок для блогов и цифровых архивов без требования к MySQL/СУБД.
+<p align="center">
+  <a href="https://mitya.su/foxberry/">Project Site</a> &middot;
+  <a href="#screenshots">Screenshots</a> &middot;
+  <a href="#quick-start-browser-installer">Quick Start</a> &middot;
+  <a href="#key-features">Features</a> &middot;
+  <a href="#localization-i18n">Localization</a> &middot;
+  <a href="#rest-json-api-apiphp">REST API</a> &middot;
+  <a href="docs/THEMES.md">Themes Guide</a> &middot;
+  <a href="docs/PLUGINS.md">Plugins Guide</a> &middot;
+  <a href="docs/TRANSLATING.md">Translating</a> &middot;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-Форк и переосмысление классической русскоязычной CMS **Strawberry 1.1.3 (CuteNews.RU)** с сохранением простоты плоских файлов, классической системы тем и шаблонных тегов, но на чистом современном PHP 8.x, в UTF-8 и без legacy-уязвимостей.
+**Foxberry** is a modern, lightweight **flat-file PHP 8.x** CMS for personal blogs and digital archives — with **zero database (no MySQL)** and **zero Composer dependencies**.
 
-## Содержание
+Forked and reimagined from the classic **Strawberry 1.1.3 (CuteNews.RU)** engine, Foxberry keeps the simplicity of flat files, classic `.tpl` themes, and template tags while rebuilding the core on clean PHP 8.x, UTF-8, and modern security practices.
 
-* [Скриншоты](#скриншоты)
-* [Лицензия, авторы и благодарности](#лицензия-авторы-и-благодарности)
-* [Ключевые особенности](#ключевые-особенности)
-* [Приватный режим, техработы и `noindex`](#приватный-режим-техработы-и-noindex)
+## Table of Contents
+
+* [Screenshots](#screenshots)
+* [License & Credits](#license--credits)
+* [Key Features](#key-features)
+* [Localization (i18n)](#localization-i18n)
+* [Privacy, Maintenance & `noindex`](#privacy-maintenance--noindex)
 * [Markdown](#markdown)
 * [REST JSON API (`api.php`)](#rest-json-api-apiphp)
-* [Быстрый старт (на хостинге через браузер)](#быстрый-старт-на-хостинге-через-браузер)
-* [Дополнительные темы и плагины](#дополнительные-темы-и-плагины)
-* [Обновления и Critical Updates](#обновления-и-critical-updates)
-* [Импорт архива через CLI](#импорт-архива-через-cli)
-* [Структура проекта](#структура-проекта)
-* **Документация разработчика:** [Создание тем (`docs/THEMES.md`)](docs/THEMES.md) · [Разработка плагинов (`docs/PLUGINS.md`)](docs/PLUGINS.md) · [История изменений (`CHANGELOG.md`)](CHANGELOG.md)
+* [Quick Start (Browser Installer)](#quick-start-browser-installer)
+* [Official Themes & Plugins](#official-themes--plugins)
+* [Updates & Critical Updates](#updates--critical-updates)
+* [CLI Archive Import](#cli-archive-import)
+* [Project Structure](#project-structure)
+* **Developer Docs:** [Themes (`docs/THEMES.md`)](docs/THEMES.md) · [Plugins (`docs/PLUGINS.md`)](docs/PLUGINS.md) · [Translating (`docs/TRANSLATING.md`)](docs/TRANSLATING.md) · [Changelog (`CHANGELOG.md`)](CHANGELOG.md)
 
-## Скриншоты
+## Screenshots
 
-| Базовая тема (`default`) | Современная тема (`simple-modern`) |
+| Default Theme (`default`) | Modern Theme (`simple-modern`) |
 | :---: | :---: |
-| ![Главная в теме default](docs/screenshots/home-default.png) | ![Главная в теме simple-modern](docs/screenshots/home-modern.png) |
+| ![Default theme homepage](docs/screenshots/home-default.png) | ![Simple Modern theme homepage](docs/screenshots/home-modern.png) |
 
-| Дашборд админки | Редактор постов (Markdown) |
+| Admin Dashboard | Markdown Post Editor |
 | :---: | :---: |
-| ![Дашборд Foxberry](docs/screenshots/admin-dashboard.png) | ![Редактор с Markdown-панелью](docs/screenshots/admin-editor.png) |
+| ![Foxberry Admin Dashboard](docs/screenshots/admin-dashboard.png) | ![Markdown editor toolbar](docs/screenshots/admin-editor.png) |
 
 <details>
-<summary>Фирменная страница 404</summary>
+<summary>Custom 404 Page</summary>
 
-![Страница 404 Foxberry](docs/screenshots/page-404.png)
+![Foxberry 404 Page](docs/screenshots/page-404.png)
 
 </details>
 
-## Лицензия, авторы и благодарности
+## License & Credits
 
-* **Лицензия:** [GNU General Public License v2.0 (GPLv2)](LICENSE).
-* **Оригинальный движок:** **Strawberry 1.1.3** (`strawberry.goodgirl.ru` / `sourceforge.net/projects/cutenewsru/`, лицензия GPLv2) — автор **GoodGirl** и сообщество **CuteNews.RU** (на базе ветки **AJ-Fork**).
-* **Автор и мейнтейнер форка Foxberry:** **Митя (`foxymitya`)** — [github.com/foxymitya](https://github.com/foxymitya) · [mitya.su](https://mitya.su)
-* **Инструменты разработки:** модернизация кодовой базы под PHP 8.x, `FlatFileDB`, 2FA TOTP, Markdown, REST API и темы созданы при участии AI-ассистента **Antigravity (Gemini)**.
-* Все сторонние legacy-плагины с несовместимыми/устаревшими копирайтами (`wacko`, `kavychker`, старый `xfields`) и небезопасный `txtSQL` (содержавший `eval()`) удалены и заменены на чистую реализацию под GPLv2.
+* **License:** [GNU General Public License v2.0 (GPLv2)](LICENSE).
+* **Original Engine:** **Strawberry 1.1.3** (`strawberry.goodgirl.ru` / `sourceforge.net/projects/cutenewsru/`, GPLv2) — created by **GoodGirl** and the **CuteNews.RU** community (based on **AJ-Fork**).
+* **Foxberry Author & Maintainer:** **Mitya (`foxymitya`)** — [github.com/foxymitya](https://github.com/foxymitya) · [mitya.su](https://mitya.su)
+* **Development Tools:** PHP 8.x modernization, `FlatFileDB`, 2FA TOTP, Markdown parser, REST API, i18n, and themes were built with assistance from **Antigravity (Gemini)**.
+* Legacy third-party plugins with incompatible copyrights and the unsafe `txtSQL` (`eval()`) layer were removed and replaced with a clean GPLv2 implementation.
 
-## Ключевые особенности
+## Key Features
 
-* **Никакой СУБД:** все данные хранятся в человекочитаемых JSON-файлах (`data/db/base/*.json`) с файловой блокировкой `flock()` и атомарной записью.
-* **PHP 8.0 – 8.4 / UTF-8:** без `short_open_tag`, `ereg*`, `mysql_*`, `preg_replace /e`, `eval()`, `windows-1251`.
-* **Удобная система тем (`themes/`):** как в старом добром CuteNews — любая тема живёт в своей самодостаточной папке `themes/<theme-name>/`. В базовом пакете идут 2 темы (`default` и `simple-modern`), а дополнительные ретро-темы (`retro-ikigai`, `retro-portal`, `foxy-blogfeed`) доступны в отдельной ветке **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**. Чтобы установить тему, достаточно скопировать её папку в `themes/` и выбрать в `data/config.php` или в админке (`admin.php?mod=themes`). Подробнее — в [themes/README.md](themes/README.md).
-* **Нативная поддержка архивов:** встроенные поля `source` (источник поста), `source_url`, `tags`, `moderation_status`, `author_note` (комментарий автора из настоящего времени) и произвольные `xfields`.
-* **Безопасность:** `password_hash()` / `password_verify()`, **2FA TOTP (RFC 6238)** с одноразовыми recovery-кодами и 100% локальным SVG QR-кодом (без сторонних QR API), CSRF-токены, экранирование вывода, `.htaccess` защита `data/` и `inc/`.
-* **Мультиаккаунты, RBAC-роли и Audit Log:** 4 роли (`Создатель` с жёсткой защитой от удаления/разжалования, `Админ`, `Редактор`, `Автор`), проверка прав `bz_can()` в каждом модуле и POST-действии, комментарии от имени залогиненного пользователя с бейджем роли `{author-badge}` и журнал аудита `admin.php?mod=audit` (последние 2 000 событий).
-* **Файловый кэш (`cache/`) и бэкапы БД (`backup/`):** кэширование сайдбара и RSS 2.0 с автоинвалидацией (включая протухание кэша точно по таймеру отложенной публикации), создание/скачивание/восстановление резервных копий БД в ZIP (или JSON-бандл при отсутствии `ZipArchive`) с автобэкапом `pre-restore` и авторотацией (`admin.php?mod=backup`).
-* **Отложенная публикация по таймеру (без cron):** достаточно указать дату публикации в будущем — пост автоматически появится на сайте и в RSS точно в назначенную секунду, а до этого доступен авторизованным пользователям для предпросмотра.
-* **Браузерный установщик (`install.php`):** 4-шаговый мастер (проверка окружения, создание сайта и Создателя, опциональная настройка 2FA с локальным QR-кодом и безопасное удаление `install.php` в 1 клик).
-* **Система плагинов (`plugins/`):** лёгкие хуки (`head_html`, `post_before_content`, `post_content`, `post_after_content`, `rss_item`, `admin_post_form`, `admin_post_save`, `admin_ajax_*`, REST API хуки `api_*`) + регистрация собственных страниц админки (`bz_register_admin_page`) и менеджер плагинов (`admin.php?mod=plugins`). Официальные плагины (`audio-player`, `image-uploader`, `author-note`, `analytics`, `blog-importer`) доступны в ветке **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)**.
-* **Обновления с GitHub и Auto-Updater (`admin.php?mod=updates`):** автоматическая проверка новых релизов (кэш 6 часов), красные уведомления для критических патчей безопасности (`[CRITICAL]` / `[SECURITY]`) и безопасное обновление ядра по кнопке с автоматическим бэкапом БД `pre-update` (не затрагивая `data/`, `plugins/` и сторонние темы).
-* **Комментарии с Gravatar и гибридной капчей:** аватары Gravatar (SHA-256) + выбор антиспама (`builtin` арифметика + honeypot + таймер, Cloudflare Turnstile или hCaptcha).
-* **Приватный режим и `noindex`:** встроенный замок на сайт по паролю (для личного дневника или техработ) и отключение индексации поисковиками в один клик из админки.
-* **Markdown из коробки:** встроенный лёгкий и XSS-безопасный Markdown-парсер (`inc/markdown.inc.php`) без Composer + быстрая панель форматирования в админке (при полной обратной совместимости с HTML-постами из архива).
-* **REST JSON API (`api.php`):** публикация, чтение, обновление и удаление постов из Telegram-ботов, iOS Shortcuts, Obsidian и скриптов по Bearer-токену.
+* **No Database Required:** all data is stored in human-readable JSON files (`data/db/base/*.json`) with `flock()` file locking and atomic writes.
+* **Pure PHP 8.0 – 8.4 / UTF-8:** zero external dependencies, no Composer, no legacy PHP functions.
+* **Built-in Localization (`v1.1.0`):** native JSON-based i18n (`lang/*.json`) with **Russian (`ru`)**, **English (`en`)**, **Spanish (`es`)**, and **Japanese (`ja`)** out of the box, theme `{t:key}` tags, plugin textdomains, and a CLI validator/scaffold tool (`tools/i18n_check.php`).
+* **Self-Contained Themes (`themes/`):** drop any theme folder into `themes/<slug>/` and activate it in `admin.php?mod=themes`. Ships with `default` and `simple-modern`; extra themes live in the **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)** branch.
+* **Archive-Native Data Model:** built-in fields for `source`, `source_url`, `tags`, `moderation_status`, `author_note`, and arbitrary `xfields`.
+* **Security First:** `password_hash()` / `password_verify()`, **2FA TOTP (RFC 6238)** with one-time recovery codes and 100% local SVG QR codes (no external QR APIs), CSRF tokens, strict `.htaccess` isolation, and server-side login/2FA rate limiting.
+* **Multi-User RBAC & Audit Log:** 4 roles (`Creator`, `Admin`, `Editor`, `Author`), `bz_can()` capability checks across every module, role badges in comments (`{author-badge}`), and a 2,000-entry Audit Log (`admin.php?mod=audit`).
+* **File Cache & Database Backups:** sidebar & RSS 2.0 file caching (`cache/`) with automatic invalidation (including exact expiry for scheduled posts) + one-click ZIP/JSON backups and safe restore with automatic `pre-restore` snapshots (`admin.php?mod=backup`).
+* **Cron-Free Scheduled Posts:** set a future publish date and the post automatically goes live at the exact second — with private preview for signed-in authors beforehand.
+* **4-Step Browser Installer (`install.php`):** environment check, language switcher, Creator setup, optional 2FA with local QR code, and one-click self-deletion.
+* **Lightweight Plugin System (`plugins/`):** filters/actions (`head_html`, `post_before_content`, `post_content`, `post_after_content`, `rss_item`, `admin_post_form`, `admin_post_save`, `admin_ajax_*`, REST API hooks `api_*`), custom admin pages (`bz_register_admin_page`), and official plugins in the **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** branch.
+* **GitHub Releases Auto-Updater (`admin.php?mod=updates`):** 6-hour cached update checks, red alerts for `[CRITICAL]`/`[SECURITY]` releases, SHA-256 verification, automatic `pre-update` backup, and rollback on failure.
+* **Comments with Gravatar & Hybrid Captcha:** SHA-256 Gravatar avatars + `builtin` (math + honeypot + timer), Cloudflare Turnstile, hCaptcha, or `none`.
+* **Built-in Markdown & REST JSON API (`api.php`):** XSS-safe Markdown parser + Bearer-token REST API for Telegram bots, iOS Shortcuts, Obsidian, and scripts.
 
-## Приватный режим, техработы и `noindex`
+## Localization (i18n)
 
-В разделе админки **Настройки (`admin.php?mod=syscon`)** (или напрямую в `data/config.php`) доступны:
+Foxberry `v1.1.0+` includes a zero-dependency JSON localization engine (`inc/i18n.inc.php`):
 
-* **`noindex_enabled`:** запрещает индексацию поисковиками — автоматически отправляет HTTP-заголовок `X-Robots-Tag: noindex, nofollow, noarchive` и добавляет `<meta name="robots" content="noindex, nofollow">` в `<head>` во всех темах.
-* **`site_lock_enabled`:** включает режим «Замок на сайт» (личный дневник или закрытие на редизайн/техработы):
-  * гости видят аккуратную страницу ввода пароля (с CSRF-защитой, задержкой `usleep` и лимитом неудачных попыток в сессии);
-  * авторизованные администраторы проходят автоматически без ввода гостевого пароля;
-  * `rss.php` и JSON-поиск (`show_search.php?format=json`) возвращают `403 Forbidden`, чтобы не сливать закрытые записи;
-  * автоматически активируется `noindex`;
-  * для выхода из гостевой сессии достаточно перейти по `?bz_lock_logout=1`.
+* **Core & Built-in Themes (`default`, `simple-modern`):** Russian (`ru`), English (`en`), Spanish (`es`), Japanese (`ja`).
+* **Official Plugins (`plugins` branch):** Russian (`ru`) and English (`en`).
+* **Retro Ikigai Theme (`themes` branch):** Russian (`ru`) and Japanese (`ja`).
+
+Switch the site & admin language anytime in **Admin → Settings (`admin.php?mod=syscon`)** or during installation in `install.php`.
+
+Want to translate Foxberry into your own language? Read **[docs/TRANSLATING.md](docs/TRANSLATING.md)** and use `php tools/i18n_check.php --scaffold=<code>` to generate a ready-to-translate template.
+
+## Privacy, Maintenance & `noindex`
+
+Available in **Admin → Settings (`admin.php?mod=syscon`)** or `data/config.php`:
+
+* **`noindex_enabled`:** sends `X-Robots-Tag: noindex, nofollow, noarchive` and injects `<meta name="robots" content="noindex, nofollow">` in all themes.
+* **`site_lock_enabled`:** password-protects the entire site (for private journals or maintenance), automatically enables `noindex`, returns `403 Forbidden` on RSS/JSON search feeds, and lets signed-in admins pass transparently. Sign out of a guest session via `?bz_lock_logout=1`.
 
 ## Markdown
 
-Новые посты в админке и через API по умолчанию создаются в формате **`markdown`** (архивные посты сохраняют формат `html` для обратной совместимости). Встроенный парсер `inc/markdown.inc.php` поддерживает заголовки `#`..`######`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, блоки кода ```` ```lang ````, цитаты `>`, списки, ссылки, картинки, `---` и автоматически фильтрует опасные `javascript:`-ссылки и сырой HTML.
+New posts default to **`markdown`** format (archived HTML posts remain 100% compatible). The built-in parser (`inc/markdown.inc.php`) supports headings `#`..`######`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, fenced code blocks ```` ```lang ````, blockquotes, lists, links, images, `---`, and strips unsafe `javascript:` URLs and raw HTML.
 
 ## REST JSON API (`api.php`)
 
-Включите API и сгенерируйте токен в админке: **Настройки → REST JSON API (`api.php`)**. Токен хранится в виде SHA-256 хэша и показывается один раз при генерации.
+Enable the API and generate a Bearer token in **Admin → Settings → REST JSON API (`api.php`)**. Tokens are stored as SHA-256 hashes and shown once upon generation.
 
-Передавайте токен в заголовке `Authorization: Bearer <TOKEN>` (или `X-API-Key: <TOKEN>`). При включённом `site_lock_enabled` токен обязателен и для `GET`-запросов.
+Pass the token in `Authorization: Bearer <TOKEN>` (or `X-API-Key: <TOKEN>`).
 
-### Примеры `curl` (подходит для Telegram-бота, iOS Shortcuts, Obsidian)
-
-**Проверка статуса и токена:**
 ```bash
+# Check status & active plugin capabilities
 curl -H "Authorization: Bearer bz_YOUR_TOKEN" \
   "https://example.com/api.php?action=ping"
-```
 
-**Список последних постов:**
-```bash
-curl "https://example.com/api.php?action=posts&limit=10&offset=0&source=livejournal"
-```
-
-**Создать пост в Markdown (например, из Telegram-бота или iOS Shortcuts):**
-```bash
+# Create a Markdown post
 curl -X POST "https://example.com/api.php?action=create_post" \
   -H "Authorization: Bearer bz_YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "title": "Заметка с телефона",
-    "content": "Привет из **iOS Shortcuts**!\n\n- пункт 1\n- пункт 2",
+    "title": "Quick note from phone",
+    "content": "Hello from **iOS Shortcuts**!\n\n- item 1\n- item 2",
     "format": "markdown",
-    "tags": ["telegram", "заметки"],
+    "tags": ["notes", "mobile"],
     "source": "api"
   }'
 ```
 
-**Обновить пост (частично):**
-```bash
-curl -X PATCH "https://example.com/api.php?action=update_post&id=42" \
-  -H "Authorization: Bearer bz_YOUR_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Обновлённый заголовок", "tags": ["foxberry", "php8"]}'
-```
+## Quick Start (Browser Installer)
 
-**Удалить пост:**
-```bash
-curl -X DELETE "https://example.com/api.php?action=delete_post&id=42" \
-  -H "Authorization: Bearer bz_YOUR_TOKEN"
-```
+1. Download a release or clone `main` and upload the files to any PHP 8.x hosting (no MySQL required).
+2. Ensure `data/`, `data/db/base/`, `data/upimages/`, `data/attach/`, `cache/`, and `backup/` are writable (`chmod 755` or `775`).
+3. Open **`https://your-domain/install.php`** in your browser (or visit `/` — Foxberry redirects automatically on fresh installs) and follow the 4-step wizard.
 
-*(Поля и эндпоинты плагинов — например, `author_note`, `cover_image`, `audio`, `upload_image`, `upload_audio` — активируются в API динамически, когда соответствующий плагин включён. Актуальный список возможностей отдаёт `GET api.php?action=capabilities`.)*
-
-## Быстрый старт (на хостинге через браузер)
-
-1. Скачайте релиз или склонируйте ветку `main` и загрузите файлы на любой PHP 8.x хостинг (MySQL не требуется).
-2. Убедитесь, что у папок `data/`, `data/db/base/`, `data/upimages/`, `data/attach/`, `cache/` и `backup/` есть права на запись (`chmod 755` или `775`).
-3. Откройте в браузере **`https://ваш-домен/install.php`** и пройдите 4 шага мастера установки:
-   - проверка PHP 8.x, расширений и прав записи;
-   - настройка сайта и создание аккаунта **Создателя**;
-   - опциональная настройка **2FA (TOTP)** с локальным SVG QR-кодом и 8 recovery-кодами;
-   - удаление `install.php` одной кнопкой и переход в админку (`admin.php`).
-
-### Локальный запуск для разработчиков
+### Local Development Server
 
 ```bash
 php -S localhost:8080
 ```
-Откройте `http://localhost:8080/install.php` в браузере (либо инициализируйте БД из CLI: `cp data/config.example.php data/config.php && php tools/init_demo.php --admin=admin --password=changeme --with-demo`).
 
-## Дополнительные темы и плагины
+Open `http://localhost:8080/install.php` (or initialize via CLI: `cp data/config.example.php data/config.php && php tools/init_demo.php --admin=admin --password=changeme --with-demo`).
 
-В базовом пакете (`main`) поставляются только 2 универсальные темы (`default`, `simple-modern`) и чистое ядро без лишних плагинов.
+## Official Themes & Plugins
 
-* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai`, `retro-portal`, `foxy-blogfeed`. Установка: скопируйте папку темы в `themes/` и активируйте в **Админка → Темы оформления**. Полное руководство по созданию собственных тем — в **[docs/THEMES.md](docs/THEMES.md)**.
-* **Официальные плагины** — ветка **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** (руководство разработчика плагинов — **[docs/PLUGINS.md](docs/PLUGINS.md)**):
-  * `image-uploader` — загрузка обложек и фото в посты (WebP, адаптивный `srcset`, кроп 16:9, удаление EXIF, запрет SVG, API `upload_image`);
-  * `audio-player` — HTML5-плеер для подкастов (загрузка на сервер или внешняя ссылка, шорткод `[audio]`, RSS `<enclosure>`, API `upload_audio`);
-  * `author-note` — плашка-комментарий автора поверх поста + опциональный спойлер оригинала;
-  * `analytics` — подключение Google Analytics 4, Яндекс.Метрики, Plausible/Umami в 1 клик;
-  * `blog-importer` — браузерный перенос блогов из WordPress (WXR), LiveJournal, RSS/Atom (Teletype, Дзен, Tumblr, Medium), Telegraph, Markdown/ZIP (Obsidian/Hugo) и JSON;
-  * `foxberry-stats` — встроенная privacy-friendly статистика без кук (топ просматриваемых и комментируемых постов, рефереры, график за 14 дней, таблица роботов);
-  * `sharing-is-caring` — кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать) + живой счётчик репостов.
-  * Установка: скопируйте папку плагина в `plugins/` и включите в **Админка → Плагины**.
+The `main` branch ships lean with 2 universal themes (`default`, `simple-modern`) and zero pre-installed plugins.
 
-## Обновления и Critical Updates
+* **Extra Themes** — **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)** branch: `retro-ikigai` (`ru` + `ja`), `retro-portal`, `foxy-blogfeed`. See **[docs/THEMES.md](docs/THEMES.md)**.
+* **Official Plugins** — **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** branch (`ru` + `en`):
+  * `image-uploader` — WebP optimization, responsive `srcset`, 16:9 crop, EXIF strip, SVG block, API `upload_image`;
+  * `audio-player` — HTML5 podcast player, `[audio]` shortcode, RSS `<enclosure>`, API `upload_audio`;
+  * `author-note` — author commentary banner + optional spoiler blur;
+  * `analytics` — GA4, Yandex Metrika, Plausible, Umami;
+  * `blog-importer` — browser import from WordPress (WXR), LiveJournal, RSS/Atom, Telegraph, Markdown/ZIP, Foxberry JSON;
+  * `foxberry-stats` — cookie-free privacy-friendly analytics (top posts, referrers, 14-day chart, bots);
+  * `sharing-is-caring` — share buttons (Telegram, VK, X, WhatsApp, Copy link) + live share counter.
 
-В разделе **Админка → Обновления (`admin.php?mod=updates`)** встроен чекер GitHub Releases (кэш 6 ч) и **Auto-Updater по кнопке** (создаёт страховочный бэкап БД `pre-update` и обновляет только системные файлы ядра).
+## Updates & Critical Updates
 
-Чтобы пометить релиз на GitHub как критическое обновление безопасности (красная плашка на Дашборде админки), добавьте в заголовок или описание релиза маркер **`[CRITICAL]`**, **`[SECURITY]`** или `Severity: critical`.
+**Admin → Updates (`admin.php?mod=updates`)** checks GitHub Releases (6-hour cache) and provides a one-click **Auto-Updater** with SHA-256 verification and automatic `pre-update` database backups.
 
-## Импорт архива через CLI
+Mark critical security releases on GitHub with `[CRITICAL]`, `[SECURITY]`, or `Severity: critical` to trigger a red alert banner in the admin dashboard.
+
+## CLI Archive Import
 
 ```bash
 php tools/import_archive.php /path/to/normalized_posts.json --author=admin
 ```
 
-Поддерживаются опции `--dry-run`, `--reset` (очистить существующие посты перед импортом), `--default-status=approved|pending`.
+Supports `--dry-run`, `--reset`, and `--default-status=approved|pending`.
 
-## Структура проекта
+## Project Structure
 
-* `install.php` — 4-шаговый браузерный установщик (удаляется после установки)
-* `index.php` — публичный фронт-контроллер (лента, пост, фильтры по источнику/тегу/категории/году, поиск)
-* `show_news.php` — классическая точка входа в стиле CuteNews/Strawberry для встраивания
-* `admin.php` + `inc/mod/*.mdu` — панель управления (Дашборд, записи, таймер, категории, комментарии, темы, плагины, бэкапы/кэш, журнал действий, обновления, настройки, пользователи/RBAC/2FA)
-* `api.php` — лёгкий REST JSON API с Bearer-токенами и динамическими `capabilities`
-* `rss.php`, `print.php`, `show_search.php` — RSS 2.0, версия для печати и поиск
-* `inc/db/flatfile.class.php` — PHP 8.x Flat-File драйвер `FlatFileDB` (JSON + `flock()`)
-* `inc/plugins.inc.php`, `inc/cache.inc.php`, `inc/backup.inc.php`, `inc/updater.inc.php`, `inc/totp.inc.php`, `inc/markdown.inc.php`, `inc/captcha.inc.php` — модули ядра
-* `themes/` — базовые темы (`default`, `simple-modern`) и спецификация `themes/README.md`
-* `plugins/` — директория плагинов и спецификация хуков `plugins/README.md`
-* `tools/` — CLI-утилиты инициализации и импорта архива
+* `install.php` — 4-step browser installer (self-deletes after setup)
+* `index.php` — public front controller (feed, post, filters, search)
+* `show_news.php` — classic CuteNews/Strawberry embed entry point
+* `admin.php` + `inc/mod/*.mdu` — admin panel modules
+* `api.php` — REST JSON API with Bearer tokens and dynamic `capabilities`
+* `rss.php`, `print.php`, `show_search.php`, `404.php` — RSS 2.0, print view, search, 404
+* `inc/i18n.inc.php` + `lang/*.json` — core localization engine and dictionaries (`ru`, `en`, `es`, `ja`)
+* `inc/db/flatfile.class.php` — PHP 8.x `FlatFileDB` (JSON + `flock()`)
+* `themes/` — built-in themes (`default`, `simple-modern`)
+* `plugins/` — plugins directory
+* `tools/` — CLI utilities (`init_demo.php`, `import_archive.php`, `i18n_check.php`)

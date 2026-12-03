@@ -7,7 +7,7 @@
  */
 
 if (!bz_can('create_post', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для создания записей.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('posts.no_create_permission') . '</div>';
     return;
 }
 
@@ -16,7 +16,7 @@ $sourceSuggestions = bz_collect_source_suggestions();
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $title = trim((string) ($_POST['title'] ?? ''));
         $short = trim((string) ($_POST['short_story'] ?? ''));
@@ -46,7 +46,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $authorNote = trim((string) ($xfields['author_note'] ?? ''));
 
         if ($title === '' || $short === '') {
-            $flashError = 'Заполните заголовок и краткий текст записи.';
+            $flashError = bz_t('posts.err_required');
         } else {
             $newId = $sql->insert([
                 'table'  => 'news',
@@ -81,39 +81,39 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     ],
                 ]);
                 bz_cache_clear();
-                bz_audit_log('post_create', 'Запись #' . (int) $newId . ': ' . $title, $currentUser);
-                $flashSuccess = 'Запись #' . (int) $newId . ' успешно добавлена.';
+                bz_audit_log('post_create', 'Post #' . (int) $newId . ': ' . $title, $currentUser);
+                $flashSuccess = bz_t('posts.created', ['id' => (int) $newId]);
             } else {
-                $flashError = 'Не удалось сохранить запись.';
+                $flashError = bz_t('posts.save_error');
             }
         }
     }
 }
 ?>
-<h2>Добавить запись</h2>
+<h2><?php echo bz_e_t('admin.menu_add_post'); ?></h2>
 <form method="post" enctype="multipart/form-data" class="card">
     <?php echo bz_csrf_field(); ?>
-    <label>Заголовок *<input type="text" name="title" required></label>
+    <label><?php echo bz_e_t('common.title'); ?> *<input type="text" name="title" required></label>
 
     <div class="row2">
-        <label>Дата и время публикации <small style="font-weight:400;color:#64748b">(укажите время в будущем для отложенной публикации по таймеру)</small>
+        <label><?php echo bz_e_t('posts.date_label'); ?> <small style="font-weight:400;color:#64748b">(<?php echo bz_e_t('posts.date_hint'); ?>)</small>
             <input type="datetime-local" id="add_post_date" name="date" value="<?php echo date('Y-m-d\TH:i'); ?>">
             <?php echo bz_date_presets_html('add_post_date'); ?>
         </label>
-        <label>Статус модерации
+        <label><?php echo bz_e_t('posts.moderation_status'); ?>
             <select name="moderation_status">
-                <option value="approved">approved (опубликован)</option>
-                <option value="edited">edited (отредактирован)</option>
-                <option value="pending">pending (на модерации, скрыт)</option>
-                <option value="hidden">hidden (скрыт)</option>
+                <option value="approved"><?php echo bz_e_t('status.approved'); ?></option>
+                <option value="edited"><?php echo bz_e_t('status.edited'); ?></option>
+                <option value="pending"><?php echo bz_e_t('status.pending'); ?></option>
+                <option value="hidden"><?php echo bz_e_t('status.hidden'); ?></option>
             </select>
         </label>
     </div>
 
     <div class="row2">
-        <label>Ссылка на источник (опционально)<input type="url" name="source_url" placeholder="https://example.com/article"></label>
-        <label>Название источника (опционально)
-            <input type="text" name="source" list="bz-sources-list" placeholder="Например: Habr, Telegram или оставьте пустым">
+        <label><?php echo bz_e_t('posts.source_url'); ?><input type="url" name="source_url" placeholder="https://example.com/article"></label>
+        <label><?php echo bz_e_t('posts.source_name'); ?>
+            <input type="text" name="source" list="bz-sources-list" placeholder="<?php echo bz_e_t('posts.source_placeholder'); ?>">
             <datalist id="bz-sources-list">
                 <?php foreach ($sourceSuggestions as $sLabel): ?>
                     <option value="<?php echo bz_e($sLabel); ?>"></option>
@@ -123,39 +123,39 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     </div>
 
     <div class="row2">
-        <label>Категория
+        <label><?php echo bz_e_t('filter.category'); ?>
             <select name="category">
-                <option value="">— без категории —</option>
+                <option value="">— <?php echo bz_e_t('sidebar.no_categories'); ?> —</option>
                 <?php foreach ($cats as $cid => $c): ?>
                     <option value="<?php echo bz_e($cid); ?>"><?php echo bz_e($c['name']); ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <label>Теги (через запятую)<input type="text" name="tags" placeholder="архив, мысли, 2008"></label>
+        <label><?php echo bz_e_t('posts.tags_label'); ?><input type="text" name="tags" placeholder="blog, notes, 2026"></label>
     </div>
 
     <div class="row2">
-        <label>Формат текста
+        <label><?php echo bz_e_t('posts.format_label'); ?>
             <select name="format">
-                <option value="markdown" selected>Markdown (рекомендуется)</option>
+                <option value="markdown" selected>Markdown</option>
                 <option value="html">HTML</option>
             </select>
         </label>
-        <label>Дополнительные поля xfields (JSON-объект, опционально)<input type="text" name="xfields_json" placeholder='{"mood": "ностальгия", "music": "..."}'></label>
+        <label><?php echo bz_e_t('posts.xfields_label'); ?><input type="text" name="xfields_json" placeholder='{"mood": "retro"}'></label>
     </div>
 
-    <label>Краткий текст *
+    <label><?php echo bz_e_t('posts.short_story'); ?> *
         <?php echo bz_markdown_toolbar_html('add_short_story'); ?>
         <textarea id="add_short_story" name="short_story" required></textarea>
     </label>
-    <label>Полный текст (опционально)
+    <label><?php echo bz_e_t('posts.full_story'); ?>
         <?php echo bz_markdown_toolbar_html('add_full_story'); ?>
         <textarea id="add_full_story" name="full_story"></textarea>
     </label>
     <?php bz_do_action('admin_post_form', null); ?>
-    <label><input type="checkbox" name="sticky" value="1" style="width:auto"> Закрепить запись сверху</label>
+    <label><input type="checkbox" name="sticky" value="1" style="width:auto"> <?php echo bz_e_t('posts.sticky'); ?></label>
 
-    <button type="submit" class="btn">Опубликовать запись</button>
+    <button type="submit" class="btn"><?php echo bz_e_t('posts.publish_btn'); ?></button>
 </form>
 <?php echo bz_markdown_toolbar_script(); ?>
 <?php echo bz_date_presets_script(); ?>

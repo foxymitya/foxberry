@@ -12,10 +12,10 @@ function bz_handle_comment_submit(int $postId): array
     global $sql;
 
     if (!bz_config('comments_enabled', true)) {
-        return ['error' => 'Комментарии отключены.'];
+        return ['error' => bz_t('comments.disabled')];
     }
     if (!bz_csrf_verify()) {
-        return ['error' => 'Ошибка безопасности (CSRF). Обновите страницу и попробуйте снова.'];
+        return ['error' => bz_t('error.csrf')];
     }
 
     $loggedUser = bz_current_user();
@@ -37,7 +37,7 @@ function bz_handle_comment_submit(int $postId): array
         return ['error' => $captchaErr];
     }
     if ($author === '' || $comment === '') {
-        return ['error' => 'Укажите имя и текст комментария.'];
+        return ['error' => bz_t('comments.required_fields')];
     }
 
     // Проверка флуда (для гостей)
@@ -47,7 +47,7 @@ function bz_handle_comment_submit(int $postId): array
         $recent = $sql->select(['table' => 'flood', 'where' => ['ip' => $ip]]);
         foreach ($recent as $f) {
             if (time() - (int) ($f['date'] ?? 0) < $floodTime) {
-                return ['error' => 'Слишком частая отправка. Подождите несколько секунд.'];
+                return ['error' => bz_t('comments.flood_error')];
             }
         }
     }
@@ -97,8 +97,8 @@ function bz_handle_comment_submit(int $postId): array
 
     return [
         'success' => $approved
-            ? 'Комментарий добавлен.'
-            : 'Комментарий отправлен на премодерацию.',
+            ? bz_t('comments.added')
+            : bz_t('comments.pending_moderation'),
     ];
 }
 
@@ -112,9 +112,9 @@ function bz_render_comments(string $theme, int $postId): string
         'orderby' => ['date', 'ASC'],
     ]);
 
-    $tpl = bz_load_tpl($theme, 'comment.tpl');
+    $tpl = bz_tpl_translate(bz_load_tpl($theme, 'comment.tpl'), $theme);
     if (empty($comments)) {
-        return '<p class="bz-muted">Комментариев пока нет.</p>';
+        return '<p class="bz-muted">' . bz_e_t('comments.empty') . '</p>';
     }
 
     $gravatarEnabled = (bool) bz_config('gravatar_enabled', true);
@@ -124,7 +124,7 @@ function bz_render_comments(string $theme, int $postId): string
     $out = '';
     foreach ($comments as $c) {
         $reply = trim((string) ($c['reply'] ?? ''));
-        $authorName = (string) ($c['author'] ?? 'Гость');
+        $authorName = (string) ($c['author'] ?? bz_t('role.guest'));
         $avatarUrl = '';
         $avatarImg = '';
         if ($gravatarEnabled) {
@@ -170,11 +170,11 @@ function bz_render_comment_form(int $postId, array $flash = []): string
     if ($loggedUser !== null) {
         $uName = bz_user_display_name($loggedUser);
         $uRole = bz_role_label(bz_user_role($loggedUser));
-        $identityHtml = '<div class="bz-form-row bz-logged-as">Вы комментируете как <strong>' . bz_e($uName) . '</strong> '
+        $identityHtml = '<div class="bz-form-row bz-logged-as">' . bz_e_t('comments.logged_as') . ' <strong>' . bz_e($uName) . '</strong> '
             . '<span class="bz-role-badge bz-role-' . bz_user_role($loggedUser) . '">' . bz_e($uRole) . '</span></div>';
     } else {
-        $identityHtml = '<div class="bz-form-row"><label>Имя *<input type="text" name="author" required maxlength="80"></label></div>'
-            . '<div class="bz-form-row"><label>E-mail (не публикуется)<input type="email" name="mail" maxlength="120"></label></div>';
+        $identityHtml = '<div class="bz-form-row"><label>' . bz_e_t('comments.field_name') . '<input type="text" name="author" required maxlength="80"></label></div>'
+            . '<div class="bz-form-row"><label>' . bz_e_t('comments.field_email') . '<input type="email" name="mail" maxlength="120"></label></div>';
     }
 
     return $msg
@@ -183,8 +183,8 @@ function bz_render_comment_form(int $postId, array $flash = []): string
         . '<input type="hidden" name="action" value="add_comment">'
         . '<div style="display:none"><input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off"></div>'
         . $identityHtml
-        . '<div class="bz-form-row"><label>Комментарий *<textarea name="comment" rows="4" required maxlength="4000"></textarea></label></div>'
+        . '<div class="bz-form-row"><label>' . bz_e_t('comments.field_text') . '<textarea name="comment" rows="4" required maxlength="4000"></textarea></label></div>'
         . bz_captcha_render_html()
-        . '<button type="submit" class="bz-btn">Отправить комментарий</button>'
+        . '<button type="submit" class="bz-btn">' . bz_e_t('comments.submit') . '</button>'
         . '</form>';
 }

@@ -16,7 +16,7 @@ $postId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
 if (empty($res['posts'])) {
     http_response_code(404);
-    exit('Запись не найдена.');
+    exit(bz_t('error.post_not_found'));
 }
 
 $post = $res['posts'][0];
@@ -31,14 +31,15 @@ $extSource = trim((string) ($post['source'] ?? ''));
 $extSourceUrl = bz_safe_http_url((string) ($post['source_url'] ?? ''));
 $extSourceLabel = ($extSource !== '' || $extSourceUrl !== '') ? bz_source_label($extSource, $extSourceUrl) : '';
 $dateTs = (int) ($post['date'] ?? 0);
+$localeMeta = bz_locale_meta();
 ?>
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="<?php echo bz_e($localeMeta['html_lang']); ?>" dir="<?php echo bz_e($localeMeta['dir']); ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?php echo bz_head_meta(); ?>
-    <title><?php echo bz_e($post['title'] ?? ''); ?> — <?php echo bz_e($siteTitle); ?> (печать)</title>
+    <title><?php echo bz_e($post['title'] ?? ''); ?> — <?php echo bz_e($siteTitle); ?> (<?php echo bz_e_t('print.badge'); ?>)</title>
     <style>
         body { font-family: Georgia, "Times New Roman", serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.65; color: #111; }
         .print-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: .75rem; border-bottom: 1px solid #e5e5e5; font-family: system-ui, -apple-system, sans-serif; font-size: .88rem; }
@@ -59,17 +60,17 @@ $dateTs = (int) ($post['date'] ?? 0);
 </head>
 <body>
     <div class="print-bar">
-        <a href="<?php echo bz_e($postUrl); ?>">&larr; Вернуться к записи</a>
-        <button type="button" onclick="window.print()">Распечатать / PDF</button>
+        <a href="<?php echo bz_e($postUrl); ?>">&larr; <?php echo bz_e_t('print.back_to_post'); ?></a>
+        <button type="button" onclick="window.print()"><?php echo bz_e_t('print.button'); ?></button>
     </div>
     <main>
         <article>
-            <h1><?php echo bz_e($post['title'] ?? 'Без заголовка'); ?></h1>
+            <h1><?php echo bz_e($post['title'] ?? bz_t('post.untitled')); ?></h1>
             <div class="meta">
                 <time datetime="<?php echo bz_e(date('c', $dateTs)); ?>"><?php echo bz_e(bz_format_date($dateTs)); ?></time>
-                &middot; Автор: <?php echo bz_e($post['author'] ?? 'admin'); ?>
+                &middot; <?php echo bz_e_t('post.author_label'); ?>: <?php echo bz_e($post['author'] ?? 'admin'); ?>
                 <?php if ($extSourceLabel !== '' && $extSource !== 'manual'): ?>
-                    &middot; Источник: <?php if ($extSourceUrl !== ''): ?><a href="<?php echo bz_e($extSourceUrl); ?>" rel="noopener nofollow"><?php echo bz_e($extSourceLabel); ?></a><?php else: ?><?php echo bz_e($extSourceLabel); ?><?php endif; ?>
+                    &middot; <?php echo bz_e_t('filter.source'); ?>: <?php if ($extSourceUrl !== ''): ?><a href="<?php echo bz_e($extSourceUrl); ?>" rel="noopener nofollow"><?php echo bz_e($extSourceLabel); ?></a><?php else: ?><?php echo bz_e($extSourceLabel); ?><?php endif; ?>
                 <?php endif; ?>
                 <span class="meta-url"><?php echo bz_e($siteTitle); ?> — <?php echo bz_e($postUrl); ?></span>
             </div>
@@ -77,12 +78,12 @@ $dateTs = (int) ($post['date'] ?? 0);
             <?php
             $showNote = (bool) bz_apply_filters('post_author_note_enabled', false, $post);
             if ($showNote && trim((string) ($post['author_note'] ?? '')) !== ''): ?>
-                <div class="note"><strong>Комментарий автора:</strong><br><?php echo nl2br(bz_e($post['author_note'])); ?></div>
+                <div class="note"><strong><?php echo bz_e_t('post.author_note_label'); ?>:</strong><br><?php echo nl2br(bz_e($post['author_note'])); ?></div>
             <?php endif; ?>
         </article>
     </main>
     <footer class="print-footer">
-        Оригинал на сайте <?php echo bz_e($siteTitle); ?>: <?php echo bz_e($postUrl); ?>
+        <?php echo bz_e_t('print.original_on', ['site' => $siteTitle, 'url' => $postUrl]); ?>
     </footer>
 </body>
 </html>

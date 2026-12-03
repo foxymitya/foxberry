@@ -8,7 +8,7 @@
  */
 
 if (!bz_can('manage_plugins', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для управления плагинами.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('plugins.no_permission') . '</div>';
     return;
 }
 
@@ -17,12 +17,12 @@ $activePlugins = array_values(array_unique(array_map('strval', (array) bz_config
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'toggle_plugin') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $slug = bz_sanitize_plugin_slug((string) ($_POST['plugin_slug'] ?? ''));
         $enable = !empty($_POST['enable']);
         if ($slug === '' || !isset($discovered[$slug])) {
-            $flashError = 'Плагин не найден в папке plugins/.';
+            $flashError = bz_t('plugins.not_found');
         } else {
             if ($enable) {
                 if (!in_array($slug, $activePlugins, true)) {
@@ -34,22 +34,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
             $config['active_plugins'] = $activePlugins;
             if (bz_save_config($config)) {
                 bz_cache_clear();
-                $stateText = $enable ? 'включён' : 'отключён';
-                bz_audit_log('plugin_toggle', 'Плагин ' . $slug . ' ' . $stateText, $currentUser);
-                $flashSuccess = 'Плагин «' . ($discovered[$slug]['name'] ?? $slug) . '» ' . $stateText . '.';
+                bz_audit_log('plugin_toggle', 'Plugin ' . $slug . ' ' . ($enable ? 'enabled' : 'disabled'), $currentUser);
+                $flashSuccess = bz_t($enable ? 'plugins.enabled_msg' : 'plugins.disabled_msg', ['name' => (string) ($discovered[$slug]['name'] ?? $slug)]);
             } else {
-                $flashError = 'Не удалось сохранить data/config.php.';
+                $flashError = bz_t('settings.save_error');
             }
         }
     }
 }
 ?>
-<h2>Плагины</h2>
-<p>Чтобы установить плагин, скопируйте его папку в <code>plugins/&lt;slug&gt;/</code> (например, из ветки <a href="https://github.com/foxymitya/foxberry/tree/plugins" target="_blank" rel="noopener"><code>plugins</code> на GitHub &nearr;</a>) и включите его здесь.</p>
+<h2><?php echo bz_e_t('admin.menu_plugins'); ?></h2>
+<p><?php echo bz_e_t('plugins.install_hint'); ?> (<a href="https://github.com/foxymitya/foxberry/tree/plugins" target="_blank" rel="noopener"><code>plugins</code> GitHub &nearr;</a>).</p>
 
 <?php if (empty($discovered)): ?>
     <div class="card">
-        <p style="margin:0">Установленных плагинов в папке <code>plugins/</code> пока нет.</p>
+        <p style="margin:0"><?php echo bz_e_t('plugins.empty'); ?></p>
     </div>
 <?php else: ?>
     <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
@@ -59,12 +58,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         <div class="card" style="<?php echo $isActive ? 'border-color:#16a34a;border-width:2px;' : ''; ?>">
             <h3 style="margin-top:0">
                 <?php echo bz_e($meta['name']); ?>
-                <span class="badge <?php echo $isActive ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $isActive ? 'Включён' : 'Отключён'; ?></span>
+                <span class="badge <?php echo $isActive ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $isActive ? bz_e_t('plugins.status_enabled') : bz_e_t('plugins.status_disabled'); ?></span>
             </h3>
-            <p style="font-size:.9rem;color:#475569"><?php echo bz_e($meta['description'] ?: 'Без описания'); ?></p>
+            <p style="font-size:.9rem;color:#475569"><?php echo bz_e($meta['description'] ?: bz_t('common.no_description')); ?></p>
             <p style="font-size:.8rem;color:#64748b">
-                Папка: <code>plugins/<?php echo bz_e($slug); ?>/</code><br>
-                Версия: <?php echo bz_e($meta['version']); ?> &middot; Автор: <?php echo bz_e($meta['author']); ?>
+                <?php echo bz_e_t('common.folder'); ?>: <code>plugins/<?php echo bz_e($slug); ?>/</code><br>
+                <?php echo bz_e_t('common.version'); ?>: <?php echo bz_e($meta['version']); ?> &middot; <?php echo bz_e_t('post.author_label'); ?>: <?php echo bz_e($meta['author']); ?>
             </p>
             <form method="post" style="margin-top:.75rem">
                 <?php echo bz_csrf_field(); ?>
@@ -72,7 +71,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
                 <input type="hidden" name="plugin_slug" value="<?php echo bz_e($slug); ?>">
                 <input type="hidden" name="enable" value="<?php echo $isActive ? '0' : '1'; ?>">
                 <button type="submit" class="btn btn-sm <?php echo $isActive ? 'btn-sec' : ''; ?>">
-                    <?php echo $isActive ? 'Отключить' : 'Включить'; ?>
+                    <?php echo $isActive ? bz_e_t('plugins.disable_btn') : bz_e_t('plugins.enable_btn'); ?>
                 </button>
             </form>
         </div>

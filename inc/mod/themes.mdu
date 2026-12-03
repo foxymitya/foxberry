@@ -7,25 +7,25 @@
  */
 
 if (!bz_can('manage_themes', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для управления темами.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('themes.no_permission') . '</div>';
     return;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'activate_theme') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $slug = bz_sanitize_theme_slug((string) ($_POST['theme_slug'] ?? 'default'));
         if (!bz_theme_exists($slug)) {
-            $flashError = 'Тема не найдена в папке themes/.';
+            $flashError = bz_t('themes.not_found');
         } else {
             $config['theme'] = $slug;
             if (bz_save_config($config)) {
                 bz_cache_clear();
-                bz_audit_log('theme_change', 'Активирована тема: ' . $slug, $currentUser);
-                $flashSuccess = 'Активная тема изменена на «' . $slug . '».';
+                bz_audit_log('theme_change', 'Activated theme: ' . $slug, $currentUser);
+                $flashSuccess = bz_t('themes.activated', ['slug' => $slug]);
             } else {
-                $flashError = 'Не удалось записать data/config.php. Проверьте права на папку data/.';
+                $flashError = bz_t('settings.save_error');
             }
         }
     }
@@ -34,8 +34,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
 $themes = bz_list_themes();
 $currentTheme = (string) bz_config('theme', 'default');
 ?>
-<h2>Темы оформления</h2>
-<p>Чтобы установить новую тему, просто скопируйте её папку в <code>themes/&lt;theme-name&gt;/</code> и нажмите «Активировать» (или укажите <code>'theme' =&gt; '&lt;theme-name&gt;'</code> в <code>data/config.php</code>).</p>
+<h2><?php echo bz_e_t('admin.menu_themes'); ?></h2>
+<p><?php echo bz_e_t('themes.install_hint'); ?></p>
 
 <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
 <?php foreach ($themes as $slug => $meta):
@@ -44,12 +44,12 @@ $currentTheme = (string) bz_config('theme', 'default');
     <div class="card" style="<?php echo $isActive ? 'border-color:#2563eb;border-width:2px;' : ''; ?>">
         <h3 style="margin-top:0">
             <?php echo bz_e($meta['name']); ?>
-            <?php if ($isActive): ?><span class="badge badge-approved">Активна</span><?php endif; ?>
+            <?php if ($isActive): ?><span class="badge badge-approved"><?php echo bz_e_t('themes.active'); ?></span><?php endif; ?>
         </h3>
-        <p style="font-size:.88rem;color:#475569"><?php echo bz_e($meta['description'] ?: 'Без описания'); ?></p>
+        <p style="font-size:.88rem;color:#475569"><?php echo bz_e($meta['description'] ?: bz_t('common.no_description')); ?></p>
         <p style="font-size:.8rem;color:#64748b">
-            Папка: <code>themes/<?php echo bz_e($slug); ?>/</code><br>
-            Версия: <?php echo bz_e($meta['version']); ?> &middot; Автор: <?php echo bz_e($meta['author']); ?>
+            <?php echo bz_e_t('common.folder'); ?>: <code>themes/<?php echo bz_e($slug); ?>/</code><br>
+            <?php echo bz_e_t('common.version'); ?>: <?php echo bz_e($meta['version']); ?> &middot; <?php echo bz_e_t('post.author_label'); ?>: <?php echo bz_e($meta['author']); ?>
         </p>
         <div style="display:flex;gap:.5rem;margin-top:.75rem">
             <?php if (!$isActive): ?>
@@ -57,10 +57,10 @@ $currentTheme = (string) bz_config('theme', 'default');
                     <?php echo bz_csrf_field(); ?>
                     <input type="hidden" name="action" value="activate_theme">
                     <input type="hidden" name="theme_slug" value="<?php echo bz_e($slug); ?>">
-                    <button type="submit" class="btn btn-sm">Активировать</button>
+                    <button type="submit" class="btn btn-sm"><?php echo bz_e_t('themes.activate'); ?></button>
                 </form>
             <?php endif; ?>
-            <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php', ['theme' => $slug])); ?>" target="_blank">Предпросмотр &nearr;</a>
+            <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php', ['theme' => $slug])); ?>" target="_blank"><?php echo bz_e_t('themes.preview'); ?> &nearr;</a>
         </div>
     </div>
 <?php endforeach; ?>

@@ -17,7 +17,7 @@ $newRecoveryCodes = [];
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $act = (string) ($_POST['action'] ?? '');
 
@@ -33,7 +33,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ],
             ]);
             $currentUser = bz_current_user() ?? $currentUser;
-            $flashSuccess = 'Профиль обновлён.';
+            $flashSuccess = bz_t('users.profile_updated');
         } elseif ($act === 'change_password') {
             $currentPass = (string) ($_POST['current_password'] ?? '');
             $currentTotp = trim((string) ($_POST['current_totp'] ?? ''));
@@ -41,13 +41,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $has2fa = !empty($currentUser['totp_enabled']) && trim((string) ($currentUser['totp_secret'] ?? '')) !== '';
 
             if ($currentPass === '' || !bz_verify_user_password($currentUser, $currentPass)) {
-                $flashError = 'Неверный текущий пароль.';
+                $flashError = bz_t('users.err_current_password');
             } elseif (mb_strlen($newPass) < 6) {
-                $flashError = 'Новый пароль должен быть не короче 6 символов.';
+                $flashError = bz_t('users.err_new_password_short');
             } elseif ($has2fa) {
                 $matchedStep = bz_totp_verify((string) ($currentUser['totp_secret'] ?? ''), $currentTotp, (int) ($currentUser['totp_last_step'] ?? 0));
                 if ($matchedStep === null) {
-                    $flashError = 'Для смены пароля введите действующий 6-значный код 2FA (TOTP).';
+                    $flashError = bz_t('users.err_totp_for_password');
                 } else {
                     $sql->update([
                         'table'  => 'users',
@@ -59,8 +59,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     ]);
                     session_regenerate_id(true);
                     $currentUser = bz_current_user() ?? $currentUser;
-                    bz_audit_log('password_change', 'Смена пароля с подтверждением 2FA', $currentUser);
-                    $flashSuccess = 'Пароль успешно обновлён.';
+                    bz_audit_log('password_change', 'Password changed with 2FA verification', $currentUser);
+                    $flashSuccess = bz_t('users.password_updated');
                 }
             } else {
                 $sql->update([
@@ -70,8 +70,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ]);
                 session_regenerate_id(true);
                 $currentUser = bz_current_user() ?? $currentUser;
-                bz_audit_log('password_change', 'Смена пароля', $currentUser);
-                $flashSuccess = 'Пароль успешно обновлён.';
+                bz_audit_log('password_change', 'Password changed', $currentUser);
+                $flashSuccess = bz_t('users.password_updated');
             }
         } elseif ($act === 'totp_start') {
             $_SESSION['bz_totp_setup_secret'] = bz_totp_generate_secret(20);
@@ -81,11 +81,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $setupSecret = (string) ($_SESSION['bz_totp_setup_secret'] ?? '');
             $code = trim((string) ($_POST['totp_code'] ?? ''));
             if ($setupSecret === '') {
-                $flashError = 'Сессия настройки 2FA истекла. Начните настройку заново.';
+                $flashError = bz_t('users.err_2fa_session');
             } else {
                 $matchedStep = bz_totp_verify($setupSecret, $code, 0);
                 if ($matchedStep === null) {
-                    $flashError = 'Неверный 6-значный код. Проверьте время на устройстве и повторите ввод.';
+                    $flashError = bz_t('install.err_totp');
                 } else {
                     $rec = bz_totp_generate_recovery_codes(8);
                     $sql->update([
@@ -101,8 +101,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     unset($_SESSION['bz_totp_setup_secret']);
                     $newRecoveryCodes = $rec['plain'];
                     $currentUser = bz_current_user() ?? $currentUser;
-                    bz_audit_log('2fa_enable', 'Включена 2FA (TOTP)', $currentUser);
-                    $flashSuccess = 'Двухфакторная аутентификация (2FA / TOTP) успешно активирована! Сохраните одноразовые recovery-коды ниже.';
+                    bz_audit_log('2fa_enable', 'Enabled 2FA (TOTP)', $currentUser);
+                    $flashSuccess = bz_t('users.2fa_enabled_msg');
                 }
             }
         } elseif ($act === 'totp_disable') {
@@ -112,7 +112,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $codeOk = ($confirmCode !== '' && bz_totp_verify((string) ($currentUser['totp_secret'] ?? ''), $confirmCode, (int) ($currentUser['totp_last_step'] ?? 0)) !== null);
 
             if (!$passOk || !$codeOk) {
-                $flashError = 'Для отключения 2FA введите и текущий пароль, и действующий 6-значный код TOTP.';
+                $flashError = bz_t('users.err_2fa_disable');
             } else {
                 $sql->update([
                     'table'  => 'users',
@@ -125,12 +125,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     ],
                 ]);
                 $currentUser = bz_current_user() ?? $currentUser;
-                bz_audit_log('2fa_disable', 'Отключена 2FA (TOTP)', $currentUser);
-                $flashSuccess = 'Двухфакторная аутентификация отключена.';
+                bz_audit_log('2fa_disable', 'Disabled 2FA (TOTP)', $currentUser);
+                $flashSuccess = bz_t('users.2fa_disabled_msg');
             }
         } elseif ($act === 'create_user') {
             if (!$canManageUsers) {
-                $flashError = 'Недостаточно прав для создания пользователей.';
+                $flashError = bz_t('users.no_permission');
             } else {
                 $newUsername = trim((string) ($_POST['username'] ?? ''));
                 $newName = trim((string) ($_POST['name'] ?? ''));
@@ -139,15 +139,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $newRole = (int) ($_POST['usergroup'] ?? BZ_ROLE_AUTHOR);
 
                 if (!preg_match('/^[a-zA-Z0-9_\-\.]{2,40}$/', $newUsername)) {
-                    $flashError = 'Логин должен содержать 2–40 латинских символов, цифр или _-.';
+                    $flashError = bz_t('install.err_username');
                 } elseif (mb_strlen($newPass) < 6) {
-                    $flashError = 'Пароль должен быть не короче 6 символов.';
+                    $flashError = bz_t('users.err_new_password_short');
                 } elseif (!array_key_exists($newRole, $assignableRoles)) {
-                    $flashError = 'Недопустимая роль. Роль «Создатель» нельзя выдать через форму.';
+                    $flashError = bz_t('users.err_invalid_role');
                 } else {
                     $exists = $sql->select(['table' => 'users', 'where' => ['username' => $newUsername, 'deleted' => 0]]);
                     if (!empty($exists)) {
-                        $flashError = 'Пользователь с таким логином уже существует.';
+                        $flashError = bz_t('users.err_exists');
                     } else {
                         $createdId = $sql->insert([
                             'table'  => 'users',
@@ -162,10 +162,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                             ],
                         ]);
                         if ($createdId) {
-                            bz_audit_log('user_create', 'Создан пользователь ' . $newUsername . ' (роль: ' . bz_role_label($newRole) . ')', $currentUser);
-                            $flashSuccess = 'Пользователь «' . $newUsername . '» (' . bz_role_label($newRole) . ') создан.';
+                            bz_audit_log('user_create', 'Created user ' . $newUsername . ' (role: ' . bz_role_label($newRole) . ')', $currentUser);
+                            $flashSuccess = bz_t('users.created', ['user' => $newUsername, 'role' => bz_role_label($newRole)]);
                         } else {
-                            $flashError = 'Не удалось создать пользователя.';
+                            $flashError = bz_t('users.err_create');
                         }
                     }
                 }
@@ -177,13 +177,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $target = $tRows[0] ?? null;
 
             if (!$canManageUsers || $target === null) {
-                $flashError = 'Недостаточно прав или пользователь не найден.';
+                $flashError = bz_t('users.err_not_found');
             } elseif ((int) ($target['usergroup'] ?? 0) === BZ_ROLE_CREATOR) {
-                $flashError = 'Создателя нельзя разжаловать или изменить его роль.';
+                $flashError = bz_t('users.err_creator_protected');
             } elseif ($targetId === $uid) {
-                $flashError = 'Нельзя изменить собственную роль.';
+                $flashError = bz_t('users.err_self_role');
             } elseif (!array_key_exists($newRole, $assignableRoles)) {
-                $flashError = 'Недопустимая роль. Роль «Создатель» нельзя назначить.';
+                $flashError = bz_t('users.err_invalid_role');
             } else {
                 $oldRole = (int) ($target['usergroup'] ?? 0);
                 $sql->update([
@@ -193,10 +193,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ]);
                 bz_audit_log(
                     'user_update_role',
-                    'Пользователь ' . ($target['username'] ?? '#' . $targetId) . ': ' . bz_role_label($oldRole) . ' -> ' . bz_role_label($newRole),
+                    'User ' . ($target['username'] ?? '#' . $targetId) . ': ' . bz_role_label($oldRole) . ' -> ' . bz_role_label($newRole),
                     $currentUser
                 );
-                $flashSuccess = 'Роль пользователя «' . ($target['username'] ?? '') . '» изменена на «' . bz_role_label($newRole) . '».';
+                $flashSuccess = bz_t('users.role_updated', ['user' => (string) ($target['username'] ?? ''), 'role' => bz_role_label($newRole)]);
             }
         } elseif ($act === 'delete_user') {
             $targetId = (int) ($_POST['target_id'] ?? 0);
@@ -204,19 +204,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $target = $tRows[0] ?? null;
 
             if (!$canManageUsers || $target === null) {
-                $flashError = 'Недостаточно прав или пользователь не найден.';
+                $flashError = bz_t('users.err_not_found');
             } elseif ((int) ($target['usergroup'] ?? 0) === BZ_ROLE_CREATOR) {
-                $flashError = 'Создателя нельзя удалить или заблокировать.';
+                $flashError = bz_t('users.err_creator_protected');
             } elseif ($targetId === $uid) {
-                $flashError = 'Нельзя удалить собственный аккаунт.';
+                $flashError = bz_t('users.err_self_delete');
             } else {
                 $sql->update([
                     'table'  => 'users',
                     'where'  => ['id' => $targetId],
                     'values' => ['deleted' => 1],
                 ]);
-                bz_audit_log('user_delete', 'Удалён пользователь ' . ($target['username'] ?? '#' . $targetId) . ' (ID ' . $targetId . ')', $currentUser);
-                $flashSuccess = 'Пользователь «' . ($target['username'] ?? '') . '» удалён.';
+                bz_audit_log('user_delete', 'Deleted user ' . ($target['username'] ?? '#' . $targetId) . ' (ID ' . $targetId . ')', $currentUser);
+                $flashSuccess = bz_t('users.deleted', ['user' => (string) ($target['username'] ?? '')]);
             }
         }
     }
@@ -227,41 +227,41 @@ $totpEnabled = !empty($currentUser['totp_enabled']) && trim((string) ($currentUs
 $setupSecret = (string) ($_SESSION['bz_totp_setup_secret'] ?? '');
 $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($currentUser['totp_recovery_hashes']) : 0;
 ?>
-<h2><?php echo $canManageUsers ? 'Пользователи и безопасность' : 'Мой профиль и 2FA'; ?></h2>
+<h2><?php echo $canManageUsers ? bz_e_t('users.title_manage') : bz_e_t('users.title_profile'); ?></h2>
 
 <?php if (!empty($newRecoveryCodes)): ?>
 <div class="alert alert-ok" style="border:2px solid #16a34a">
-    <strong>Одноразовые Recovery-коды (показываются один раз!):</strong><br>
-    <p style="margin:.4rem 0">Сохраните их в надёжном месте (например, в менеджере паролей). Каждый код можно использовать один раз вместо TOTP при потере телефона:</p>
+    <strong><?php echo bz_e_t('install.recovery_title'); ?></strong><br>
+    <p style="margin:.4rem 0"><?php echo bz_e_t('users.recovery_hint'); ?></p>
     <pre style="background:#fff;padding:.75rem 1rem;border:1px solid #86efac;border-radius:6px;margin:.5rem 0 0;font-size:.95rem;user-select:all"><?php echo bz_e(implode("\n", $newRecoveryCodes)); ?></pre>
 </div>
 <?php endif; ?>
 
 <div class="card">
-    <h3>Мой профиль — <code><?php echo bz_e($currentUser['username'] ?? ''); ?></code> <span class="badge badge-approved"><?php echo bz_e(bz_role_label(bz_user_role($currentUser))); ?></span></h3>
+    <h3><?php echo bz_e_t('users.my_profile'); ?> — <code><?php echo bz_e($currentUser['username'] ?? ''); ?></code> <span class="badge badge-approved"><?php echo bz_e(bz_role_label(bz_user_role($currentUser))); ?></span></h3>
     <form method="post" style="max-width:600px">
         <?php echo bz_csrf_field(); ?>
         <input type="hidden" name="action" value="update_profile">
         <div class="row2">
-            <label>Отображаемое имя (в постах и комментариях)<input type="text" name="name" maxlength="80" value="<?php echo bz_e($currentUser['name'] ?? ''); ?>"></label>
-            <label>E-mail (для Gravatar в комментариях)<input type="text" name="mail" maxlength="120" value="<?php echo bz_e($currentUser['mail'] ?? ''); ?>"></label>
+            <label><?php echo bz_e_t('users.display_name_label'); ?><input type="text" name="name" maxlength="80" value="<?php echo bz_e($currentUser['name'] ?? ''); ?>"></label>
+            <label><?php echo bz_e_t('install.email'); ?><input type="text" name="mail" maxlength="120" value="<?php echo bz_e($currentUser['mail'] ?? ''); ?>"></label>
         </div>
-        <button type="submit" class="btn btn-sm">Сохранить профиль</button>
+        <button type="submit" class="btn btn-sm"><?php echo bz_e_t('users.save_profile'); ?></button>
     </form>
 </div>
 
 <div class="card">
-    <h3>Двухфакторная аутентификация (2FA / TOTP) для <code><?php echo bz_e($currentUser['username'] ?? ''); ?></code></h3>
+    <h3><?php echo bz_e_t('users.2fa_heading', ['user' => (string) ($currentUser['username'] ?? '')]); ?></h3>
     <?php if ($totpEnabled): ?>
-        <p>Статус: <span class="badge badge-approved">Включена (RFC 6238)</span> &middot; Осталось recovery-кодов: <strong><?php echo $recoveryLeft; ?></strong></p>
+        <p><?php echo bz_e_t('common.status'); ?>: <span class="badge badge-approved"><?php echo bz_e_t('users.2fa_active_badge'); ?></span> &middot; <?php echo bz_e_t('users.recovery_left'); ?>: <strong><?php echo $recoveryLeft; ?></strong></p>
         <form method="post" style="max-width:460px;margin-top:.75rem">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="totp_disable">
             <div class="row2">
-                <label>Текущий пароль *<input type="password" name="confirm_password" required autocomplete="current-password"></label>
-                <label>6-значный код TOTP *<input type="text" name="confirm_totp" required inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
+                <label><?php echo bz_e_t('users.current_password'); ?> *<input type="password" name="confirm_password" required autocomplete="current-password"></label>
+                <label><?php echo bz_e_t('users.totp_6digit'); ?> *<input type="text" name="confirm_totp" required inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
             </div>
-            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Отключить 2FA для вашего аккаунта?')">Отключить 2FA</button>
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('<?php echo bz_e_t('users.confirm_disable_2fa'); ?>')"><?php echo bz_e_t('users.disable_2fa'); ?></button>
         </form>
     <?php elseif ($setupSecret !== ''):
         $issuer = (string) bz_config('site_title', 'Foxberry');
@@ -269,62 +269,62 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
         $otpUri = bz_totp_otpauth_uri($issuer, $account, $setupSecret);
         $qrSvg = bz_qr_render_svg($otpUri, 200);
     ?>
-        <p>Отсканируйте локальный QR-код (секрет <strong>не отправляется</strong> на внешние сервисы) в Google Authenticator, Apple Passwords, 1Password или Bitwarden, затем введите первый 6-значный код:</p>
+        <p><?php echo bz_e_t('users.2fa_scan_hint'); ?></p>
         <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:flex-start;margin:1rem 0">
             <div style="background:#fff;padding:.6rem;border:1px solid #cbd5e1;border-radius:8px"><?php echo $qrSvg; ?></div>
             <div style="flex:1;min-width:240px">
-                <p style="margin-top:0"><strong>Текстовый ключ (Base32):</strong><br><code style="font-size:1rem;user-select:all;background:#f1f5f9;padding:.25rem .45rem;border-radius:4px"><?php echo bz_e($setupSecret); ?></code></p>
-                <p><a class="btn btn-sm btn-sec" href="<?php echo bz_e($otpUri); ?>">Открыть в менеджере паролей (otpauth://)</a></p>
+                <p style="margin-top:0"><strong><?php echo bz_e_t('install.secret_key'); ?>:</strong><br><code style="font-size:1rem;user-select:all;background:#f1f5f9;padding:.25rem .45rem;border-radius:4px"><?php echo bz_e($setupSecret); ?></code></p>
+                <p><a class="btn btn-sm btn-sec" href="<?php echo bz_e($otpUri); ?>"><?php echo bz_e_t('install.open_otpauth'); ?></a></p>
                 <form method="post" style="max-width:300px;margin-top:1rem">
                     <?php echo bz_csrf_field(); ?>
                     <input type="hidden" name="action" value="totp_confirm">
-                    <label>Введите 6-значный код для активации *<input type="text" name="totp_code" required autofocus inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
-                    <button type="submit" class="btn">Подтвердить и включить 2FA</button>
+                    <label><?php echo bz_e_t('install.totp_code_label'); ?> *<input type="text" name="totp_code" required autofocus inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
+                    <button type="submit" class="btn"><?php echo bz_e_t('users.confirm_enable_2fa'); ?></button>
                 </form>
                 <form method="post" style="margin-top:.5rem">
                     <?php echo bz_csrf_field(); ?>
                     <input type="hidden" name="action" value="totp_cancel">
-                    <button type="submit" class="btn btn-sm btn-sec">Отмена</button>
+                    <button type="submit" class="btn btn-sm btn-sec"><?php echo bz_e_t('common.cancel'); ?></button>
                 </form>
             </div>
         </div>
     <?php else: ?>
-        <p>Статус: <span class="badge badge-pending">Отключена</span>. Рекомендуется включить 2FA для защиты админ-панели.</p>
+        <p><?php echo bz_e_t('common.status'); ?>: <span class="badge badge-pending"><?php echo bz_e_t('plugins.status_disabled'); ?></span>. <?php echo bz_e_t('users.2fa_recommend'); ?></p>
         <form method="post">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="totp_start">
-            <button type="submit" class="btn">Настроить 2FA (TOTP)</button>
+            <button type="submit" class="btn"><?php echo bz_e_t('users.setup_2fa_btn'); ?></button>
         </form>
     <?php endif; ?>
 </div>
 
 <div class="card">
-    <h3>Сменить свой пароль (<?php echo bz_e($currentUser['username'] ?? ''); ?>)</h3>
+    <h3><?php echo bz_e_t('users.change_password_heading', ['user' => (string) ($currentUser['username'] ?? '')]); ?></h3>
     <form method="post" style="max-width:380px">
         <?php echo bz_csrf_field(); ?>
         <input type="hidden" name="action" value="change_password">
-        <label>Текущий пароль *<input type="password" name="current_password" required autocomplete="current-password"></label>
+        <label><?php echo bz_e_t('users.current_password'); ?> *<input type="password" name="current_password" required autocomplete="current-password"></label>
         <?php if ($totpEnabled): ?>
-            <label>6-значный код 2FA (TOTP) *<input type="text" name="current_totp" required inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
+            <label><?php echo bz_e_t('users.totp_6digit'); ?> *<input type="text" name="current_totp" required inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
         <?php endif; ?>
-        <label>Новый пароль (от 6 символов) *<input type="password" name="new_password" required minlength="6" autocomplete="new-password"></label>
-        <button type="submit" class="btn">Обновить пароль</button>
+        <label><?php echo bz_e_t('users.new_password_label'); ?> *<input type="password" name="new_password" required minlength="6" autocomplete="new-password"></label>
+        <button type="submit" class="btn"><?php echo bz_e_t('users.update_password_btn'); ?></button>
     </form>
 </div>
 
 <?php if ($canManageUsers): ?>
 <div class="card">
-    <h3>Добавить пользователя</h3>
+    <h3><?php echo bz_e_t('users.add_user_heading'); ?></h3>
     <form method="post">
         <?php echo bz_csrf_field(); ?>
         <input type="hidden" name="action" value="create_user">
         <div class="row2">
-            <label>Логин (латиница, цифры, _-.) *<input type="text" name="username" required pattern="[a-zA-Z0-9_\-\.]{2,40}"></label>
-            <label>Отображаемое имя<input type="text" name="name" maxlength="80"></label>
+            <label><?php echo bz_e_t('install.username'); ?> *<input type="text" name="username" required pattern="[a-zA-Z0-9_\-\.]{2,40}"></label>
+            <label><?php echo bz_e_t('install.display_name'); ?><input type="text" name="name" maxlength="80"></label>
         </div>
         <div class="row2">
-            <label>E-mail (опционально)<input type="text" name="mail" maxlength="120"></label>
-            <label>Роль *
+            <label>E-mail<input type="text" name="mail" maxlength="120"></label>
+            <label><?php echo bz_e_t('users.role_label'); ?> *
                 <select name="usergroup">
                     <?php foreach ($assignableRoles as $rId => $rLabel): ?>
                         <option value="<?php echo $rId; ?>" <?php echo $rId === BZ_ROLE_AUTHOR ? 'selected' : ''; ?>><?php echo bz_e($rLabel); ?></option>
@@ -332,15 +332,15 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
                 </select>
             </label>
         </div>
-        <label style="max-width:360px">Пароль (от 6 символов) *<input type="password" name="password" required minlength="6"></label>
-        <button type="submit" class="btn">Создать пользователя</button>
+        <label style="max-width:360px"><?php echo bz_e_t('users.new_password_label'); ?> *<input type="password" name="password" required minlength="6"></label>
+        <button type="submit" class="btn"><?php echo bz_e_t('users.create_user_btn'); ?></button>
     </form>
 </div>
 
 <div class="card">
-    <h3>Все пользователи (<?php echo count($users); ?>)</h3>
+    <h3><?php echo bz_e_t('users.all_users', ['count' => count($users)]); ?></h3>
     <table>
-        <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>Роль</th><th>2FA</th><th>Последний визит</th><th>Управление</th></tr></thead>
+        <thead><tr><th>ID</th><th><?php echo bz_e_t('admin.username_label'); ?></th><th><?php echo bz_e_t('common.name'); ?></th><th><?php echo bz_e_t('users.role_label'); ?></th><th>2FA</th><th><?php echo bz_e_t('users.last_visit'); ?></th><th><?php echo bz_e_t('common.actions'); ?></th></tr></thead>
         <tbody>
         <?php foreach ($users as $u):
             $uId = (int) ($u['id'] ?? 0);
@@ -351,7 +351,7 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
         ?>
             <tr>
                 <td><?php echo $uId; ?></td>
-                <td><strong><?php echo bz_e($u['username'] ?? ''); ?></strong><?php echo $isSelf ? ' <small>(вы)</small>' : ''; ?></td>
+                <td><strong><?php echo bz_e($u['username'] ?? ''); ?></strong><?php echo $isSelf ? ' <small>(' . bz_e_t('users.you') . ')</small>' : ''; ?></td>
                 <td><?php echo bz_e($u['name'] ?? ''); ?></td>
                 <td>
                     <?php if ($canModify): ?>
@@ -374,14 +374,14 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
                 <td><?php echo bz_e(bz_format_date($u['last_visit'] ?? 0)); ?></td>
                 <td>
                     <?php if ($canModify): ?>
-                        <form method="post" style="display:inline" onsubmit="return confirm('Удалить пользователя «<?php echo bz_e($u['username'] ?? ''); ?>»?')">
+                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('users.confirm_delete', ['user' => (string) ($u['username'] ?? '')]); ?>')">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="delete_user">
                             <input type="hidden" name="target_id" value="<?php echo $uId; ?>">
-                            <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                            <button type="submit" class="btn btn-sm btn-danger"><?php echo bz_e_t('common.delete'); ?></button>
                         </form>
                     <?php elseif ($isCreator): ?>
-                        <span class="badge">Защищён</span>
+                        <span class="badge"><?php echo bz_e_t('users.protected'); ?></span>
                     <?php else: ?>
                         &mdash;
                     <?php endif; ?>

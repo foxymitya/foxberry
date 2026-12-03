@@ -8,7 +8,7 @@
  */
 
 if (!bz_can('manage_updates', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для управления обновлениями.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('updates.no_permission') . '</div>';
     return;
 }
 
@@ -16,7 +16,7 @@ $forceCheck = false;
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $act = (string) ($_POST['action'] ?? '');
         if ($act === 'force_check') {
@@ -24,7 +24,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } elseif ($act === 'apply_update') {
             $check = bz_updater_check(true);
             if (!$check['ok'] || !$check['has_update'] || $check['zip_url'] === '') {
-                $flashError = 'Новое обновление не найдено или недоступен ZIP-архив.';
+                $flashError = bz_t('updates.no_zip');
             } else {
                 $res = bz_updater_apply(
                     $check['zip_url'],
@@ -34,15 +34,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     (string) ($check['zip_asset_name'] ?? '')
                 );
                 if ($res['ok']) {
-                    $details = 'Обновление ядра ' . FOXBERRY_VERSION . ' -> ' . $check['latest']
-                        . ' (файлов: ' . $res['updated_files']
-                        . ($res['pre_backup'] !== '' ? ', бэкап: ' . $res['pre_backup'] : '') . ')';
+                    $details = 'Core update ' . FOXBERRY_VERSION . ' -> ' . $check['latest']
+                        . ' (files: ' . $res['updated_files']
+                        . ($res['pre_backup'] !== '' ? ', backup: ' . $res['pre_backup'] : '') . ')';
                     bz_audit_log('core_update', $details, $currentUser);
-                    $flashSuccess = 'Foxberry обновлён до v' . $check['latest'] . '! Обновлено файлов: ' . $res['updated_files']
-                        . ($res['pre_backup'] !== '' ? '. Страховочный бэкап БД: ' . $res['pre_backup'] . '.' : '')
-                        . ' Перезагрузите страницу.';
+                    $flashSuccess = bz_t('updates.applied', ['version' => $check['latest'], 'files' => $res['updated_files']])
+                        . ($res['pre_backup'] !== '' ? ' ' . bz_t('backup.pre_backup_saved', ['file' => $res['pre_backup']]) : '');
                 } else {
-                    $flashError = 'Ошибка обновления: ' . $res['error'];
+                    $flashError = bz_t('updates.apply_error', ['error' => $res['error']]);
                 }
             }
         }
@@ -52,59 +51,59 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 $info = bz_updater_check($forceCheck);
 $canAutoUpdate = class_exists('ZipArchive') && is_writable(root_directory);
 ?>
-<h2>Обновления <?php echo bz_e(FOXBERRY_NAME); ?></h2>
+<h2><?php echo bz_e_t('updates.title', ['name' => FOXBERRY_NAME]); ?></h2>
 
 <?php if ($info['has_update'] && $info['is_critical']): ?>
     <div class="alert alert-err">
-        <strong>Критическое обновление безопасности!</strong> Доступна версия <strong>v<?php echo bz_e($info['latest']); ?></strong> — рекомендуется обновиться немедленно!
+        <strong><?php echo bz_e_t('updates.critical_heading'); ?></strong> <?php echo bz_e_t('updates.critical_body', ['version' => $info['latest']]); ?>
     </div>
 <?php elseif ($info['has_update']): ?>
     <div class="alert alert-ok">
-        Доступна новая версия <strong><?php echo bz_e(FOXBERRY_NAME); ?> v<?php echo bz_e($info['latest']); ?></strong> (у вас установлена v<?php echo bz_e($info['current']); ?>).
+        <?php echo bz_e_t('admin.update_available_banner', ['name' => FOXBERRY_NAME, 'latest' => $info['latest'], 'current' => $info['current']]); ?>
     </div>
 <?php elseif ($info['ok']): ?>
     <div class="alert alert-ok">
-        У вас установлена актуальная версия <strong><?php echo bz_e(FOXBERRY_NAME); ?> v<?php echo bz_e($info['current']); ?></strong>.
+        <?php echo bz_e_t('updates.up_to_date', ['name' => FOXBERRY_NAME, 'version' => $info['current']]); ?>
     </div>
 <?php elseif ($info['error'] !== ''): ?>
     <div class="alert alert-err"><?php echo bz_e($info['error']); ?></div>
 <?php endif; ?>
 
 <div class="card">
-    <h3 style="margin-top:0">Статус версии</h3>
+    <h3 style="margin-top:0"><?php echo bz_e_t('updates.status_heading'); ?></h3>
     <p>
-        Текущая версия: <strong>v<?php echo bz_e($info['current']); ?></strong> &middot;
-        Последний релиз: <strong>v<?php echo bz_e($info['latest']); ?></strong> &middot;
-        Репозиторий: <code><?php echo bz_e(bz_updater_repo()); ?></code>
+        <?php echo bz_e_t('updates.current_ver'); ?>: <strong>v<?php echo bz_e($info['current']); ?></strong> &middot;
+        <?php echo bz_e_t('updates.latest_ver'); ?>: <strong>v<?php echo bz_e($info['latest']); ?></strong> &middot;
+        <?php echo bz_e_t('updates.repo_label'); ?>: <code><?php echo bz_e(bz_updater_repo()); ?></code>
     </p>
     <p style="font-size:.86rem;color:#64748b">
         Auto-Updater:
         <span class="badge <?php echo $canAutoUpdate ? 'badge-approved' : 'badge-pending'; ?>">
-            <?php echo $canAutoUpdate ? 'Готов (ZipArchive + запись в корень)' : 'Только ручное обновление (нужен ZipArchive и права записи)'; ?>
+            <?php echo $canAutoUpdate ? bz_e_t('updates.auto_ready') : bz_e_t('updates.auto_manual_only'); ?>
         </span>
     </p>
     <div style="display:flex;gap:.65rem;flex-wrap:wrap;margin-top:.85rem">
         <form method="post">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="force_check">
-            <button type="submit" class="btn btn-sec">Проверить сейчас</button>
+            <button type="submit" class="btn btn-sec"><?php echo bz_e_t('updates.check_now'); ?></button>
         </form>
         <?php if ($info['has_update'] && $canAutoUpdate && $info['zip_url'] !== ''): ?>
-            <form method="post" onsubmit="return confirm('Обновить Foxberry сейчас? Перед обновлением будет автоматически создан бэкап БД (pre-update). Ваши данные в data/, plugins/ и сторонние темы не будут затронуты.')">
+            <form method="post" onsubmit="return confirm('<?php echo bz_e_t('updates.confirm_apply'); ?>')">
                 <?php echo bz_csrf_field(); ?>
                 <input type="hidden" name="action" value="apply_update">
                 <button type="submit" class="btn <?php echo $info['is_critical'] ? 'btn-danger' : ''; ?>">
-                    Обновить до v<?php echo bz_e($info['latest']); ?> сейчас
+                    <?php echo bz_e_t('updates.apply_btn', ['version' => $info['latest']]); ?>
                 </button>
             </form>
         <?php endif; ?>
-        <a class="btn btn-sec" href="<?php echo bz_e($info['html_url']); ?>" target="_blank" rel="noopener">Открыть на GitHub &nearr;</a>
+        <a class="btn btn-sec" href="<?php echo bz_e($info['html_url']); ?>" target="_blank" rel="noopener"><?php echo bz_e_t('updates.open_github'); ?> &nearr;</a>
     </div>
 </div>
 
 <?php if ($info['release_notes'] !== ''): ?>
 <div class="card">
-    <h3 style="margin-top:0">Описание релиза: <?php echo bz_e($info['release_name']); ?></h3>
+    <h3 style="margin-top:0"><?php echo bz_e_t('updates.release_notes', ['name' => $info['release_name']]); ?></h3>
     <div><?php echo bz_render_markdown($info['release_notes']); ?></div>
 </div>
 <?php endif; ?>

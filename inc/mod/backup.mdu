@@ -8,47 +8,47 @@
  */
 
 if (!bz_can('manage_backups', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для управления бэкапами и кэшем.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('backup.no_permission') . '</div>';
     return;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $act = (string) ($_POST['action'] ?? '');
 
         if ($act === 'cache_clear') {
             $removed = bz_cache_clear();
-            bz_audit_log('cache_clear', 'Очищено файлов кэша: ' . $removed, $currentUser);
-            $flashSuccess = 'Кэш очищен (удалено файлов: ' . $removed . ').';
+            bz_audit_log('cache_clear', 'Cleared cache files: ' . $removed, $currentUser);
+            $flashSuccess = bz_t('backup.cache_cleared', ['count' => $removed]);
         } elseif ($act === 'backup_create') {
             $res = bz_backup_create('manual');
             if ($res['ok']) {
-                bz_audit_log('backup_create', $res['filename'] . ' (' . $res['tables'] . ' табл., ' . bz_backup_format_bytes($res['bytes']) . ')', $currentUser);
-                $flashSuccess = 'Резервная копия создана: ' . $res['filename'] . ' (' . bz_backup_format_bytes($res['bytes']) . ').';
+                bz_audit_log('backup_create', $res['filename'] . ' (' . $res['tables'] . ' tables, ' . bz_backup_format_bytes($res['bytes']) . ')', $currentUser);
+                $flashSuccess = bz_t('backup.created', ['file' => $res['filename'], 'size' => bz_backup_format_bytes($res['bytes'])]);
             } else {
-                $flashError = 'Ошибка создания бэкапа: ' . $res['error'];
+                $flashError = bz_t('backup.create_error', ['error' => $res['error']]);
             }
         } elseif ($act === 'backup_restore') {
             $fname = (string) ($_POST['filename'] ?? '');
             $res = bz_backup_restore($fname);
             if ($res['ok']) {
-                $details = 'Восстановлено из ' . $fname . ' (' . $res['restored_tables'] . ' табл.)'
-                    . ($res['pre_backup'] !== '' ? '; страховочный бэкап: ' . $res['pre_backup'] : '');
+                $details = 'Restored from ' . $fname . ' (' . $res['restored_tables'] . ' tables)'
+                    . ($res['pre_backup'] !== '' ? '; pre-backup: ' . $res['pre_backup'] : '');
                 bz_audit_log('backup_restore', $details, $currentUser);
-                $flashSuccess = 'БД восстановлена из «' . $fname . '» (' . $res['restored_tables'] . ' табл.).'
-                    . ($res['pre_backup'] !== '' ? ' Страховочный бэкап сохранён: ' . $res['pre_backup'] . '.' : '');
+                $flashSuccess = bz_t('backup.restored', ['file' => $fname, 'tables' => $res['restored_tables']])
+                    . ($res['pre_backup'] !== '' ? ' ' . bz_t('backup.pre_backup_saved', ['file' => $res['pre_backup']]) : '');
             } else {
-                $flashError = 'Ошибка восстановления: ' . $res['error'];
+                $flashError = bz_t('backup.restore_error', ['error' => $res['error']]);
             }
         } elseif ($act === 'backup_delete') {
             $fname = (string) ($_POST['filename'] ?? '');
             if (bz_backup_delete($fname)) {
-                bz_audit_log('backup_delete', 'Удалён бэкап: ' . $fname, $currentUser);
-                $flashSuccess = 'Резервная копия «' . $fname . '» удалена.';
+                bz_audit_log('backup_delete', 'Deleted backup: ' . $fname, $currentUser);
+                $flashSuccess = bz_t('backup.deleted', ['file' => $fname]);
             } else {
-                $flashError = 'Не удалось удалить файл бэкапа.';
+                $flashError = bz_t('backup.delete_error');
             }
         }
     }
@@ -61,45 +61,45 @@ $backups = bz_backup_list();
 $zipAvailable = class_exists('ZipArchive');
 $keepLast = (int) bz_config('backup_keep_last', 15);
 ?>
-<h2>Бэкапы и кэш</h2>
+<h2><?php echo bz_e_t('admin.menu_backup'); ?></h2>
 
 <div class="card">
-    <h3>Кэш сайта (<code>cache/</code>)</h3>
+    <h3><?php echo bz_e_t('backup.cache_heading'); ?> (<code>cache/</code>)</h3>
     <p>
-        Статус: <span class="badge <?php echo $cacheEnabled ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $cacheEnabled ? 'Включён' : 'Выключен'; ?></span>
-        &middot; TTL: <strong><?php echo $cacheTtl; ?> сек</strong>
-        &middot; Файлов: <strong><?php echo $cacheStats['files']; ?></strong>
-        &middot; Размер: <strong><?php echo bz_e(bz_backup_format_bytes($cacheStats['bytes'])); ?></strong>
+        <?php echo bz_e_t('common.status'); ?>: <span class="badge <?php echo $cacheEnabled ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $cacheEnabled ? bz_e_t('plugins.status_enabled') : bz_e_t('plugins.status_disabled'); ?></span>
+        &middot; TTL: <strong><?php echo $cacheTtl; ?>s</strong>
+        &middot; <?php echo bz_e_t('backup.files_count'); ?>: <strong><?php echo $cacheStats['files']; ?></strong>
+        &middot; <?php echo bz_e_t('backup.size_label'); ?>: <strong><?php echo bz_e(bz_backup_format_bytes($cacheStats['bytes'])); ?></strong>
     </p>
-    <p style="font-size:.86rem;color:#64748b">Кэшируются агрегация сайдбара и RSS 2.0. Кэш автоматически сбрасывается при любых изменениях постов, комментариев, категорий, тем и настроек.</p>
+    <p style="font-size:.86rem;color:#64748b"><?php echo bz_e_t('backup.cache_hint'); ?></p>
     <form method="post" style="margin-top:.75rem">
         <?php echo bz_csrf_field(); ?>
         <input type="hidden" name="action" value="cache_clear">
-        <button type="submit" class="btn btn-sec">Очистить кэш</button>
+        <button type="submit" class="btn btn-sec"><?php echo bz_e_t('backup.cache_clear_btn'); ?></button>
     </form>
 </div>
 
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem">
         <div>
-            <h3 style="margin:0">Резервные копии БД (<code>backup/</code>)</h3>
+            <h3 style="margin:0"><?php echo bz_e_t('backup.db_heading'); ?> (<code>backup/</code>)</h3>
             <p style="margin:.25rem 0 0;font-size:.84rem;color:#64748b">
-                Формат: <strong><?php echo $zipAvailable ? 'ZIP (ZipArchive)' : 'JSON-бандл (ZipArchive не найден)'; ?></strong>
-                &middot; Авторотация: <strong><?php echo $keepLast > 0 ? 'хранить последние ' . $keepLast : 'выключена'; ?></strong>
+                <?php echo bz_e_t('backup.format_label'); ?>: <strong><?php echo $zipAvailable ? 'ZIP (ZipArchive)' : bz_e_t('backup.format_json_fallback'); ?></strong>
+                &middot; <?php echo bz_e_t('backup.retention_label'); ?>: <strong><?php echo $keepLast > 0 ? bz_e_t('backup.keep_last_n', ['count' => $keepLast]) : bz_e_t('plugins.status_disabled'); ?></strong>
             </p>
         </div>
         <form method="post">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="backup_create">
-            <button type="submit" class="btn">+ Создать бэкап сейчас</button>
+            <button type="submit" class="btn">+ <?php echo bz_e_t('backup.create_btn'); ?></button>
         </form>
     </div>
 
     <?php if (empty($backups)): ?>
-        <p>Резервных копий пока нет. Нажмите «Создать бэкап сейчас».</p>
+        <p><?php echo bz_e_t('backup.empty'); ?></p>
     <?php else: ?>
         <table>
-            <thead><tr><th>Файл</th><th>Дата</th><th>Размер</th><th>Формат</th><th>Действия</th></tr></thead>
+            <thead><tr><th><?php echo bz_e_t('backup.col_file'); ?></th><th><?php echo bz_e_t('common.date'); ?></th><th><?php echo bz_e_t('backup.size_label'); ?></th><th><?php echo bz_e_t('backup.format_label'); ?></th><th><?php echo bz_e_t('common.actions'); ?></th></tr></thead>
             <tbody>
             <?php foreach ($backups as $b): ?>
                 <tr>
@@ -108,18 +108,18 @@ $keepLast = (int) bz_config('backup_keep_last', 15);
                     <td style="white-space:nowrap"><?php echo bz_e(bz_backup_format_bytes($b['size'])); ?></td>
                     <td><span class="badge"><?php echo bz_e(strtoupper($b['type'])); ?></span></td>
                     <td style="white-space:nowrap">
-                        <a class="btn btn-sm btn-sec" href="admin.php?mod=backup&download=<?php echo rawurlencode($b['filename']); ?>">Скачать</a>
-                        <form method="post" style="display:inline" onsubmit="return confirm('Восстановить БД из «<?php echo bz_e($b['filename']); ?>»? Текущее состояние будет предварительно сохранено в страховочный бэкап pre-restore.')">
+                        <a class="btn btn-sm btn-sec" href="admin.php?mod=backup&download=<?php echo rawurlencode($b['filename']); ?>"><?php echo bz_e_t('common.download'); ?></a>
+                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('backup.confirm_restore', ['file' => $b['filename']]); ?>')">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="backup_restore">
                             <input type="hidden" name="filename" value="<?php echo bz_e($b['filename']); ?>">
-                            <button type="submit" class="btn btn-sm">Восстановить</button>
+                            <button type="submit" class="btn btn-sm"><?php echo bz_e_t('backup.restore_btn'); ?></button>
                         </form>
-                        <form method="post" style="display:inline" onsubmit="return confirm('Удалить бэкап «<?php echo bz_e($b['filename']); ?>»?')">
+                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('backup.confirm_delete', ['file' => $b['filename']]); ?>')">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="backup_delete">
                             <input type="hidden" name="filename" value="<?php echo bz_e($b['filename']); ?>">
-                            <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                            <button type="submit" class="btn btn-sm btn-danger"><?php echo bz_e_t('common.delete'); ?></button>
                         </form>
                     </td>
                 </tr>

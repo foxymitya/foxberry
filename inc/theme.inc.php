@@ -56,6 +56,15 @@ function bz_list_themes(): array
                 $meta = array_merge($meta, $parsed);
                 $meta['slug'] = $entry;
                 $meta['path'] = $dir;
+                if (function_exists('bz_locale')) {
+                    $loc = bz_locale();
+                    if (is_array($parsed['name_i18n'] ?? null)) {
+                        $meta['name'] = (string) ($parsed['name_i18n'][$loc] ?? $parsed['name_i18n']['en'] ?? $meta['name']);
+                    }
+                    if (is_array($parsed['description_i18n'] ?? null)) {
+                        $meta['description'] = (string) ($parsed['description_i18n'][$loc] ?? $parsed['description_i18n']['en'] ?? $meta['description']);
+                    }
+                }
             }
         }
         $themes[$entry] = $meta;
@@ -221,7 +230,7 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
 
     $vars = array_merge([
         '{id}'                => (string) $id,
-        '{title}'             => bz_e($post['title'] ?? 'Без заголовка'),
+        '{title}'             => bz_e($post['title'] ?? bz_t('post.untitled')),
         '{short-story}'       => $shortStory,
         '{full-story}'        => $hasFull ? $fullStory : $shortStory,
         '{date}'              => bz_e(bz_format_date($post['date'] ?? 0)),
@@ -246,6 +255,7 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
         '{theme-url}'         => bz_e(bz_theme_url($theme)),
     ], $extraVars);
 
+    $tpl = bz_tpl_translate($tpl, $theme);
     return strtr($tpl, $vars);
 }
 
@@ -274,7 +284,10 @@ function bz_render_layout(string $theme, array $vars): string
     $mergedHead = trim($sysHead . ($sysHead !== '' && $customHead !== '' ? "\n    " : '') . $customHead);
     $vars['{head}'] = $mergedHead;
 
+    $localeMeta = function_exists('bz_locale_meta') ? bz_locale_meta() : ['html_lang' => 'ru', 'dir' => 'ltr'];
     $defaults = [
+        '{lang}'             => bz_e($localeMeta['html_lang']),
+        '{dir}'              => bz_e($localeMeta['dir']),
         '{site-title}'       => bz_e(bz_config('site_title', 'Foxberry')),
         '{site-subtitle}'    => bz_e(bz_config('site_subtitle', '')),
         '{site-description}' => bz_e(bz_config('site_description', '')),
@@ -292,6 +305,7 @@ function bz_render_layout(string $theme, array $vars): string
     ];
 
     $hasHeadTag = str_contains($tpl, '{head}');
+    $tpl = bz_tpl_translate($tpl, $theme);
     $html = strtr($tpl, array_merge($defaults, $vars));
 
     // Фолбэк: только если в layout.tpl темы нет тега {head}, инжектируем $sysHead перед </head>
@@ -311,13 +325,13 @@ function bz_render_404_content(string $theme, string $reason = ''): string
     $imgUrl = bz_url('assets/foxberry-404.jpg');
     $reqUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
     $searchForm = '<form class="bz-search-form" method="get" action="' . bz_e(bz_url('index.php')) . '" style="display:flex;gap:.5rem;justify-content:center;max-width:380px;margin:1rem auto 0;">'
-        . '<input type="search" name="q" placeholder="Поиск по сайту..." style="flex:1;padding:.5rem .75rem;border:1px solid #d5cfc4;border-radius:6px;">'
-        . '<button type="submit" style="padding:.5rem 1rem;background:#c84b31;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:600;">Найти</button>'
+        . '<input type="search" name="q" placeholder="' . bz_e_t('search.placeholder') . '" style="flex:1;padding:.5rem .75rem;border:1px solid #d5cfc4;border-radius:6px;">'
+        . '<button type="submit" style="padding:.5rem 1rem;background:#c84b31;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:600;">' . bz_e_t('search.submit') . '</button>'
         . '</form>';
 
     $themeFile = themes_directory . '/' . bz_sanitize_theme_slug($theme) . '/404.tpl';
     if (is_file($themeFile)) {
-        $tpl = (string) file_get_contents($themeFile);
+        $tpl = bz_tpl_translate((string) file_get_contents($themeFile), $theme);
         return strtr($tpl, [
             '{home-url}'    => bz_e($homeUrl),
             '{404-image}'   => bz_e($imgUrl),
@@ -328,12 +342,12 @@ function bz_render_404_content(string $theme, string $reason = ''): string
         ]);
     }
 
-    $subtitle = $reason !== '' ? $reason : 'Кажется, этой страницы здесь никогда не было — или она переехала в другой уголок архива.';
+    $subtitle = $reason !== '' ? $reason : bz_t('error.404_subtitle');
     return '<div class="bz-empty bz-404" style="text-align:center;padding:2rem 1rem;">'
         . '<img src="' . bz_e($imgUrl) . '" alt="404 — Foxberry" style="max-width:280px;width:100%;height:auto;border-radius:12px;margin:0 auto 1.25rem;display:block;">'
-        . '<h2 style="margin:0 0 .5rem;font-size:1.75rem;">404 — Страница не найдена</h2>'
+        . '<h2 style="margin:0 0 .5rem;font-size:1.75rem;">' . bz_e_t('error.404_heading') . '</h2>'
         . '<p style="color:#645d54;max-width:460px;margin:0 auto 1rem;">' . bz_e($subtitle) . '</p>'
         . $searchForm
-        . '<p style="margin-top:1.25rem;"><a href="' . bz_e($homeUrl) . '" style="color:#c84b31;font-weight:600;text-decoration:none;">&larr; Вернуться на главную</a></p>'
+        . '<p style="margin-top:1.25rem;"><a href="' . bz_e($homeUrl) . '" style="color:#c84b31;font-weight:600;text-decoration:none;">&larr; ' . bz_e_t('nav.back_home') . '</a></p>'
         . '</div>';
 }

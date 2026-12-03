@@ -54,38 +54,38 @@ $needsAttention = ($pendingPosts > 0) || ($canManageComments && $pendingComments
 $activeTheme = bz_active_theme();
 ?>
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem">
-    <h2 style="margin:0">Дашборд <?php echo bz_e(FOXBERRY_NAME); ?></h2>
+    <h2 style="margin:0"><?php echo bz_e_t('dashboard.title', ['name' => FOXBERRY_NAME]); ?></h2>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-        <a class="btn btn-sm" href="admin.php?mod=addnews">+ Новая запись</a>
+        <a class="btn btn-sm" href="admin.php?mod=addnews">+ <?php echo bz_e_t('dashboard.new_post'); ?></a>
         <?php if (bz_can('manage_settings', null, $currentUser)): ?>
-            <a class="btn btn-sm btn-sec" href="admin.php?mod=syscon">Настройки</a>
+            <a class="btn btn-sm btn-sec" href="admin.php?mod=syscon"><?php echo bz_e_t('admin.menu_settings'); ?></a>
         <?php endif; ?>
-        <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php')); ?>" target="_blank" rel="noopener">Открыть сайт &nearr;</a>
+        <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php')); ?>" target="_blank" rel="noopener"><?php echo bz_e_t('nav.open_site'); ?> &nearr;</a>
     </div>
 </div>
 
 <div class="grid">
-    <div class="stat"><div>Всего записей</div><div class="num"><?php echo count($allNews); ?></div></div>
-    <div class="stat"><div>Опубликовано</div><div class="num"><?php echo ($byStatus['approved'] ?? 0) + ($byStatus['edited'] ?? 0); ?></div></div>
-    <div class="stat"><div>Запланировано (таймер)</div><div class="num"><?php echo count($scheduledPosts); ?></div></div>
-    <div class="stat"><div>На модерации / скрыто</div><div class="num"><?php echo ($byStatus['pending'] ?? 0) + ($byStatus['hidden'] ?? 0); ?></div></div>
-    <div class="stat"><div>Комментариев</div><div class="num"><?php echo $commentsTotal; ?></div></div>
+    <div class="stat"><div><?php echo bz_e_t('dashboard.stat_total'); ?></div><div class="num"><?php echo count($allNews); ?></div></div>
+    <div class="stat"><div><?php echo bz_e_t('dashboard.stat_published'); ?></div><div class="num"><?php echo ($byStatus['approved'] ?? 0) + ($byStatus['edited'] ?? 0); ?></div></div>
+    <div class="stat"><div><?php echo bz_e_t('dashboard.stat_scheduled'); ?></div><div class="num"><?php echo count($scheduledPosts); ?></div></div>
+    <div class="stat"><div><?php echo bz_e_t('dashboard.stat_pending_hidden'); ?></div><div class="num"><?php echo ($byStatus['pending'] ?? 0) + ($byStatus['hidden'] ?? 0); ?></div></div>
+    <div class="stat"><div><?php echo bz_e_t('dashboard.stat_comments'); ?></div><div class="num"><?php echo $commentsTotal; ?></div></div>
 </div>
 
 <?php if ($needsAttention): ?>
 <div class="card" style="border-left:4px solid #d97706">
-    <h3 style="margin-top:0">Требуют внимания</h3>
+    <h3 style="margin-top:0"><?php echo bz_e_t('dashboard.needs_attention'); ?></h3>
     <ul style="margin:0;padding-left:1.25rem;line-height:1.7">
         <?php if ($pendingPosts > 0): ?>
             <li>
-                Записей на модерации: <strong><?php echo $pendingPosts; ?></strong> &mdash;
-                <a href="admin.php?mod=editnews&status=pending">перейти к модерации &rarr;</a>
+                <?php echo bz_e_t('dashboard.pending_posts'); ?>: <strong><?php echo $pendingPosts; ?></strong> &mdash;
+                <a href="admin.php?mod=editnews&status=pending"><?php echo bz_e_t('dashboard.go_moderate'); ?> &rarr;</a>
             </li>
         <?php endif; ?>
         <?php if ($canManageComments && $pendingComments > 0): ?>
             <li>
-                Комментариев ожидают проверки: <strong><?php echo $pendingComments; ?></strong> &mdash;
-                <a href="admin.php?mod=comments">проверить комментарии &rarr;</a>
+                <?php echo bz_e_t('dashboard.pending_comments'); ?>: <strong><?php echo $pendingComments; ?></strong> &mdash;
+                <a href="admin.php?mod=comments"><?php echo bz_e_t('dashboard.review_comments'); ?> &rarr;</a>
             </li>
         <?php endif; ?>
     </ul>
@@ -94,27 +94,27 @@ $activeTheme = bz_active_theme();
 
 <?php if ($nextScheduled !== null): ?>
 <div class="card" style="border-left:4px solid #7c3aed">
-    <h3 style="margin-top:0">Ближайшая отложенная публикация</h3>
+    <h3 style="margin-top:0"><?php echo bz_e_t('dashboard.next_scheduled'); ?></h3>
     <p style="margin:0">
         <span class="badge badge-scheduled"><?php echo bz_e(bz_format_date($nextScheduled['date'] ?? 0)); ?></span>
         &nbsp;
-        <a href="admin.php?mod=editnews&id=<?php echo (int) ($nextScheduled['id'] ?? 0); ?>"><strong><?php echo bz_e($nextScheduled['title'] ?? 'Без заголовка'); ?></strong></a>
+        <a href="admin.php?mod=editnews&id=<?php echo (int) ($nextScheduled['id'] ?? 0); ?>"><strong><?php echo bz_e($nextScheduled['title'] ?? bz_t('post.untitled')); ?></strong></a>
         &nbsp;&middot;&nbsp;
-        <a href="admin.php?mod=editnews&status=scheduled">Все запланированные (<?php echo count($scheduledPosts); ?>) &rarr;</a>
+        <a href="admin.php?mod=editnews&status=scheduled"><?php echo bz_e_t('dashboard.all_scheduled', ['count' => count($scheduledPosts)]); ?> &rarr;</a>
     </p>
 </div>
 <?php endif; ?>
 
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem">
-        <h3 style="margin:0">Последние записи</h3>
-        <a href="admin.php?mod=editnews" style="font-size:.88rem">Все записи (<?php echo count($allNews); ?>) &rarr;</a>
+        <h3 style="margin:0"><?php echo bz_e_t('dashboard.recent_posts'); ?></h3>
+        <a href="admin.php?mod=editnews" style="font-size:.88rem"><?php echo bz_e_t('dashboard.all_posts', ['count' => count($allNews)]); ?> &rarr;</a>
     </div>
     <?php if (empty($recentPosts)): ?>
-        <p style="margin:0">Записей пока нет. <a href="admin.php?mod=addnews">Создайте первую запись</a>.</p>
+        <p style="margin:0"><?php echo bz_e_t('dashboard.no_posts'); ?> <a href="admin.php?mod=addnews"><?php echo bz_e_t('dashboard.create_first'); ?></a>.</p>
     <?php else: ?>
         <table>
-            <thead><tr><th>Дата</th><th>Заголовок</th><th>Статус</th><th></th></tr></thead>
+            <thead><tr><th><?php echo bz_e_t('common.date'); ?></th><th><?php echo bz_e_t('common.title'); ?></th><th><?php echo bz_e_t('common.status'); ?></th><th></th></tr></thead>
             <tbody>
             <?php foreach ($recentPosts as $p):
                 $pid = (int) ($p['id'] ?? 0);
@@ -123,16 +123,16 @@ $activeTheme = bz_active_theme();
             ?>
                 <tr>
                     <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($p['date'] ?? 0, $isSched ? 'd.m.Y H:i' : 'd.m.Y')); ?></td>
-                    <td><a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? 'Без заголовка'); ?></strong></a></td>
+                    <td><a href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? bz_t('post.untitled')); ?></strong></a></td>
                     <td>
                         <?php if ($isSched): ?>
-                            <span class="badge badge-scheduled">Запланировано</span>
+                            <span class="badge badge-scheduled"><?php echo bz_e_t('status.scheduled'); ?></span>
                         <?php else: ?>
-                            <span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e($st); ?></span>
+                            <span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e_t('status.' . $st); ?></span>
                         <?php endif; ?>
                     </td>
                     <td style="white-space:nowrap;text-align:right">
-                        <a class="btn btn-sm btn-sec" href="admin.php?mod=editnews&id=<?php echo $pid; ?>">Править</a>
+                        <a class="btn btn-sm btn-sec" href="admin.php?mod=editnews&id=<?php echo $pid; ?>"><?php echo bz_e_t('common.edit'); ?></a>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -144,14 +144,14 @@ $activeTheme = bz_active_theme();
 <?php if ($canManageComments): ?>
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem">
-        <h3 style="margin:0">Последние комментарии</h3>
-        <a href="admin.php?mod=comments" style="font-size:.88rem">Все комментарии (<?php echo $commentsTotal; ?>) &rarr;</a>
+        <h3 style="margin:0"><?php echo bz_e_t('dashboard.recent_comments'); ?></h3>
+        <a href="admin.php?mod=comments" style="font-size:.88rem"><?php echo bz_e_t('dashboard.all_comments', ['count' => $commentsTotal]); ?> &rarr;</a>
     </div>
     <?php if (empty($recentComments)): ?>
-        <p style="margin:0;color:#64748b">Комментариев пока нет.</p>
+        <p style="margin:0;color:#64748b"><?php echo bz_e_t('comments.empty'); ?></p>
     <?php else: ?>
         <table>
-            <thead><tr><th>Дата</th><th>Автор</th><th>Пост</th><th>Текст</th><th>Статус</th></tr></thead>
+            <thead><tr><th><?php echo bz_e_t('common.date'); ?></th><th><?php echo bz_e_t('post.author_label'); ?></th><th><?php echo bz_e_t('common.post'); ?></th><th><?php echo bz_e_t('common.text'); ?></th><th><?php echo bz_e_t('common.status'); ?></th></tr></thead>
             <tbody>
             <?php foreach ($recentComments as $c):
                 $pid = (int) ($c['post_id'] ?? 0);
@@ -163,12 +163,12 @@ $activeTheme = bz_active_theme();
             ?>
                 <tr>
                     <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($c['date'] ?? 0, 'd.m.Y H:i')); ?></td>
-                    <td><strong><?php echo bz_e($c['author'] ?? 'Гость'); ?></strong></td>
+                    <td><strong><?php echo bz_e($c['author'] ?? bz_t('role.guest')); ?></strong></td>
                     <td><a href="<?php echo bz_e(bz_url('index.php?id=' . $pid)); ?>" target="_blank" rel="noopener">#<?php echo $pid; ?></a></td>
                     <td><?php echo bz_e($snippet); ?></td>
                     <td>
                         <span class="badge <?php echo $ok ? 'badge-approved' : 'badge-pending'; ?>">
-                            <?php echo $ok ? 'Одобрен' : 'На модерации'; ?>
+                            <?php echo $ok ? bz_e_t('status.approved') : bz_e_t('status.pending'); ?>
                         </span>
                     </td>
                 </tr>
@@ -182,9 +182,9 @@ $activeTheme = bz_active_theme();
 <?php if (count($bySource) > 1): ?>
 <div class="card">
     <details>
-        <summary style="cursor:pointer;font-weight:600">Источники импортированных записей (<?php echo count($bySource); ?>)</summary>
+        <summary style="cursor:pointer;font-weight:600"><?php echo bz_e_t('dashboard.imported_sources', ['count' => count($bySource)]); ?></summary>
         <table style="margin-top:.75rem">
-            <thead><tr><th>Источник</th><th>Ключ</th><th>Записей</th></tr></thead>
+            <thead><tr><th><?php echo bz_e_t('filter.source'); ?></th><th><?php echo bz_e_t('common.key'); ?></th><th><?php echo bz_e_t('sidebar.stats_posts'); ?></th></tr></thead>
             <tbody>
             <?php foreach ($bySource as $k => $cnt): ?>
                 <tr>
@@ -200,13 +200,13 @@ $activeTheme = bz_active_theme();
 <?php endif; ?>
 
 <div class="card">
-    <h3>Система</h3>
-    <p>Движок: <strong><?php echo bz_e(FOXBERRY_NAME . ' ' . FOXBERRY_VERSION); ?></strong> (форк <?php echo bz_e(FOXBERRY_BASED_ON); ?>, GPLv2)</p>
+    <h3><?php echo bz_e_t('dashboard.system'); ?></h3>
+    <p><?php echo bz_e_t('dashboard.engine'); ?>: <strong><?php echo bz_e(FOXBERRY_NAME . ' ' . FOXBERRY_VERSION); ?></strong> (<?php echo bz_e_t('dashboard.fork_of', ['base' => FOXBERRY_BASED_ON]); ?>, GPLv2)</p>
     <p>
         <?php if (!$isAuthorOnly): ?>
             PHP: <strong><?php echo bz_e(PHP_VERSION); ?></strong> &middot;
         <?php endif; ?>
-        Хранилище: <strong>FlatFileDB (JSON, без СУБД)</strong> &middot; Активная тема: <strong><?php echo bz_e($activeTheme); ?></strong>
-        <?php if (bz_can('manage_themes', null, $currentUser)): ?> (<a href="admin.php?mod=themes">сменить</a>)<?php endif; ?>
+        <?php echo bz_e_t('dashboard.storage'); ?>: <strong>FlatFileDB (JSON)</strong> &middot; <?php echo bz_e_t('dashboard.active_theme'); ?>: <strong><?php echo bz_e($activeTheme); ?></strong>
+        <?php if (bz_can('manage_themes', null, $currentUser)): ?> (<a href="admin.php?mod=themes"><?php echo bz_e_t('common.change'); ?></a>)<?php endif; ?>
     </p>
 </div>

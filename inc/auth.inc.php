@@ -71,11 +71,11 @@ function bz_is_logged_in(): bool
 function bz_role_label(int $role): string
 {
     return match ($role) {
-        BZ_ROLE_CREATOR => 'Создатель',
-        BZ_ROLE_ADMIN   => 'Админ',
-        BZ_ROLE_EDITOR  => 'Редактор',
-        BZ_ROLE_AUTHOR  => 'Автор',
-        default         => 'Гость',
+        BZ_ROLE_CREATOR => bz_t('role.creator'),
+        BZ_ROLE_ADMIN   => bz_t('role.admin'),
+        BZ_ROLE_EDITOR  => bz_t('role.editor'),
+        BZ_ROLE_AUTHOR  => bz_t('role.author'),
+        default         => bz_t('role.guest'),
     };
 }
 
@@ -87,9 +87,9 @@ function bz_role_label(int $role): string
 function bz_assignable_roles(): array
 {
     return [
-        BZ_ROLE_ADMIN  => 'Админ',
-        BZ_ROLE_EDITOR => 'Редактор',
-        BZ_ROLE_AUTHOR => 'Автор',
+        BZ_ROLE_ADMIN  => bz_t('role.admin'),
+        BZ_ROLE_EDITOR => bz_t('role.editor'),
+        BZ_ROLE_AUTHOR => bz_t('role.author'),
     ];
 }
 
@@ -106,7 +106,7 @@ function bz_user_display_name(?array $user = null): string
 {
     $u = $user ?? bz_current_user();
     if ($u === null) {
-        return 'Гость';
+        return bz_t('role.guest');
     }
     $name = trim((string) ($u['name'] ?? ''));
     return $name !== '' ? $name : (string) ($u['username'] ?? 'user');
@@ -390,7 +390,7 @@ function bz_complete_2fa_login(string $code): array
     bz_session_start();
     $user = bz_2fa_pending_user();
     if ($user === null) {
-        return ['ok' => false, 'error' => 'Время ожидания 2FA истекло. Войдите снова.'];
+        return ['ok' => false, 'error' => bz_t('auth.2fa_expired')];
     }
 
     usleep(300000);
@@ -398,7 +398,7 @@ function bz_complete_2fa_login(string $code): array
     $rlBucket = '2fa:' . $uid;
     if (bz_rate_limit_blocked($rlBucket, 5, 300)) {
         unset($_SESSION['bz_2fa_pending']);
-        return ['ok' => false, 'error' => 'Слишком много неверных попыток 2FA. Попробуйте через 5 минут.'];
+        return ['ok' => false, 'error' => bz_t('auth.2fa_rate_limited')];
     }
     $secret = (string) ($user['totp_secret'] ?? '');
     $lastStep = (int) ($user['totp_last_step'] ?? 0);
@@ -439,10 +439,10 @@ function bz_complete_2fa_login(string $code): array
     $_SESSION['bz_2fa_pending']['fails'] = $fails;
     if ($fails >= 5) {
         unset($_SESSION['bz_2fa_pending']);
-        return ['ok' => false, 'error' => 'Слишком много неверных кодов. Введите логин и пароль заново.'];
+        return ['ok' => false, 'error' => bz_t('auth.2fa_too_many')];
     }
 
-    return ['ok' => false, 'error' => 'Неверный код TOTP или recovery-код.'];
+    return ['ok' => false, 'error' => bz_t('auth.2fa_invalid')];
 }
 
 function bz_logout(): void
@@ -538,12 +538,12 @@ function bz_enforce_site_lock(bool $isFeed = false): void
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'site_unlock') {
         if (!bz_csrf_verify()) {
-            $error = 'Ошибка безопасности (CSRF). Обновите страницу и попробуйте снова.';
+            $error = bz_t('error.csrf');
         } elseif ($lockUntil > $now) {
             $wait = $lockUntil - $now;
-            $error = 'Слишком много неудачных попыток. Повторите через ' . $wait . ' сек.';
+            $error = bz_t('lock.too_many_wait', ['seconds' => $wait]);
         } elseif ($storedHash === '') {
-            $error = 'Гостевой пароль не задан — доступ открыт только администратору.';
+            $error = bz_t('lock.no_guest_password');
         } else {
             // Задержка для защиты от перебора
             usleep(350000);
@@ -565,26 +565,27 @@ function bz_enforce_site_lock(bool $isFeed = false): void
                 if ($fails >= 5) {
                     $_SESSION['bz_lock_until'] = $now + 60;
                     $_SESSION['bz_lock_fails'] = 0;
-                    $error = 'Слишком много неудачных попыток. Вход заблокирован на 60 секунд.';
+                    $error = bz_t('lock.blocked_60s');
                 } else {
-                    $error = 'Неверный пароль.';
+                    $error = bz_t('lock.wrong_password');
                 }
             }
         }
     }
 
-    $lockTitle = trim((string) bz_config('site_lock_title', 'Доступ ограничен')) ?: 'Доступ ограничен';
-    $lockMessage = trim((string) bz_config('site_lock_message', 'Сайт закрыт на технические работы или доступен только по паролю.'));
+    $lockTitle = trim((string) bz_config('site_lock_title', '')) ?: bz_t('lock.default_title');
+    $lockMessage = trim((string) bz_config('site_lock_message', '')) ?: bz_t('lock.default_message');
     $siteTitle = (string) bz_config('site_title', 'Foxberry');
     $adminUrl = bz_url('admin.php');
     $hasPassword = ($storedHash !== '');
+    $localeMeta = bz_locale_meta();
 
     http_response_code(403);
     header('Content-Type: text/html; charset=UTF-8');
     header('X-Robots-Tag: noindex, nofollow, noarchive');
     ?>
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="<?php echo bz_e($localeMeta['html_lang']); ?>" dir="<?php echo bz_e($localeMeta['dir']); ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -705,15 +706,15 @@ function bz_enforce_site_lock(bool $isFeed = false): void
         <form method="post" class="lock-form">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="site_unlock">
-            <input type="password" name="site_password" placeholder="Введите пароль доступа" required autofocus>
-            <button type="submit">Войти</button>
+            <input type="password" name="site_password" placeholder="<?php echo bz_e_t('lock.password_placeholder'); ?>" required autofocus>
+            <button type="submit"><?php echo bz_e_t('lock.submit'); ?></button>
         </form>
     <?php else: ?>
-        <p class="lock-msg" style="margin-bottom:0;font-size:.86rem;color:#64748b">Вход открыт только для администратора.</p>
+        <p class="lock-msg" style="margin-bottom:0;font-size:.86rem;color:#64748b"><?php echo bz_e_t('lock.admin_only'); ?></p>
     <?php endif; ?>
 
     <div class="lock-foot">
-        <a href="<?php echo bz_e($adminUrl); ?>">Вход для администратора &rarr;</a>
+        <a href="<?php echo bz_e($adminUrl); ?>"><?php echo bz_e_t('lock.admin_login'); ?> &rarr;</a>
     </div>
 </div>
 </body>

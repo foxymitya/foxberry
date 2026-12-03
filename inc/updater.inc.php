@@ -260,7 +260,7 @@ function bz_updater_is_allowed_core_path(string $relPath): bool
     }
 
     // Разрешённые директории ядра и базовых тем
-    foreach (['inc/', 'assets/', 'themes/default/', 'themes/simple-modern/', 'tools/'] as $allowedPrefix) {
+    foreach (['inc/', 'lang/', 'assets/', 'themes/default/', 'themes/simple-modern/', 'tools/'] as $allowedPrefix) {
         if (str_starts_with($norm, $allowedPrefix)) {
             return true;
         }
@@ -268,8 +268,8 @@ function bz_updater_is_allowed_core_path(string $relPath): bool
 
     // Разрешённые корневые файлы ядра
     $allowedRootFiles = [
-        'index.php', 'admin.php', 'api.php', 'show_news.php', 'show_search.php',
-        'rss.php', 'print.php', 'LICENSE', 'README.md', 'CHANGELOG.md',
+        'index.php', 'admin.php', 'api.php', '404.php', 'show_news.php', 'show_search.php',
+        'rss.php', 'print.php', 'LICENSE', 'README.md', 'README.ru.md', 'CHANGELOG.md',
         'themes/README.md', 'plugins/README.md',
     ];
     return in_array($norm, $allowedRootFiles, true);

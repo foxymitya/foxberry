@@ -8,7 +8,7 @@
  */
 
 if (!bz_can('view_audit', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для просмотра журнала действий.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('audit.no_permission') . '</div>';
     return;
 }
 
@@ -52,39 +52,39 @@ $totalPages = max(1, (int) ceil($total / $perPage));
 $page = min($page, $totalPages);
 $rows = array_slice($filtered, ($page - 1) * $perPage, $perPage);
 ?>
-<h2>Журнал действий (<?php echo $total; ?>)</h2>
+<h2><?php echo bz_e_t('admin.menu_audit'); ?> (<?php echo $total; ?>)</h2>
 <div class="card">
     <form method="get" style="display:flex;gap:.75rem;align-items:end;flex-wrap:wrap">
         <input type="hidden" name="mod" value="audit">
-        <label style="margin:0">Пользователь
+        <label style="margin:0"><?php echo bz_e_t('audit.col_user'); ?>
             <select name="user">
-                <option value="">Все</option>
+                <option value=""><?php echo bz_e_t('common.all'); ?></option>
                 <?php foreach (array_keys($uniqueUsers) as $u): ?>
                     <option value="<?php echo bz_e($u); ?>" <?php echo $filterUser === $u ? 'selected' : ''; ?>><?php echo bz_e($u); ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <label style="margin:0">Действие
+        <label style="margin:0"><?php echo bz_e_t('audit.col_action'); ?>
             <select name="act">
-                <option value="">Все</option>
+                <option value=""><?php echo bz_e_t('common.all'); ?></option>
                 <?php foreach (array_keys($uniqueActions) as $a): ?>
                     <option value="<?php echo bz_e($a); ?>" <?php echo $filterAction === $a ? 'selected' : ''; ?>><?php echo bz_e($a); ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <button type="submit" class="btn">Фильтровать</button>
+        <button type="submit" class="btn"><?php echo bz_e_t('common.filter'); ?></button>
         <?php if ($filterUser !== '' || $filterAction !== ''): ?>
-            <a class="btn btn-sec" href="admin.php?mod=audit">Сбросить</a>
+            <a class="btn btn-sec" href="admin.php?mod=audit"><?php echo bz_e_t('filter.reset'); ?></a>
         <?php endif; ?>
     </form>
 </div>
 
 <div class="card">
     <?php if (empty($rows)): ?>
-        <p>Событий в журнале пока нет.</p>
+        <p><?php echo bz_e_t('audit.empty'); ?></p>
     <?php else: ?>
         <table>
-            <thead><tr><th>Дата</th><th>Пользователь</th><th>Действие</th><th>Детали</th><th>IP</th></tr></thead>
+            <thead><tr><th><?php echo bz_e_t('common.date'); ?></th><th><?php echo bz_e_t('audit.col_user'); ?></th><th><?php echo bz_e_t('audit.col_action'); ?></th><th><?php echo bz_e_t('audit.col_details'); ?></th><th>IP</th></tr></thead>
             <tbody>
             <?php foreach ($rows as $r):
                 $act = (string) ($r['action'] ?? '');

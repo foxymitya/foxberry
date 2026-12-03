@@ -71,8 +71,27 @@ jobs:
           if (!str_contains($svg, "<svg")) {
               fwrite(STDERR, "QR SVG failed\n"); exit(1);
           }
+          // 4. i18n smoke tests (ru/en/es/ja, placeholders, pluralization, tpl tags)
+          foreach (["ru", "en", "es", "ja"] as $loc) {
+              bz_set_locale($loc);
+              if (bz_t("nav.feed") === "nav.feed") {
+                  fwrite(STDERR, "i18n missing nav.feed for $loc\n"); exit(1);
+              }
+          }
+          bz_set_locale("en");
+          if (bz_t("posts.created", ["id" => 42]) !== "Post #42 created successfully.") {
+              fwrite(STDERR, "i18n placeholder failed\n"); exit(1);
+          }
+          if (bz_plural_category(2, "ru") !== "few" || bz_plural_category(5, "ru") !== "many" || bz_plural_category(1, "en") !== "one") {
+              fwrite(STDERR, "i18n plural_category failed\n"); exit(1);
+          }
+          $tplOut = bz_tpl_translate("<a href=\"/\">{t:nav.feed}</a>", "default");
+          if (!str_contains($tplOut, ">Feed<")) {
+              fwrite(STDERR, "i18n tpl translate failed: $tplOut\n"); exit(1);
+          }
           echo "All core smoke tests PASSED on PHP " . PHP_VERSION . PHP_EOL;
           '
+          php tools/i18n_check.php
           rm -f data/config.php
 
       - name: Lint official plugins & themes branches (PHP & JSON)

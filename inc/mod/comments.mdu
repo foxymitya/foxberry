@@ -7,13 +7,13 @@
  */
 
 if (!bz_can('manage_comments', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для модерации комментариев.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('comments.no_permission') . '</div>';
     return;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $act = (string) ($_POST['action'] ?? '');
         $cid = (int) ($_POST['id'] ?? 0);
@@ -23,17 +23,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $existingRows = $sql->select(['table' => 'comments', 'where' => ['id' => $cid], 'limit' => [1]]);
             $existingComment = $existingRows[0] ?? null;
             if ($existingComment === null) {
-                $flashError = 'Комментарий #' . $cid . ' не найден.';
+                $flashError = bz_t('comments.not_found', ['id' => $cid]);
             } else {
                 $postId = (int) ($existingComment['post_id'] ?? 0);
                 if ($act === 'delete') {
                     $sql->delete(['table' => 'comments', 'where' => ['id' => $cid]]);
-                    bz_audit_log('comment_delete', 'Удалён комментарий #' . $cid . ' (пост #' . $postId . ')', $currentUser);
-                    $flashSuccess = 'Комментарий #' . $cid . ' удалён.';
+                    bz_audit_log('comment_delete', 'Deleted comment #' . $cid . ' (post #' . $postId . ')', $currentUser);
+                    $flashSuccess = bz_t('comments.deleted', ['id' => $cid]);
                 } elseif ($act === 'toggle') {
                     $approved = !empty($_POST['approved']) ? 1 : 0;
                     $sql->update(['table' => 'comments', 'where' => ['id' => $cid], 'values' => ['approved' => $approved]]);
-                    $flashSuccess = 'Статус комментария обновлён.';
+                    $flashSuccess = bz_t('comments.status_updated');
                 }
                 if ($postId > 0) {
                     $cnt = $sql->count(['table' => 'comments', 'where' => ['post_id' => $postId, 'approved' => 1]]);
@@ -52,10 +52,10 @@ $totalPages = max(1, (int) ceil($totalComments / $perPage));
 $curPage = min($totalPages, max(1, (int) ($_GET['page'] ?? 1)));
 $comments = array_slice($allComments, ($curPage - 1) * $perPage, $perPage);
 ?>
-<h2>Комментарии (<?php echo $totalComments; ?>)</h2>
+<h2><?php echo bz_e_t('admin.menu_comments'); ?> (<?php echo $totalComments; ?>)</h2>
 <div class="card">
     <table>
-        <thead><tr><th>ID</th><th>Дата</th><th>Пост</th><th>Автор</th><th>Текст</th><th>Действия</th></tr></thead>
+        <thead><tr><th>ID</th><th><?php echo bz_e_t('common.date'); ?></th><th><?php echo bz_e_t('common.post'); ?></th><th><?php echo bz_e_t('post.author_label'); ?></th><th><?php echo bz_e_t('common.text'); ?></th><th><?php echo bz_e_t('common.actions'); ?></th></tr></thead>
         <tbody>
         <?php foreach ($comments as $c):
             $cid = (int) ($c['id'] ?? 0);
@@ -75,14 +75,14 @@ $comments = array_slice($allComments, ($curPage - 1) * $perPage, $perPage);
                         <input type="hidden" name="id" value="<?php echo $cid; ?>">
                         <input type="hidden" name="post_id" value="<?php echo $pid; ?>">
                         <input type="hidden" name="approved" value="<?php echo $ok ? 0 : 1; ?>">
-                        <button type="submit" class="btn btn-sm btn-sec"><?php echo $ok ? 'Скрыть' : 'Одобрить'; ?></button>
+                        <button type="submit" class="btn btn-sm btn-sec"><?php echo $ok ? bz_e_t('common.hide') : bz_e_t('common.approve'); ?></button>
                     </form>
-                    <form method="post" style="display:inline" onsubmit="return confirm('Удалить комментарий?')">
+                    <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('comments.confirm_delete'); ?>')">
                         <?php echo bz_csrf_field(); ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="id" value="<?php echo $cid; ?>">
                         <input type="hidden" name="post_id" value="<?php echo $pid; ?>">
-                        <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                        <button type="submit" class="btn btn-sm btn-danger"><?php echo bz_e_t('common.delete'); ?></button>
                     </form>
                 </td>
             </tr>
@@ -92,11 +92,11 @@ $comments = array_slice($allComments, ($curPage - 1) * $perPage, $perPage);
     <?php if ($totalPages > 1): ?>
         <div style="display:flex;gap:.5rem;align-items:center;margin-top:1rem;flex-wrap:wrap">
             <?php if ($curPage > 1): ?>
-                <a class="btn btn-sm btn-sec" href="admin.php?mod=comments&page=<?php echo $curPage - 1; ?>">&larr; Назад</a>
+                <a class="btn btn-sm btn-sec" href="admin.php?mod=comments&page=<?php echo $curPage - 1; ?>">&larr; <?php echo bz_e_t('pagination.prev'); ?></a>
             <?php endif; ?>
-            <span style="font-size:.9rem;color:#64748b">Страница <?php echo $curPage; ?> из <?php echo $totalPages; ?></span>
+            <span style="font-size:.9rem;color:#64748b"><?php echo bz_e_t('pagination.page_of', ['page' => $curPage, 'total' => $totalPages]); ?></span>
             <?php if ($curPage < $totalPages): ?>
-                <a class="btn btn-sm btn-sec" href="admin.php?mod=comments&page=<?php echo $curPage + 1; ?>">Вперёд &rarr;</a>
+                <a class="btn btn-sm btn-sec" href="admin.php?mod=comments&page=<?php echo $curPage + 1; ?>"><?php echo bz_e_t('pagination.next'); ?> &rarr;</a>
             <?php endif; ?>
         </div>
     <?php endif; ?>

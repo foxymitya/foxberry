@@ -7,20 +7,20 @@
  */
 
 if (!bz_can('manage_categories', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для управления категориями.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('categories.no_permission') . '</div>';
     return;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $act = (string) ($_POST['action'] ?? '');
         if ($act === 'add') {
             $name = trim((string) ($_POST['name'] ?? ''));
             $desc = trim((string) ($_POST['description'] ?? ''));
             if ($name === '') {
-                $flashError = 'Укажите название категории.';
+                $flashError = bz_t('categories.err_name');
             } else {
                 $sql->insert([
                     'table'  => 'categories',
@@ -31,7 +31,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     ],
                 ]);
                 bz_cache_clear();
-                $flashSuccess = 'Категория добавлена.';
+                $flashSuccess = bz_t('categories.added');
             }
         } elseif ($act === 'delete') {
             $cid = (int) ($_POST['id'] ?? 0);
@@ -54,9 +54,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ]);
                     }
                 }
-                bz_audit_log('category_delete', 'Удалена категория #' . $cid, $currentUser);
+                bz_audit_log('category_delete', 'Deleted category #' . $cid, $currentUser);
                 bz_cache_clear();
-                $flashSuccess = 'Категория #' . $cid . ' удалена.';
+                $flashSuccess = bz_t('categories.deleted', ['id' => $cid]);
             }
         }
     }
@@ -64,20 +64,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $cats = $sql->select(['table' => 'categories', 'orderby' => ['id', 'ASC']]);
 ?>
-<h2>Категории</h2>
+<h2><?php echo bz_e_t('admin.menu_categories'); ?></h2>
 <form method="post" class="card">
     <?php echo bz_csrf_field(); ?>
     <input type="hidden" name="action" value="add">
     <div class="row2">
-        <label>Название *<input type="text" name="name" required></label>
-        <label>Описание<input type="text" name="description"></label>
+        <label><?php echo bz_e_t('common.name'); ?> *<input type="text" name="name" required></label>
+        <label><?php echo bz_e_t('common.description'); ?><input type="text" name="description"></label>
     </div>
-    <button type="submit" class="btn">Добавить категорию</button>
+    <button type="submit" class="btn"><?php echo bz_e_t('categories.add_btn'); ?></button>
 </form>
 
 <div class="card">
     <table>
-        <thead><tr><th>ID</th><th>Название</th><th>Slug</th><th>Описание</th><th></th></tr></thead>
+        <thead><tr><th>ID</th><th><?php echo bz_e_t('common.name'); ?></th><th>Slug</th><th><?php echo bz_e_t('common.description'); ?></th><th></th></tr></thead>
         <tbody>
         <?php foreach ($cats as $c): ?>
             <tr>
@@ -86,11 +86,11 @@ $cats = $sql->select(['table' => 'categories', 'orderby' => ['id', 'ASC']]);
                 <td><code><?php echo bz_e($c['url'] ?? ''); ?></code></td>
                 <td><?php echo bz_e($c['description'] ?? ''); ?></td>
                 <td>
-                    <form method="post" style="display:inline" onsubmit="return confirm('Удалить категорию?')">
+                    <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('categories.confirm_delete'); ?>')">
                         <?php echo bz_csrf_field(); ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="id" value="<?php echo (int) ($c['id'] ?? 0); ?>">
-                        <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                        <button type="submit" class="btn btn-sm btn-danger"><?php echo bz_e_t('common.delete'); ?></button>
                     </form>
                 </td>
             </tr>

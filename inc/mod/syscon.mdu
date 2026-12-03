@@ -7,22 +7,25 @@
  */
 
 if (!bz_can('manage_settings', null, $currentUser)) {
-    echo '<div class="alert alert-err">Недостаточно прав для изменения настроек сайта.</div>';
+    echo '<div class="alert alert-err">' . bz_e_t('settings.no_permission') . '</div>';
     return;
 }
 
 $themes = bz_list_themes();
+$locales = bz_available_locales();
 $generatedApiToken = '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'save_settings') {
     if (!bz_csrf_verify()) {
-        $flashError = 'Ошибка CSRF.';
+        $flashError = bz_t('error.csrf');
     } else {
         $config['site_title']          = trim((string) ($_POST['site_title'] ?? 'Foxberry'));
         $config['site_subtitle']       = trim((string) ($_POST['site_subtitle'] ?? ''));
         $config['site_description']    = trim((string) ($_POST['site_description'] ?? ''));
         $rawSiteUrl                    = rtrim(trim((string) ($_POST['site_url'] ?? '')), '/');
         $config['site_url']            = ($rawSiteUrl !== '' && preg_match('#^https?://[^\s<>"\r\n]+$#i', $rawSiteUrl)) ? $rawSiteUrl : '';
+        $reqLang                       = bz_sanitize_locale((string) ($_POST['language'] ?? 'ru'));
+        $config['language']            = isset($locales[$reqLang]) ? $reqLang : 'ru';
         $config['theme']               = bz_sanitize_theme_slug((string) ($_POST['theme'] ?? 'default'));
         $config['allow_theme_preview'] = !empty($_POST['allow_theme_preview']);
         $config['posts_per_page']      = max(1, min(100, (int) ($_POST['posts_per_page'] ?? 10)));
@@ -48,7 +51,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         // Приватный режим, техработы и noindex
         $config['noindex_enabled']     = !empty($_POST['noindex_enabled']);
         $config['site_lock_enabled']   = !empty($_POST['site_lock_enabled']);
-        $config['site_lock_title']     = trim((string) ($_POST['site_lock_title'] ?? 'Доступ ограничен')) ?: 'Доступ ограничен';
+        $config['site_lock_title']     = trim((string) ($_POST['site_lock_title'] ?? bz_t('lock.default_title'))) ?: bz_t('lock.default_title');
         $config['site_lock_message']   = trim((string) ($_POST['site_lock_message'] ?? ''));
 
         $newLockPass = (string) ($_POST['site_lock_password'] ?? '');
@@ -63,11 +66,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         $apiTokenRotated = '';
         if (!empty($_POST['api_revoke_token'])) {
             $config['api_token_hash'] = '';
-            $apiTokenRotated = 'Отозван API-токен';
+            $apiTokenRotated = 'API token revoked';
         } elseif (!empty($_POST['api_generate_token'])) {
             $generatedApiToken = 'bz_' . bin2hex(random_bytes(24));
             $config['api_token_hash'] = hash('sha256', $generatedApiToken);
-            $apiTokenRotated = 'Сгенерирован новый API-токен';
+            $apiTokenRotated = 'Generated new API token';
         }
 
         // Кэширование и резервное копирование
@@ -76,25 +79,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         $config['backup_keep_last'] = max(0, min(200, (int) ($_POST['backup_keep_last'] ?? 15)));
 
         if (bz_save_config($config)) {
+            bz_set_locale($config['language']);
             bz_cache_clear();
-            bz_audit_log('settings_update', 'Обновлены настройки сайта (тема: ' . $config['theme'] . ')', $currentUser);
+            bz_audit_log('settings_update', 'Updated site settings (theme: ' . $config['theme'] . ', lang: ' . $config['language'] . ')', $currentUser);
             if ($apiTokenRotated !== '') {
                 bz_audit_log('api_token_rotate', $apiTokenRotated, $currentUser);
             }
-            $flashSuccess = 'Настройки сохранены в data/config.php.';
+            $flashSuccess = bz_t('settings.saved');
         } else {
-            $flashError = 'Ошибка записи data/config.php.';
+            $flashError = bz_t('settings.save_error');
             $generatedApiToken = '';
         }
     }
 }
 $hasLockPass = trim((string) bz_config('site_lock_password_hash', '')) !== '';
 $hasApiToken = trim((string) bz_config('api_token_hash', '')) !== '';
+$curLang = bz_locale();
 ?>
-<h2>Настройки сайта</h2>
+<h2><?php echo bz_e_t('settings.title'); ?></h2>
 <?php if ($generatedApiToken !== ''): ?>
     <div class="alert alert-ok" style="border:2px solid #16a34a">
-        <strong>Новый API-токен сгенерирован!</strong> Скопируйте его сейчас — повторно он показан не будет:<br>
+        <strong><?php echo bz_e_t('settings.api_token_generated'); ?></strong> <?php echo bz_e_t('settings.api_token_copy_once'); ?><br>
         <code style="display:inline-block;margin-top:.4rem;padding:.35rem .6rem;background:#fff;border:1px solid #86efac;border-radius:4px;font-size:.95rem;user-select:all"><?php echo bz_e($generatedApiToken); ?></code>
     </div>
 <?php endif; ?>
@@ -102,94 +107,104 @@ $hasApiToken = trim((string) bz_config('api_token_hash', '')) !== '';
     <?php echo bz_csrf_field(); ?>
     <input type="hidden" name="action" value="save_settings">
     <div class="row2">
-        <label>Название сайта<input type="text" name="site_title" value="<?php echo bz_e(bz_config('site_title', 'Foxberry')); ?>"></label>
-        <label>Подзаголовок<input type="text" name="site_subtitle" value="<?php echo bz_e(bz_config('site_subtitle', '')); ?>"></label>
+        <label><?php echo bz_e_t('settings.site_title'); ?><input type="text" name="site_title" value="<?php echo bz_e(bz_config('site_title', 'Foxberry')); ?>"></label>
+        <label><?php echo bz_e_t('settings.site_subtitle'); ?><input type="text" name="site_subtitle" value="<?php echo bz_e(bz_config('site_subtitle', '')); ?>"></label>
     </div>
-    <label>Описание (meta / RSS)<input type="text" name="site_description" value="<?php echo bz_e(bz_config('site_description', '')); ?>"></label>
+    <label><?php echo bz_e_t('settings.site_description'); ?><input type="text" name="site_description" value="<?php echo bz_e(bz_config('site_description', '')); ?>"></label>
     <div class="row2">
-        <label>URL сайта (опционально, без / в конце)<input type="url" name="site_url" value="<?php echo bz_e(bz_config('site_url', '')); ?>"></label>
-        <label>Активная тема (themes/)
+        <label><?php echo bz_e_t('settings.site_url'); ?><input type="url" name="site_url" value="<?php echo bz_e(bz_config('site_url', '')); ?>"></label>
+        <label><?php echo bz_e_t('settings.language'); ?>
+            <select name="language">
+                <?php foreach ($locales as $lCode => $lMeta): ?>
+                    <option value="<?php echo bz_e($lCode); ?>" <?php echo $curLang === $lCode ? 'selected' : ''; ?>><?php echo bz_e($lMeta['native_name'] . ' (' . $lMeta['name'] . ', ' . $lCode . ')'); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+    </div>
+    <div class="row2">
+        <label><?php echo bz_e_t('settings.active_theme'); ?>
             <select name="theme">
                 <?php foreach ($themes as $slug => $meta): ?>
                     <option value="<?php echo bz_e($slug); ?>" <?php echo bz_config('theme', 'default') === $slug ? 'selected' : ''; ?>><?php echo bz_e($meta['name'] . ' (' . $slug . ')'); ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
+        <label><?php echo bz_e_t('settings.date_format'); ?><input type="text" name="date_format" value="<?php echo bz_e(bz_config('date_format', 'd.m.Y H:i')); ?>"></label>
     </div>
     <div class="row2">
-        <label>Записей на страницу<input type="number" name="posts_per_page" min="1" max="100" value="<?php echo (int) bz_config('posts_per_page', 10); ?>"></label>
-        <label>Формат даты (PHP date)<input type="text" name="date_format" value="<?php echo bz_e(bz_config('date_format', 'd.m.Y H:i')); ?>"></label>
+        <label><?php echo bz_e_t('settings.posts_per_page'); ?><input type="number" name="posts_per_page" min="1" max="100" value="<?php echo (int) bz_config('posts_per_page', 10); ?>"></label>
+        <div></div>
     </div>
-    <label><input type="checkbox" name="allow_theme_preview" value="1" style="width:auto" <?php echo bz_config('allow_theme_preview', true) ? 'checked' : ''; ?>> Разрешить предпросмотр тем через <code>?theme=...</code></label>
-    <label><input type="checkbox" name="comments_enabled" value="1" style="width:auto" <?php echo bz_config('comments_enabled', true) ? 'checked' : ''; ?>> Включить комментарии</label>
-    <label><input type="checkbox" name="comments_moderate" value="1" style="width:auto" <?php echo bz_config('comments_moderate', false) ? 'checked' : ''; ?>> Премодерация комментариев</label>
+    <label><input type="checkbox" name="allow_theme_preview" value="1" style="width:auto" <?php echo bz_config('allow_theme_preview', true) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.allow_theme_preview'); ?> (<code>?theme=...</code>)</label>
+    <label><input type="checkbox" name="comments_enabled" value="1" style="width:auto" <?php echo bz_config('comments_enabled', true) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.comments_enabled'); ?></label>
+    <label><input type="checkbox" name="comments_moderate" value="1" style="width:auto" <?php echo bz_config('comments_moderate', false) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.comments_moderate'); ?></label>
 
     <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
-    <h3 style="margin-top:0">Gravatar и антиспам-капча комментариев</h3>
-    <label><input type="checkbox" name="gravatar_enabled" value="1" style="width:auto" <?php echo bz_config('gravatar_enabled', true) ? 'checked' : ''; ?>> Показывать аватары Gravatar (SHA-256) в комментариях</label>
+    <h3 style="margin-top:0"><?php echo bz_e_t('settings.section_gravatar_captcha'); ?></h3>
+    <label><input type="checkbox" name="gravatar_enabled" value="1" style="width:auto" <?php echo bz_config('gravatar_enabled', true) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.gravatar_enabled'); ?></label>
     <div class="row2">
-        <label>Стиль Gravatar по умолчанию
+        <label><?php echo bz_e_t('settings.gravatar_default'); ?>
             <?php $curGrav = (string) bz_config('gravatar_default', 'retro'); ?>
             <select name="gravatar_default">
-                <?php foreach (['retro' => 'retro (пиксель-арт)', 'identicon' => 'identicon', 'mp' => 'mp (силуэт)', 'wavatar' => 'wavatar', 'monsterid' => 'monsterid'] as $gk => $gl): ?>
+                <?php foreach (['retro' => 'retro', 'identicon' => 'identicon', 'mp' => 'mp', 'wavatar' => 'wavatar', 'monsterid' => 'monsterid'] as $gk => $gl): ?>
                     <option value="<?php echo $gk; ?>" <?php echo $curGrav === $gk ? 'selected' : ''; ?>><?php echo $gl; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <label>Размер аватара (px)<input type="number" name="gravatar_size" min="16" max="256" value="<?php echo (int) bz_config('gravatar_size', 48); ?>"></label>
+        <label><?php echo bz_e_t('settings.gravatar_size'); ?><input type="number" name="gravatar_size" min="16" max="256" value="<?php echo (int) bz_config('gravatar_size', 48); ?>"></label>
     </div>
     <div class="row2">
-        <label>Режим капчи для комментариев
+        <label><?php echo bz_e_t('settings.captcha_mode'); ?>
             <?php $curCap = (string) bz_config('captcha_mode', 'builtin'); ?>
             <select name="captcha_mode">
-                <option value="builtin" <?php echo $curCap === 'builtin' ? 'selected' : ''; ?>>builtin — встроенная (арифметика + honeypot + таймер)</option>
+                <option value="builtin" <?php echo $curCap === 'builtin' ? 'selected' : ''; ?>><?php echo bz_e_t('settings.captcha_builtin'); ?></option>
                 <option value="turnstile" <?php echo $curCap === 'turnstile' ? 'selected' : ''; ?>>turnstile — Cloudflare Turnstile</option>
                 <option value="hcaptcha" <?php echo $curCap === 'hcaptcha' ? 'selected' : ''; ?>>hcaptcha — hCaptcha</option>
-                <option value="none" <?php echo $curCap === 'none' ? 'selected' : ''; ?>>none — отключено (только honeypot)</option>
+                <option value="none" <?php echo $curCap === 'none' ? 'selected' : ''; ?>><?php echo bz_e_t('settings.captcha_none'); ?></option>
             </select>
         </label>
-        <label>Captcha Site Key (для Turnstile / hCaptcha)<input type="text" name="captcha_site_key" value="<?php echo bz_e(bz_config('captcha_site_key', '')); ?>"></label>
+        <label><?php echo bz_e_t('settings.captcha_site_key'); ?><input type="text" name="captcha_site_key" value="<?php echo bz_e(bz_config('captcha_site_key', '')); ?>"></label>
     </div>
-    <label>Captcha Secret Key (оставьте пустым, чтобы не менять; <?php echo trim((string) bz_config('captcha_secret_key', '')) !== '' ? 'задан' : 'не задан'; ?>)
-        <input type="password" name="captcha_secret_key" autocomplete="new-password" placeholder="Только для Turnstile / hCaptcha">
+    <label><?php echo bz_e_t('settings.captcha_secret_key', ['status' => trim((string) bz_config('captcha_secret_key', '')) !== '' ? bz_t('common.set') : bz_t('common.not_set')]); ?>
+        <input type="password" name="captcha_secret_key" autocomplete="new-password" placeholder="Turnstile / hCaptcha">
     </label>
 
     <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
-    <h3 style="margin-top:0">Приватность, техработы и индексация</h3>
-    <label><input type="checkbox" name="noindex_enabled" value="1" style="width:auto" <?php echo bz_config('noindex_enabled', false) ? 'checked' : ''; ?>> Запретить индексацию сайта поисковиками (<code>noindex, nofollow</code> + <code>X-Robots-Tag</code>)</label>
-    <label><input type="checkbox" name="site_lock_enabled" value="1" style="width:auto" <?php echo bz_config('site_lock_enabled', false) ? 'checked' : ''; ?>> Закрыть сайт паролем (личный дневник / техработы; автоматически включает <code>noindex</code> и закрывает RSS)</label>
+    <h3 style="margin-top:0"><?php echo bz_e_t('settings.section_privacy'); ?></h3>
+    <label><input type="checkbox" name="noindex_enabled" value="1" style="width:auto" <?php echo bz_config('noindex_enabled', false) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.noindex_enabled'); ?></label>
+    <label><input type="checkbox" name="site_lock_enabled" value="1" style="width:auto" <?php echo bz_config('site_lock_enabled', false) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.site_lock_enabled'); ?></label>
 
     <div class="row2">
-        <label>Новый пароль доступа к сайту
-            <span class="badge <?php echo $hasLockPass ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $hasLockPass ? 'Пароль задан' : 'Пароль не задан'; ?></span>
-            <input type="password" name="site_lock_password" autocomplete="new-password" placeholder="Оставьте пустым, чтобы не менять">
+        <label><?php echo bz_e_t('settings.site_lock_password'); ?>
+            <span class="badge <?php echo $hasLockPass ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $hasLockPass ? bz_e_t('settings.password_set') : bz_e_t('settings.password_not_set'); ?></span>
+            <input type="password" name="site_lock_password" autocomplete="new-password" placeholder="<?php echo bz_e_t('settings.leave_empty_keep'); ?>">
         </label>
-        <label>Заголовок экрана блокировки<input type="text" name="site_lock_title" value="<?php echo bz_e(bz_config('site_lock_title', 'Доступ ограничен')); ?>"></label>
+        <label><?php echo bz_e_t('settings.site_lock_title'); ?><input type="text" name="site_lock_title" value="<?php echo bz_e(bz_config('site_lock_title', bz_t('lock.default_title'))); ?>"></label>
     </div>
-    <label>Сообщение на экране блокировки<textarea name="site_lock_message" style="min-height:70px"><?php echo bz_e(bz_config('site_lock_message', 'Сайт закрыт на технические работы или доступен только по паролю.')); ?></textarea></label>
+    <label><?php echo bz_e_t('settings.site_lock_message'); ?><textarea name="site_lock_message" style="min-height:70px"><?php echo bz_e(bz_config('site_lock_message', bz_t('lock.default_message'))); ?></textarea></label>
     <?php if ($hasLockPass): ?>
-        <label><input type="checkbox" name="site_lock_clear_password" value="1" style="width:auto"> Сбросить гостевой пароль (доступ останется только у администратора)</label>
+        <label><input type="checkbox" name="site_lock_clear_password" value="1" style="width:auto"> <?php echo bz_e_t('settings.site_lock_clear'); ?></label>
     <?php endif; ?>
 
     <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
     <h3 style="margin-top:0">REST JSON API (<code>api.php</code>)</h3>
-    <label><input type="checkbox" name="api_enabled" value="1" style="width:auto" <?php echo bz_config('api_enabled', false) ? 'checked' : ''; ?>> Включить REST API (<code>api.php</code>)</label>
+    <label><input type="checkbox" name="api_enabled" value="1" style="width:auto" <?php echo bz_config('api_enabled', false) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.api_enabled'); ?></label>
     <p style="font-size:.88rem;margin:.25rem 0 .75rem">
-        Статус токена:
-        <span class="badge <?php echo $hasApiToken ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $hasApiToken ? 'Токен активен (хранится SHA-256 хэш)' : 'Токен не задан'; ?></span>
+        <?php echo bz_e_t('settings.api_token_status'); ?>:
+        <span class="badge <?php echo $hasApiToken ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $hasApiToken ? bz_e_t('settings.api_token_active') : bz_e_t('settings.api_token_none'); ?></span>
     </p>
-    <label><input type="checkbox" name="api_generate_token" value="1" style="width:auto"> Сгенерировать новый API-токен (будет показан один раз после сохранения)</label>
+    <label><input type="checkbox" name="api_generate_token" value="1" style="width:auto"> <?php echo bz_e_t('settings.api_generate'); ?></label>
     <?php if ($hasApiToken): ?>
-        <label><input type="checkbox" name="api_revoke_token" value="1" style="width:auto"> Отозвать текущий API-токен</label>
+        <label><input type="checkbox" name="api_revoke_token" value="1" style="width:auto"> <?php echo bz_e_t('settings.api_revoke'); ?></label>
     <?php endif; ?>
 
     <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.25rem 0">
-    <h3 style="margin-top:0">Кэширование и бэкапы</h3>
-    <label><input type="checkbox" name="cache_enabled" value="1" style="width:auto" <?php echo bz_config('cache_enabled', true) ? 'checked' : ''; ?>> Включить файловое кэширование (сайдбар и RSS)</label>
+    <h3 style="margin-top:0"><?php echo bz_e_t('settings.section_cache_backup'); ?></h3>
+    <label><input type="checkbox" name="cache_enabled" value="1" style="width:auto" <?php echo bz_config('cache_enabled', true) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.cache_enabled'); ?></label>
     <div class="row2">
-        <label>Время жизни кэша — TTL (сек)<input type="number" name="cache_ttl" min="10" max="86400" value="<?php echo (int) bz_config('cache_ttl', 600); ?>"></label>
-        <label>Хранить последних бэкапов (0 = без автоудаления)<input type="number" name="backup_keep_last" min="0" max="200" value="<?php echo (int) bz_config('backup_keep_last', 15); ?>"></label>
+        <label><?php echo bz_e_t('settings.cache_ttl'); ?><input type="number" name="cache_ttl" min="10" max="86400" value="<?php echo (int) bz_config('cache_ttl', 600); ?>"></label>
+        <label><?php echo bz_e_t('settings.backup_keep_last'); ?><input type="number" name="backup_keep_last" min="0" max="200" value="<?php echo (int) bz_config('backup_keep_last', 15); ?>"></label>
     </div>
 
-    <button type="submit" class="btn">Сохранить настройки</button>
+    <button type="submit" class="btn"><?php echo bz_e_t('settings.save_btn'); ?></button>
 </form>

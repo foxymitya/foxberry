@@ -179,10 +179,10 @@ function bz_render_pagination(int $page, int $totalPages, array $baseParams = []
     if ($totalPages <= 1) {
         return '';
     }
-    $html = '<nav class="bz-pagination" aria-label="Навигация по страницам">';
+    $html = '<nav class="bz-pagination" aria-label="' . bz_e_t('pagination.aria_label') . '">';
     if ($page > 1) {
         $prevUrl = bz_e(bz_url('index.php', array_merge($baseParams, ['page' => $page - 1])));
-        $html .= '<a class="bz-page-link bz-page-prev" href="' . $prevUrl . '">&larr; Назад</a>';
+        $html .= '<a class="bz-page-link bz-page-prev" href="' . $prevUrl . '">&larr; ' . bz_e_t('pagination.prev') . '</a>';
     }
 
     $start = max(1, $page - 3);
@@ -210,7 +210,7 @@ function bz_render_pagination(int $page, int $totalPages, array $baseParams = []
 
     if ($page < $totalPages) {
         $nextUrl = bz_e(bz_url('index.php', array_merge($baseParams, ['page' => $page + 1])));
-        $html .= '<a class="bz-page-link bz-page-next" href="' . $nextUrl . '">Вперёд &rarr;</a>';
+        $html .= '<a class="bz-page-link bz-page-next" href="' . $nextUrl . '">' . bz_e_t('pagination.next') . ' &rarr;</a>';
     }
     $html .= '</nav>';
     return $html;
@@ -299,9 +299,9 @@ function bz_date_presets_html(string $inputId): string
 {
     $id = bz_e($inputId);
     return '<div class="bz-date-presets" data-date-target="' . $id . '">'
-        . '<button type="button" class="btn btn-sm btn-sec" data-preset="now">Сейчас</button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-preset="plus1h">+1 час</button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-preset="tomorrow10">Завтра 10:00</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-preset="now">' . bz_e_t('date.preset_now') . '</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-preset="plus1h">' . bz_e_t('date.preset_plus1h') . '</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-preset="tomorrow10">' . bz_e_t('date.preset_tomorrow10') . '</button>'
         . '</div>';
 }
 

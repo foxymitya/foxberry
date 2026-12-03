@@ -1,8 +1,14 @@
 {
   "name": "Foxberry Default",
   "slug": "default",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "foxymitya",
-  "description": "Чистая базовая тема Foxberry с поддержкой всех архивных тегов, источников и комментариев автора.",
+  "description": "Clean default Foxberry theme with full support for archive tags, sources, and author notes.",
+  "description_i18n": {
+    "ru": "Чистая базовая тема Foxberry с поддержкой всех архивных тегов, источников и комментариев автора.",
+    "en": "Clean default Foxberry theme with full support for archive tags, sources, and author notes.",
+    "es": "Tema predeterminado limpio de Foxberry con soporte completo para etiquetas de archivo, fuentes y notas del autor.",
+    "ja": "アーカイブタグ、出典、著者ノートをすべてサポートするクリーンなFoxberry標準テーマ。"
+  },
   "license": "GPL-2.0-or-later"
 }

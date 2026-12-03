@@ -2,6 +2,7 @@
   <a href="../README.md">&larr; Обзор Foxberry</a> &middot;
   <strong>Создание тем</strong> &middot;
   <a href="PLUGINS.md">Разработка плагинов</a> &middot;
+  <a href="TRANSLATING.md">Локализация (i18n)</a> &middot;
   <a href="../CHANGELOG.md">Changelog</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/tree/themes">Каталог тем &nearr;</a>
 </p>
@@ -70,6 +71,9 @@ themes/
 
 | Тег | Описание |
 | :--- | :--- |
+| `{lang}` | HTML-код активного языка из `lang/<locale>.json` (для `<html lang="{lang}" dir="{dir}">`) |
+| `{dir}` | Направление текста (`ltr` или `rtl`) |
+| `{t:key}` | Локализованная строка из `themes/<slug>/lang/<locale>.json` с авто-фолбэком на ядро (см. [TRANSLATING.md](TRANSLATING.md)) |
 | `{site-title}` | Название сайта из настроек |
 | `{site-description}` | Подзаголовок / описание сайта |
 | `{page-title}` | Заголовок текущей страницы (для `<title>`) |

@@ -6,8 +6,10 @@
 (function () {
     'use strict';
 
-    var REVEAL_TEXT = 'Всё равно прочитать оригинал (на свой страх и риск)';
-    var HIDE_TEXT = 'Скрыть оригинал';
+    var DEFAULT_REVEAL_TEXT = 'Show original anyway';
+    var DEFAULT_HIDE_TEXT = 'Hide original';
+    var DEFAULT_HIDDEN_LABEL = 'Original hidden';
+    var DEFAULT_SHOWN_LABEL = 'Original visible';
 
     function initSpoilers() {
         var spoilers = document.querySelectorAll('[data-sm-spoiler]');
@@ -21,6 +23,11 @@
                     return;
                 }
 
+                var revealText = btn.getAttribute('data-reveal-text') || btn.textContent.trim() || DEFAULT_REVEAL_TEXT;
+                var hideText = btn.getAttribute('data-hide-text') || DEFAULT_HIDE_TEXT;
+                var hiddenLabel = stateEl ? (stateEl.getAttribute('data-hidden-label') || DEFAULT_HIDDEN_LABEL) : DEFAULT_HIDDEN_LABEL;
+                var shownLabel = stateEl ? (stateEl.getAttribute('data-shown-label') || DEFAULT_SHOWN_LABEL) : DEFAULT_SHOWN_LABEL;
+
                 if (!spoiler.classList.contains('is-unlocked')) {
                     spoiler.classList.add('is-locked');
                 }
@@ -29,10 +36,10 @@
                     var unlocked = spoiler.classList.contains('is-unlocked');
                     spoiler.classList.toggle('is-unlocked', !unlocked);
                     spoiler.classList.toggle('is-locked', unlocked);
-                    btn.textContent = unlocked ? REVEAL_TEXT : HIDE_TEXT;
+                    btn.textContent = unlocked ? revealText : hideText;
                     btn.setAttribute('aria-expanded', unlocked ? 'false' : 'true');
                     if (stateEl) {
-                        stateEl.textContent = unlocked ? 'Оригинал скрыт' : 'Оригинал открыт';
+                        stateEl.textContent = unlocked ? hiddenLabel : shownLabel;
                     }
                 });
             })(spoilers[i]);

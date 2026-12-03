@@ -60,8 +60,8 @@ if ($postId > 0) {
 
     if (empty($res['posts'])) {
         http_response_code(404);
-        $pageTitle = '404 — Запись не найдена — ' . $siteTitle;
-        $contentHtml = bz_render_404_content($theme, 'Запись не найдена — возможно, она скрыта или удалена.');
+        $pageTitle = bz_t('error.404_post_title') . ' — ' . $siteTitle;
+        $contentHtml = bz_render_404_content($theme, bz_t('error.404_post_reason'));
     } else {
         $post = $res['posts'][0];
         $flash = [];
@@ -89,16 +89,15 @@ if ($postId > 0) {
             }
         }
 
-        $pageTitle = ($post['title'] ?? 'Запись') . ' — ' . $siteTitle;
+        $pageTitle = ($post['title'] ?? bz_t('post.default_title')) . ' — ' . $siteTitle;
         $commentsHtml = bz_render_comments($theme, $postId);
         $commentFormHtml = $isScheduledPreview ? '' : bz_render_comment_form($postId, $flash);
 
         $previewBanner = '';
         if ($isScheduledPreview) {
             $previewBanner = '<div class="bz-filter-bar" style="background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6">'
-                . '<strong>Предпросмотр отложенной записи:</strong> запланировано на <strong>'
-                . bz_e(bz_format_date($post['date'] ?? 0))
-                . '</strong> (сейчас эту запись видят только авторизованные пользователи).'
+                . '<strong>' . bz_e_t('post.scheduled_preview_label') . '</strong> '
+                . bz_e_t('post.scheduled_preview_body', ['date' => bz_format_date($post['date'] ?? 0)])
                 . '</div>';
         }
 
@@ -113,35 +112,35 @@ if ($postId > 0) {
     // Плашка активного фильтра
     $activeBadges = [];
     if ($filters['source'] !== '') {
-        $activeBadges[] = 'Источник: <strong>' . bz_e(bz_source_label($filters['source'])) . '</strong>';
+        $activeBadges[] = bz_e_t('filter.source') . ': <strong>' . bz_e(bz_source_label($filters['source'])) . '</strong>';
         $pageTitle = bz_source_label($filters['source']) . ' — ' . $siteTitle;
     }
     if ($filters['tag'] !== '') {
-        $activeBadges[] = 'Тег: <strong>#' . bz_e($filters['tag']) . '</strong>';
+        $activeBadges[] = bz_e_t('filter.tag') . ': <strong>#' . bz_e($filters['tag']) . '</strong>';
         $pageTitle = '#' . $filters['tag'] . ' — ' . $siteTitle;
     }
     if ($filters['category'] !== '' && isset($catsMap[$filters['category']])) {
-        $activeBadges[] = 'Категория: <strong>' . bz_e($catsMap[$filters['category']]['name']) . '</strong>';
+        $activeBadges[] = bz_e_t('filter.category') . ': <strong>' . bz_e($catsMap[$filters['category']]['name']) . '</strong>';
     }
     if ($filters['year'] > 0) {
-        $activeBadges[] = 'Год: <strong>' . $filters['year'] . '</strong>';
-        $pageTitle = 'Архив ' . $filters['year'] . ' — ' . $siteTitle;
+        $activeBadges[] = bz_e_t('filter.year') . ': <strong>' . $filters['year'] . '</strong>';
+        $pageTitle = bz_t('filter.archive_year', ['year' => $filters['year']]) . ' — ' . $siteTitle;
     }
     if ($filters['q'] !== '') {
-        $activeBadges[] = 'Поиск: <strong>' . bz_e($filters['q']) . '</strong>';
-        $pageTitle = 'Поиск: ' . $filters['q'] . ' — ' . $siteTitle;
+        $activeBadges[] = bz_e_t('filter.search') . ': <strong>' . bz_e($filters['q']) . '</strong>';
+        $pageTitle = bz_t('filter.search') . ': ' . $filters['q'] . ' — ' . $siteTitle;
     }
 
     if (!empty($activeBadges)) {
         $contentHtml .= '<div class="bz-filter-bar">'
             . implode(' &middot; ', $activeBadges)
             . ' <span class="bz-muted">(' . $res['total'] . ')</span>'
-            . ' &nbsp; <a href="' . bz_e(bz_url('index.php')) . '">Сбросить</a>'
+            . ' &nbsp; <a href="' . bz_e(bz_url('index.php')) . '">' . bz_e_t('filter.reset') . '</a>'
             . '</div>';
     }
 
     if (empty($res['posts'])) {
-        $contentHtml .= '<div class="bz-empty"><h2>Записей не найдено</h2><p>По выбранному фильтру пока ничего нет.</p></div>';
+        $contentHtml .= '<div class="bz-empty"><h2>' . bz_e_t('feed.empty_title') . '</h2><p>' . bz_e_t('feed.empty_subtitle') . '</p></div>';
     } else {
         foreach ($res['posts'] as $post) {
             $contentHtml .= bz_render_post_tpl($theme, 'active.tpl', $post, $catsMap);

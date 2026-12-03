@@ -10,7 +10,7 @@
     <div class="bz-comment-body">{comment}</div>
     [reply]
     <div class="bz-comment-reply">
-        <strong>Ответ автора:</strong> {reply}
+        <strong>{t:comments.author_reply}:</strong> {reply}
     </div>
     [/reply]
 </div>

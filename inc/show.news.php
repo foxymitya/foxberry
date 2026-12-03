@@ -207,7 +207,7 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
 
     // Источники
     $sourcesHtml = '<ul class="bz-list bz-sources-list">';
-    $sourcesHtml .= '<li><a href="' . bz_e(bz_url('index.php')) . '">Все записи <span class="bz-count">' . $visibleCount . '</span></a></li>';
+    $sourcesHtml .= '<li><a href="' . bz_e(bz_url('index.php')) . '">' . bz_e_t('sidebar.all_posts') . ' <span class="bz-count">' . $visibleCount . '</span></a></li>';
     foreach ($sourceCounts as $srcKey => $cnt) {
         $activeCls = (($activeFilters['source'] ?? '') === $srcKey) ? ' class="is-active"' : '';
         $u = bz_e(bz_url('index.php', ['source' => $srcKey]));
@@ -219,7 +219,7 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
     $tagsHtml = '<div class="bz-tags-cloud">';
     $topTags = array_slice($tagCounts, 0, 30, true);
     if (empty($topTags)) {
-        $tagsHtml .= '<span class="bz-muted">Тегов пока нет</span>';
+        $tagsHtml .= '<span class="bz-muted">' . bz_e_t('sidebar.no_tags') . '</span>';
     } else {
         foreach ($topTags as $tag => $cnt) {
             $u = bz_e(bz_url('index.php', ['tag' => $tag]));
@@ -240,7 +240,7 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
     // Категории
     $catsHtml = '<ul class="bz-list bz-categories-list">';
     if (empty($cats)) {
-        $catsHtml .= '<li class="bz-muted">Без категорий</li>';
+        $catsHtml .= '<li class="bz-muted">' . bz_e_t('sidebar.no_categories') . '</li>';
     } else {
         foreach ($cats as $cid => $c) {
             $u = bz_e(bz_url('index.php', ['category' => $cid]));
@@ -252,10 +252,11 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
     // Форма поиска
     $qVal = bz_e($activeFilters['q'] ?? '');
     $searchForm = '<form class="bz-search-form" method="get" action="' . bz_e(bz_url('index.php')) . '">'
-        . '<input type="search" name="q" value="' . $qVal . '" placeholder="Поиск по архиву...">'
-        . '<button type="submit">Найти</button>'
+        . '<input type="search" name="q" value="' . $qVal . '" placeholder="' . bz_e_t('search.placeholder') . '">'
+        . '<button type="submit">' . bz_e_t('search.submit') . '</button>'
         . '</form>';
 
+    $tpl = bz_tpl_translate($tpl, $theme);
     return strtr($tpl, [
         '{search-form}'     => $searchForm,
         '{sources-list}'    => $sourcesHtml,

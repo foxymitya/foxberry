@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{lang}" dir="{dir}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,18 +18,18 @@
                 <p class="sm-site-subtitle">{site-subtitle}</p>
             </div>
             <button type="button" class="sm-menu-toggle" data-sm-menu-toggle aria-expanded="false" aria-controls="sm-secondary">
-                Меню и виджеты
+                {t:theme.menu_widgets}
             </button>
         </header>
 
         <div class="sm-secondary" id="sm-secondary">
-            <nav class="sm-quick-links" aria-label="Основные разделы">
-                <a href="{base-url}">Лента</a>
+            <nav class="sm-quick-links" aria-label="{t:nav.main_sections}">
+                <a href="{base-url}">{t:nav.feed}</a>
                 <a href="{rss-url}">RSS</a>
-                <a href="{admin-url}">Админка</a>
+                <a href="{admin-url}">{t:nav.admin}</a>
             </nav>
 
-            <aside class="sm-widgets" aria-label="Навигация по архиву">
+            <aside class="sm-widgets" aria-label="{t:nav.archive_navigation}">
                 {sidebar}
             </aside>
         </div>

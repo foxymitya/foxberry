@@ -1,8 +1,14 @@
 {
   "name": "Simple Modern",
   "slug": "simple-modern",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "foxymitya",
-  "description": "Чистая современная минималистичная тема для чтения: фиксированный белый сайдбар слева, воздушные карточки постов на светло-сером фоне, акцент на типографике, мобильное меню и аккуратная плашка-спойлер для комментариев автора.",
+  "description": "Minimalist two-column modern blog theme with collapsible sidebar and spoiler author notes.",
+  "description_i18n": {
+    "ru": "Минималистичная современная двухколоночная тема со сворачиваемым сайдбаром и спойлер-плашкой автора.",
+    "en": "Minimalist two-column modern blog theme with collapsible sidebar and spoiler author notes.",
+    "es": "Tema moderno minimalista de dos columnas con barra lateral plegable y notas de autor con spoiler.",
+    "ja": "折りたたみ可能なサイドバーとネタバレ防止の著者ノートを備えたミニマルなモダン2カラムテーマ。"
+  },
   "license": "GPL-2.0-or-later"
 }

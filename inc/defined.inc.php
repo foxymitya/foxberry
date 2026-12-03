@@ -12,7 +12,7 @@ if (!defined('root_directory')) {
 }
 
 define('FOXBERRY_NAME', 'Foxberry');
-define('FOXBERRY_VERSION', '1.0.0');
+define('FOXBERRY_VERSION', '1.1.0');
 define('FOXBERRY_BASED_ON', 'Strawberry 1.1.3 (CuteNews.RU)');
 
 // Роли пользователей (RBAC)
@@ -35,6 +35,7 @@ define('databases_directory', includes_directory . '/db');
 define('modules_directory', includes_directory . '/mod');
 define('themes_directory', root_directory . '/themes');
 define('plugins_directory', root_directory . '/plugins');
+define('lang_directory', root_directory . '/lang');
 
 // Файлы конфигурации
 define('config_file', data_directory . '/config.php');
