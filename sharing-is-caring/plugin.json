@@ -1,8 +1,12 @@
 {
   "name": "Sharing is Caring",
   "slug": "sharing-is-caring",
-  "version": "1.0.0",
-  "description": "Кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать ссылку) под постами с живым счётчиком репостов и поддержкой REST API.",
+  "version": "1.1.0",
+  "description": "Share buttons (Telegram, VK, X, WhatsApp, Copy link) below posts with a live share counter and REST API support.",
+  "description_i18n": {
+    "ru": "Кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать ссылку) под постами с живым счётчиком репостов и поддержкой REST API.",
+    "en": "Share buttons (Telegram, VK, X, WhatsApp, Copy link) below posts with a live share counter and REST API support."
+  },
   "author": "foxymitya",
   "license": "GPL-2.0-or-later"
 }

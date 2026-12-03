@@ -35,7 +35,7 @@
             var done = function () {
                 var orig = btn.textContent;
                 btn.classList.add('is-copied');
-                btn.textContent = 'Скопировано!';
+                btn.textContent = btn.getAttribute('data-copied') || 'Copied!';
                 setTimeout(function () {
                     btn.classList.remove('is-copied');
                     btn.textContent = orig;

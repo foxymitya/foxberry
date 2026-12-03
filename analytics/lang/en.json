@@ -1,0 +1,21 @@
+{
+  "menu_title": "Analytics",
+  "page_heading": "Site Analytics",
+  "err_csrf": "CSRF error.",
+  "err_ga4_format": "Invalid Google Analytics 4 ID format (expected G-XXXXXXXXXX).",
+  "err_ym_format": "Invalid Yandex Metrika ID format (expected 5–12 digits).",
+  "err_custom_src": "Plausible/Umami script URL must be a valid http(s) address.",
+  "audit_updated": "Updated Analytics plugin settings",
+  "msg_saved": "Analytics settings saved.",
+  "err_save_config": "Failed to save data/config.php.",
+  "section_ga4": "Google Analytics 4",
+  "ga4_label": "Measurement ID",
+  "section_ym": "Yandex Metrika",
+  "ym_label": "Counter ID (digits only)",
+  "ym_webvisor": "Enable Webvisor, click map, and accurate bounce rate",
+  "section_plausible_umami": "Plausible / Umami (self-hosted or cloud)",
+  "custom_src_label": "Tracker script URL",
+  "optional": "optional",
+  "skip_logged_in": "Exclude visits from logged-in admins and authors",
+  "btn_save": "Save analytics settings"
+}

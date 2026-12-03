@@ -1,8 +1,12 @@
 {
   "name": "Blog Importer (WordPress, LJ, RSS/Atom, Telegraph, Markdown, JSON)",
   "slug": "blog-importer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "foxymitya",
-  "description": "Универсальный перенос блогов прямо из браузера: WordPress (WXR), LiveJournal XML, RSS 2.0 / Atom (Teletype, Дзен, Tumblr, Medium, Substack, Blogger), Telegraph (telegra.ph), Markdown (.md/.zip + YAML frontmatter) и Foxberry JSON.",
+  "description": "Universal browser-based blog migration: WordPress (WXR), LiveJournal XML, RSS 2.0 / Atom (Teletype, Dzen, Tumblr, Medium, Substack, Blogger), Telegraph (telegra.ph), Markdown (.md/.zip + YAML frontmatter), and Foxberry JSON.",
+  "description_i18n": {
+    "ru": "Универсальный перенос блогов прямо из браузера: WordPress (WXR), LiveJournal XML, RSS 2.0 / Atom (Teletype, Дзен, Tumblr, Medium, Substack, Blogger), Telegraph (telegra.ph), Markdown (.md/.zip + YAML frontmatter) и Foxberry JSON.",
+    "en": "Universal browser-based blog migration: WordPress (WXR), LiveJournal XML, RSS 2.0 / Atom (Teletype, Dzen, Tumblr, Medium, Substack, Blogger), Telegraph (telegra.ph), Markdown (.md/.zip + YAML frontmatter), and Foxberry JSON."
+  },
   "license": "GPL-2.0-or-later"
 }

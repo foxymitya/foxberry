@@ -1,8 +1,12 @@
 {
   "name": "Foxberry Stats",
   "slug": "foxberry-stats",
-  "version": "1.0.0",
-  "description": "Базовая privacy-friendly статистика без кук: топ просматриваемых и комментируемых постов, источники захода (referrers), визиты по дням и роботы.",
+  "version": "1.1.0",
+  "description": "Basic cookie-free, privacy-friendly analytics: top viewed and commented posts, referrers, daily visits, and bot traffic.",
+  "description_i18n": {
+    "ru": "Базовая privacy-friendly статистика без кук: топ просматриваемых и комментируемых постов, источники захода (referrers), визиты по дням и роботы.",
+    "en": "Basic cookie-free, privacy-friendly analytics: top viewed and commented posts, referrers, daily visits, and bot traffic."
+  },
   "author": "foxymitya",
   "license": "GPL-2.0-or-later"
 }

@@ -1,0 +1,16 @@
+{
+  "menu_title": "Поделиться",
+  "page_heading": "Настройки «Sharing is Caring»",
+  "err_csrf": "Ошибка CSRF.",
+  "audit_updated": "Обновлены настройки плагина sharing-is-caring",
+  "msg_saved": "Настройки кнопок «Поделиться» сохранены.",
+  "err_save_config": "Не удалось сохранить data/config.php.",
+  "active_buttons": "Активные кнопки:",
+  "btn_copy_link": "Копировать ссылку",
+  "copied": "Скопировано!",
+  "share_label": "Поделиться:",
+  "shared_count_label": "Поделились:",
+  "show_counter": "Показывать живой счётчик «Поделились: N»",
+  "only_full": "Показывать только на полной странице записи (не в ленте)",
+  "btn_save": "Сохранить"
+}

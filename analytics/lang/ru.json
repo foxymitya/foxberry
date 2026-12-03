@@ -1,0 +1,21 @@
+{
+  "menu_title": "Аналитика",
+  "page_heading": "Аналитика сайта",
+  "err_csrf": "Ошибка CSRF.",
+  "err_ga4_format": "Неверный формат Google Analytics 4 ID (ожидается G-XXXXXXXXXX).",
+  "err_ym_format": "Неверный формат ID Яндекс.Метрики (ожидается 5–12 цифр).",
+  "err_custom_src": "URL скрипта Plausible/Umami должен быть корректным http(s)-адресом.",
+  "audit_updated": "Обновлены настройки плагина Analytics",
+  "msg_saved": "Настройки аналитики сохранены.",
+  "err_save_config": "Не удалось сохранить data/config.php.",
+  "section_ga4": "Google Analytics 4",
+  "ga4_label": "Measurement ID",
+  "section_ym": "Яндекс.Метрика",
+  "ym_label": "Номер счётчика (только цифры)",
+  "ym_webvisor": "Включить Вебвизор, карту кликов и точный показатель отказов",
+  "section_plausible_umami": "Plausible / Umami (self-hosted или облако)",
+  "custom_src_label": "URL скрипта трекера",
+  "optional": "опционально",
+  "skip_logged_in": "Не учитывать визиты залогиненных админов и авторов",
+  "btn_save": "Сохранить настройки аналитики"
+}

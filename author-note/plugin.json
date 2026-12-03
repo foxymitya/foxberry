@@ -1,8 +1,12 @@
 {
   "name": "Author Note & Spoiler Banner",
   "slug": "author-note",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "foxymitya",
-  "description": "Плашка-комментарий автора (ремарки из настоящего времени) с опциональным скрытием оригинала поста под спойлер до клика + поддержка в REST API.",
+  "description": "Author note banner (present-day remarks) with an optional click-to-reveal spoiler wrapper for the original post and REST API support.",
+  "description_i18n": {
+    "ru": "Плашка-комментарий автора (ремарки из настоящего времени) с опциональным скрытием оригинала поста под спойлер до клика + поддержка в REST API.",
+    "en": "Author note banner (present-day remarks) with an optional click-to-reveal spoiler wrapper for the original post and REST API support."
+  },
   "license": "GPL-2.0-or-later"
 }

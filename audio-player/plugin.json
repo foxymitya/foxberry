@@ -1,8 +1,12 @@
 {
   "name": "Audio Player & Podcasting",
   "slug": "audio-player",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "foxymitya",
-  "description": "HTML5-аудиоплеер для постов, загрузка аудио или ссылка с CDN, шорткод [audio url=\"...\"] и подкаст-тег <enclosure> в RSS.",
+  "description": "HTML5 audio player for posts, local audio upload or CDN link, [audio url=\"...\"] shortcode, and RSS <enclosure> podcast tag.",
+  "description_i18n": {
+    "ru": "HTML5-аудиоплеер для постов, загрузка аудио или ссылка с CDN, шорткод [audio url=\"...\"] и подкаст-тег <enclosure> в RSS.",
+    "en": "HTML5 audio player for posts, local audio upload or CDN link, [audio url=\"...\"] shortcode, and RSS <enclosure> podcast tag."
+  },
   "license": "GPL-2.0-or-later"
 }

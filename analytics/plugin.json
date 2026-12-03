@@ -1,8 +1,12 @@
 {
   "name": "Analytics (GA4, Yandex Metrika, Plausible/Umami)",
   "slug": "analytics",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "foxymitya",
-  "description": "Подключение Google Analytics 4, Яндекс.Метрики (с Вебвизором) и Plausible/Umami из админки с опцией исключения визитов залогиненных авторов.",
+  "description": "Connect Google Analytics 4, Yandex Metrika (with Webvisor), and Plausible/Umami from the admin panel with an option to exclude logged-in authors.",
+  "description_i18n": {
+    "ru": "Подключение Google Analytics 4, Яндекс.Метрики (с Вебвизором) и Plausible/Umami из админки с опцией исключения визитов залогиненных авторов.",
+    "en": "Connect Google Analytics 4, Yandex Metrika (with Webvisor), and Plausible/Umami from the admin panel with an option to exclude logged-in authors."
+  },
   "license": "GPL-2.0-or-later"
 }

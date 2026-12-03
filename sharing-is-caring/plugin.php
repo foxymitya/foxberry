@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Plugin: Sharing is Caring (v1.0.0)
+ * Foxberry Plugin: Sharing is Caring (v1.1.0)
  * Кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать) + счётчик репостов.
  *
  * @package Foxberry
@@ -155,7 +155,7 @@ bz_add_filter('post_after_content', function (string $html, array $post, string 
         'vk'       => ['label' => 'VK',       'href' => "https://vk.com/share.php?url={$encUrl}&title={$encTitle}"],
         'x'        => ['label' => 'X',        'href' => "https://twitter.com/intent/tweet?url={$encUrl}&text={$encTitle}"],
         'whatsapp' => ['label' => 'WhatsApp', 'href' => "https://wa.me/?text={$encTitle}%20{$encUrl}"],
-        'copy'     => ['label' => 'Копировать ссылку', 'href' => '#copy'],
+        'copy'     => ['label' => bz_pt('sharing-is-caring', 'btn_copy_link'), 'href' => '#copy'],
     ];
 
     $btnsHtml = '';
@@ -164,7 +164,7 @@ bz_add_filter('post_after_content', function (string $html, array $post, string 
             continue;
         }
         if ($key === 'copy') {
-            $btnsHtml .= '<button type="button" class="bz-share-btn" data-net="copy" data-url="' . bz_e($url) . '">' . bz_e($meta['label']) . '</button>';
+            $btnsHtml .= '<button type="button" class="bz-share-btn" data-net="copy" data-url="' . bz_e($url) . '" data-copied="' . bz_e_pt('sharing-is-caring', 'copied') . '">' . bz_e($meta['label']) . '</button>';
         } else {
             $btnsHtml .= '<a class="bz-share-btn" data-net="' . bz_e($key) . '" href="' . bz_e($meta['href']) . '" target="_blank" rel="noopener noreferrer">' . bz_e($meta['label']) . '</a>';
         }
@@ -176,11 +176,11 @@ bz_add_filter('post_after_content', function (string $html, array $post, string 
 
     $counterHtml = '';
     if (!empty($s['show_counter'])) {
-        $counterHtml = '<span class="bz-share-count">Поделились: <span class="bz-share-count-num">' . $sharesCount . '</span></span>';
+        $counterHtml = '<span class="bz-share-count">' . bz_e_pt('sharing-is-caring', 'shared_count_label') . ' <span class="bz-share-count-num">' . $sharesCount . '</span></span>';
     }
 
     return $html . '<div class="bz-share-bar" data-post-id="' . $postId . '">'
-        . '<span class="bz-share-label">Поделиться:</span>'
+        . '<span class="bz-share-label">' . bz_e_pt('sharing-is-caring', 'share_label') . '</span>'
         . $btnsHtml
         . $counterHtml
         . '</div>';
@@ -189,7 +189,7 @@ bz_add_filter('post_after_content', function (string $html, array $post, string 
 // 4. Страница настроек в админке
 bz_register_admin_page(
     'sharing-is-caring',
-    'Поделиться',
+    bz_pt('sharing-is-caring', 'menu_title'),
     function (?array $currentUser): void {
         global $config;
         $flashOk = '';
@@ -198,7 +198,7 @@ bz_register_admin_page(
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'save_sharing') {
             if (!bz_csrf_verify()) {
-                $flashErr = 'Ошибка CSRF.';
+                $flashErr = bz_pt('sharing-is-caring', 'err_csrf');
             } else {
                 $allowed = ['telegram', 'vk', 'x', 'whatsapp', 'copy'];
                 $picked = array_values(array_intersect($allowed, (array) ($_POST['networks'] ?? [])));
@@ -213,24 +213,24 @@ bz_register_admin_page(
                 $config['plugins_settings']['sharing'] = $s;
                 if (bz_save_config($config)) {
                     bz_cache_clear();
-                    bz_audit_log('settings_update', 'Обновлены настройки плагина sharing-is-caring', $currentUser);
-                    $flashOk = 'Настройки кнопок «Поделиться» сохранены.';
+                    bz_audit_log('settings_update', bz_pt('sharing-is-caring', 'audit_updated'), $currentUser);
+                    $flashOk = bz_pt('sharing-is-caring', 'msg_saved');
                 } else {
-                    $flashErr = 'Не удалось сохранить data/config.php.';
+                    $flashErr = bz_pt('sharing-is-caring', 'err_save_config');
                 }
             }
         }
         $nets = (array) ($s['networks'] ?? []);
         ?>
-        <h2>Настройки «Sharing is Caring»</h2>
+        <h2><?php echo bz_e_pt('sharing-is-caring', 'page_heading'); ?></h2>
         <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashOk); ?></div><?php endif; ?>
         <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashErr); ?></div><?php endif; ?>
         <div class="card">
             <form method="post">
                 <?php echo bz_csrf_field(); ?>
                 <input type="hidden" name="action" value="save_sharing">
-                <p><strong>Активные кнопки:</strong></p>
-                <?php foreach (['telegram' => 'Telegram', 'vk' => 'VK', 'x' => 'X / Twitter', 'whatsapp' => 'WhatsApp', 'copy' => 'Копировать ссылку'] as $k => $lbl): ?>
+                <p><strong><?php echo bz_e_pt('sharing-is-caring', 'active_buttons'); ?></strong></p>
+                <?php foreach (['telegram' => 'Telegram', 'vk' => 'VK', 'x' => 'X / Twitter', 'whatsapp' => 'WhatsApp', 'copy' => bz_pt('sharing-is-caring', 'btn_copy_link')] as $k => $lbl): ?>
                     <label style="display:flex;align-items:center;gap:.5rem;font-weight:normal;">
                         <input type="checkbox" name="networks[]" value="<?php echo bz_e($k); ?>" style="width:auto;margin:0;" <?php echo in_array($k, $nets, true) ? 'checked' : ''; ?>>
                         <?php echo bz_e($lbl); ?>
@@ -239,13 +239,13 @@ bz_register_admin_page(
                 <hr style="border:0;border-top:1px solid #ece8e1;margin:1rem 0;">
                 <label style="display:flex;align-items:center;gap:.5rem;font-weight:normal;">
                     <input type="checkbox" name="show_counter" value="1" style="width:auto;margin:0;" <?php echo !empty($s['show_counter']) ? 'checked' : ''; ?>>
-                    Показывать живой счётчик «Поделились: N»
+                    <?php echo bz_e_pt('sharing-is-caring', 'show_counter'); ?>
                 </label>
                 <label style="display:flex;align-items:center;gap:.5rem;font-weight:normal;">
                     <input type="checkbox" name="only_full" value="1" style="width:auto;margin:0;" <?php echo !empty($s['only_full']) ? 'checked' : ''; ?>>
-                    Показывать только на полной странице записи (не в ленте)
+                    <?php echo bz_e_pt('sharing-is-caring', 'only_full'); ?>
                 </label>
-                <button type="submit" class="btn">Сохранить</button>
+                <button type="submit" class="btn"><?php echo bz_e_pt('sharing-is-caring', 'btn_save'); ?></button>
             </form>
         </div>
         <?php

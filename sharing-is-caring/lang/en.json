@@ -1,0 +1,16 @@
+{
+  "menu_title": "Sharing",
+  "page_heading": "Sharing is Caring Settings",
+  "err_csrf": "CSRF error.",
+  "audit_updated": "Updated sharing-is-caring plugin settings",
+  "msg_saved": "Share button settings saved.",
+  "err_save_config": "Failed to save data/config.php.",
+  "active_buttons": "Active buttons:",
+  "btn_copy_link": "Copy link",
+  "copied": "Copied!",
+  "share_label": "Share:",
+  "shared_count_label": "Shared:",
+  "show_counter": "Show live \"Shared: N\" counter",
+  "only_full": "Show only on the full post page (not in the feed)",
+  "btn_save": "Save"
+}

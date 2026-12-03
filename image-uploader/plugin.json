@@ -1,8 +1,12 @@
 {
   "name": "Image Uploader & Responsive Crop",
   "slug": "image-uploader",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "foxymitya",
-  "description": "Безопасная загрузка изображений (JPEG/PNG/WebP/GIF, без SVG), оптимизация GD в WebP с EXIF-поворотом и удалением метаданных, адаптивный srcset (1600/900/1200x675/480), обложки постов, AJAX-вставка в редактор и REST API.",
+  "description": "Secure image uploads (JPEG/PNG/WebP/GIF, no SVG), GD WebP optimization with EXIF auto-rotation and metadata stripping, responsive srcset (1600/900/1200x675/480), post covers, AJAX editor insert, and REST API.",
+  "description_i18n": {
+    "ru": "Безопасная загрузка изображений (JPEG/PNG/WebP/GIF, без SVG), оптимизация GD в WebP с EXIF-поворотом и удалением метаданных, адаптивный srcset (1600/900/1200x675/480), обложки постов, AJAX-вставка в редактор и REST API.",
+    "en": "Secure image uploads (JPEG/PNG/WebP/GIF, no SVG), GD WebP optimization with EXIF auto-rotation and metadata stripping, responsive srcset (1600/900/1200x675/480), post covers, AJAX editor insert, and REST API."
+  },
   "license": "GPL-2.0-or-later"
 }

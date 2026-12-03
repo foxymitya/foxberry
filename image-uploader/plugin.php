@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Plugin: Image Uploader & Responsive Crop (v1.0.0)
+ * Foxberry Plugin: Image Uploader & Responsive Crop (v1.1.0)
  *
  * - Разрешённые форматы: JPEG, PNG, WebP, GIF (строгий запрет SVG против Stored XSS)
  * - Двойная проверка MIME (finfo_file + getimagesize), лимит 10 МБ, лимит 6000x6000
@@ -85,25 +85,25 @@ function bz_img_ensure_htaccess(string $dir): void
 function bz_img_process_upload(array $file, string $alt = '', string $mode = 'cover'): array
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
-        return ['ok' => false, 'error' => 'Файл не был загружен.', 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_not_uploaded'), 'image' => []];
     }
 
     $maxBytes = 10 * 1024 * 1024; // 10 МБ
     $size = (int) ($file['size'] ?? 0);
     if ($size <= 0 || $size > $maxBytes) {
-        return ['ok' => false, 'error' => 'Размер файла должен быть от 1 байта до 10 МБ.', 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_file_size'), 'image' => []];
     }
 
     $origName = (string) ($file['name'] ?? 'image');
     $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
     $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
     if (!in_array($ext, $allowedExts, true)) {
-        return ['ok' => false, 'error' => 'Разрешены только JPEG, PNG, WebP и GIF (SVG запрещён).', 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_ext_not_allowed'), 'image' => []];
     }
 
     $tmpPath = (string) $file['tmp_name'];
     if (!is_uploaded_file($tmpPath)) {
-        return ['ok' => false, 'error' => 'Некорректная загрузка файла.', 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_invalid_upload'), 'image' => []];
     }
     $allowedMimes = [
         'image/jpeg' => 'jpg',
@@ -122,17 +122,17 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
     }
     $imgInfo = @getimagesize($tmpPath);
     if (!is_array($imgInfo) || empty($imgInfo[0]) || empty($imgInfo[1])) {
-        return ['ok' => false, 'error' => 'Файл не является корректным изображением.', 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_not_image'), 'image' => []];
     }
     $gisMime = (string) ($imgInfo['mime'] ?? '');
     if (!isset($allowedMimes[$gisMime]) || ($detectedMime !== '' && !isset($allowedMimes[$detectedMime]))) {
-        return ['ok' => false, 'error' => 'Недопустимый MIME-тип изображения: ' . $gisMime, 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_invalid_mime', ['mime' => $gisMime]), 'image' => []];
     }
 
     $origW = (int) $imgInfo[0];
     $origH = (int) $imgInfo[1];
     if ($origW > 4096 || $origH > 4096) {
-        return ['ok' => false, 'error' => 'Превышено максимальное разрешение исходника (4096x4096).', 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_max_resolution'), 'image' => []];
     }
 
     $ym = date('Y-m');
@@ -164,10 +164,10 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
         $canonExt = $allowedMimes[$gisMime];
         $destFile = $targetDir . '/' . $uid . '.' . $canonExt;
         if (!@move_uploaded_file($tmpPath, $destFile)) {
-            return ['ok' => false, 'error' => 'Не удалось сохранить изображение на диск.', 'image' => []];
+            return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_save_failed'), 'image' => []];
         }
         $url = bz_url($relPrefix . '.' . $canonExt);
-        bz_audit_log('image_upload', 'Загружено изображение: ' . $uid . '.' . $canonExt);
+        bz_audit_log('image_upload', bz_pt('image-uploader', 'audit_uploaded', ['file' => $uid . '.' . $canonExt]));
         return [
             'ok'    => true,
             'error' => '',
@@ -281,9 +281,9 @@ function bz_img_process_upload(array $file, string $alt = '', string $mode = 'co
 
     $mainUrl = $variants['medium'] ?? $variants['large'] ?? $variants['cover'] ?? '';
     if ($mainUrl === '') {
-        return ['ok' => false, 'error' => 'Не удалось сохранить оптимизированное изображение.', 'image' => []];
+        return ['ok' => false, 'error' => bz_pt('image-uploader', 'err_save_optimized_failed'), 'image' => []];
     }
-    bz_audit_log('image_upload', 'Загружено и оптимизировано изображение: ' . $uid . '.' . $outExt);
+    bz_audit_log('image_upload', bz_pt('image-uploader', 'audit_uploaded_optimized', ['file' => $uid . '.' . $outExt]));
 
     return [
         'ok'    => true,
@@ -371,34 +371,42 @@ bz_add_action('admin_post_form', function (?array $post): void {
     $jsUrl = bz_plugin_url('image-uploader', 'admin.js');
     ?>
     <fieldset style="border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0;background:#f8fafc">
-        <legend style="font-weight:600;padding:0 .5rem">Изображения и обложка (Image Uploader)</legend>
+        <legend style="font-weight:600;padding:0 .5rem"><?php echo bz_e_pt('image-uploader', 'fieldset_legend'); ?></legend>
         <div class="row2">
-            <label>Загрузить обложку поста (JPEG, PNG, WebP, GIF до 10 МБ)
+            <label><?php echo bz_e_pt('image-uploader', 'field_cover_label'); ?>
                 <input type="file" name="bz_cover_file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif">
             </label>
-            <label>Режим кадрирования обложки
+            <label><?php echo bz_e_pt('image-uploader', 'field_mode_label'); ?>
                 <select name="bz_cover_mode">
-                    <option value="cover" <?php echo $coverMode === 'cover' ? 'selected' : ''; ?>>16:9 cover (1200&times;675, центр)</option>
-                    <option value="original" <?php echo $coverMode === 'original' ? 'selected' : ''; ?>>Оригинальные пропорции (адаптивно)</option>
+                    <option value="cover" <?php echo $coverMode === 'cover' ? 'selected' : ''; ?>><?php echo bz_e_pt('image-uploader', 'mode_cover'); ?></option>
+                    <option value="original" <?php echo $coverMode === 'original' ? 'selected' : ''; ?>><?php echo bz_e_pt('image-uploader', 'mode_original'); ?></option>
                 </select>
             </label>
         </div>
-        <label>Alt-текст обложки (опционально)
-            <input type="text" name="bz_cover_alt" placeholder="Описание изображения" value="<?php echo bz_e($coverAlt); ?>">
+        <label><?php echo bz_e_pt('image-uploader', 'field_alt_label'); ?>
+            <input type="text" name="bz_cover_alt" placeholder="<?php echo bz_e_pt('image-uploader', 'field_alt_placeholder'); ?>" value="<?php echo bz_e($coverAlt); ?>">
         </label>
         <?php if ($coverUrl !== ''): ?>
             <div style="display:flex;align-items:center;gap:1rem;margin:.5rem 0">
                 <img src="<?php echo bz_e($coverUrl); ?>" alt="" style="width:120px;height:68px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1">
-                <label style="margin:0"><input type="checkbox" name="bz_cover_remove" value="1" style="width:auto"> Удалить текущую обложку</label>
+                <label style="margin:0"><input type="checkbox" name="bz_cover_remove" value="1" style="width:auto"> <?php echo bz_e_pt('image-uploader', 'field_remove_cover'); ?></label>
             </div>
         <?php endif; ?>
 
         <hr style="border:0;border-top:1px solid #e2e8f0;margin:.85rem 0">
-        <div class="bz-inline-uploader" data-ajax-url="admin.php?ajax=upload_image" data-csrf="<?php echo bz_e(bz_csrf_token()); ?>">
-            <div style="font-size:.86rem;font-weight:600;margin-bottom:.4rem">Быстрая загрузка фото в текст поста:</div>
+        <div class="bz-inline-uploader"
+             data-ajax-url="admin.php?ajax=upload_image"
+             data-csrf="<?php echo bz_e(bz_csrf_token()); ?>"
+             data-msg-select="<?php echo bz_e_pt('image-uploader', 'js_select_image'); ?>"
+             data-msg-uploading="<?php echo bz_e_pt('image-uploader', 'js_uploading'); ?>"
+             data-msg-error-prefix="<?php echo bz_e_pt('image-uploader', 'js_error_prefix'); ?>"
+             data-msg-upload-failed="<?php echo bz_e_pt('image-uploader', 'js_upload_failed'); ?>"
+             data-msg-done="<?php echo bz_e_pt('image-uploader', 'js_done'); ?>"
+             data-msg-network-error="<?php echo bz_e_pt('image-uploader', 'js_network_error'); ?>">
+            <div style="font-size:.86rem;font-weight:600;margin-bottom:.4rem"><?php echo bz_e_pt('image-uploader', 'inline_heading'); ?></div>
             <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
                 <input type="file" data-iu-file accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" style="width:auto">
-                <button type="button" class="btn btn-sm btn-sec" data-iu-btn>Загрузить и вставить в текст</button>
+                <button type="button" class="btn btn-sm btn-sec" data-iu-btn><?php echo bz_e_pt('image-uploader', 'inline_upload_btn'); ?></button>
                 <span data-iu-status style="font-size:.82rem;color:#475569"></span>
             </div>
         </div>
@@ -436,18 +444,18 @@ bz_add_action('admin_ajax_upload_image', function (?array $user): void {
     header('Content-Type: application/json; charset=UTF-8');
     if ($user === null || !bz_can('create_post', null, $user)) {
         http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Forbidden']);
+        echo json_encode(['ok' => false, 'error' => bz_pt('image-uploader', 'err_forbidden')], JSON_UNESCAPED_UNICODE);
         return;
     }
     if (!bz_csrf_verify()) {
         http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Invalid CSRF token']);
+        echo json_encode(['ok' => false, 'error' => bz_pt('image-uploader', 'err_csrf')], JSON_UNESCAPED_UNICODE);
         return;
     }
     $file = $_FILES['file'] ?? $_FILES['image'] ?? null;
     if (!is_array($file)) {
         http_response_code(400);
-        echo json_encode(['ok' => false, 'error' => 'No file uploaded']);
+        echo json_encode(['ok' => false, 'error' => bz_pt('image-uploader', 'err_no_file')], JSON_UNESCAPED_UNICODE);
         return;
     }
     $res = bz_img_process_upload($file, trim((string) ($_POST['alt'] ?? '')), 'original');
@@ -485,15 +493,15 @@ bz_add_filter('api_save_post', function (array $xfields, array $data): array {
 
 bz_add_action('api_action_upload_image', function (array $ctx): void {
     if (($ctx['method'] ?? '') !== 'POST') {
-        bz_api_json(405, ['ok' => false, 'error' => 'Method not allowed. Use POST.']);
+        bz_api_json(405, ['ok' => false, 'error' => bz_pt('image-uploader', 'err_api_method')]);
     }
     if (empty($ctx['is_authed'])) {
-        bz_api_json(401, ['ok' => false, 'error' => 'Valid API token required.']);
+        bz_api_json(401, ['ok' => false, 'error' => bz_pt('image-uploader', 'err_api_auth')]);
     }
     $files = (array) ($ctx['files'] ?? []);
     $file = $files['file'] ?? $files['image'] ?? null;
     if (!is_array($file)) {
-        bz_api_json(400, ['ok' => false, 'error' => 'Multipart field "file" (or "image") is required.']);
+        bz_api_json(400, ['ok' => false, 'error' => bz_pt('image-uploader', 'err_api_field')]);
     }
     $data = (array) ($ctx['data'] ?? []);
     $alt = trim((string) ($data['alt'] ?? ''));

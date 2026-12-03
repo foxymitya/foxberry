@@ -11,9 +11,13 @@
 
     var collapsed = content.classList.toggle('is-collapsed');
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    btn.textContent = collapsed ? 'Показать оригинал' : 'Скрыть оригинал';
+    btn.textContent = collapsed
+      ? (btn.getAttribute('data-label-show') || 'Show original')
+      : (btn.getAttribute('data-label-hide') || 'Hide original');
     if (state) {
-      state.textContent = collapsed ? 'Оригинал скрыт' : 'Оригинал открыт';
+      state.textContent = collapsed
+        ? (state.getAttribute('data-state-hidden') || 'Original hidden')
+        : (state.getAttribute('data-state-shown') || 'Original shown');
     }
   });
 })();

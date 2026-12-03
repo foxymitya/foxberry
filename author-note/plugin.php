@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Plugin: Author Note & Spoiler Banner (v1.0.0)
+ * Foxberry Plugin: Author Note & Spoiler Banner (v1.1.0)
  *
  * - Добавляет в админку поле «Плашка-комментарий автора» и чекбокс «Скрыть оригинал под спойлер»
  * - На фронте: включает нативный тег [author-note] (обычный режим) или оборачивает тело поста в раскрываемый спойлер
@@ -45,11 +45,17 @@ bz_add_filter('post_content', function (string $content, array $post, string $fi
     $format = (string) ($post['format'] ?? 'html');
     $noteHtml = $format === 'markdown' ? bz_render_markdown($note) : nl2br(bz_e($note));
 
+    $stateHidden = bz_e_pt('author-note', 'state_hidden');
+    $stateShown  = bz_e_pt('author-note', 'state_shown');
+    $labelShow   = bz_e_pt('author-note', 'btn_show_original');
+    $labelHide   = bz_e_pt('author-note', 'btn_hide_original');
+
     return '<div class="bz-an-spoiler" data-an-spoiler>'
         . '<div class="bz-an-banner">'
-        . '<div class="bz-an-head"><strong>Комментарий автора</strong><span class="bz-an-pill" data-an-state>Оригинал скрыт</span></div>'
+        . '<div class="bz-an-head"><strong>' . bz_e_pt('author-note', 'banner_title') . '</strong>'
+        . '<span class="bz-an-pill" data-an-state data-state-hidden="' . $stateHidden . '" data-state-shown="' . $stateShown . '">' . $stateHidden . '</span></div>'
         . '<div class="bz-an-body">' . $noteHtml . '</div>'
-        . '<button type="button" class="bz-an-toggle" data-an-toggle aria-expanded="false">Показать оригинал</button>'
+        . '<button type="button" class="bz-an-toggle" data-an-toggle data-label-show="' . $labelShow . '" data-label-hide="' . $labelHide . '" aria-expanded="false">' . $labelShow . '</button>'
         . '</div>'
         . '<div class="bz-an-content is-collapsed" data-an-content>' . $content . '</div>'
         . '</div>';
@@ -61,13 +67,13 @@ bz_add_action('admin_post_form', function (?array $post): void {
     $spoiler = $post ? bz_an_is_spoiler($post) : false;
     ?>
     <fieldset style="border:1px solid #fde68a;border-radius:8px;padding:1rem;margin:1rem 0;background:#fefce8">
-        <legend style="font-weight:600;padding:0 .5rem;color:#92400e">Плашка-комментарий автора (Author Note)</legend>
-        <label>Текст ремарки / комментария автора (опционально)
-            <textarea name="bz_author_note" placeholder="Контекст или ремарка из настоящего времени..."><?php echo bz_e($note); ?></textarea>
+        <legend style="font-weight:600;padding:0 .5rem;color:#92400e"><?php echo bz_e_pt('author-note', 'admin_legend'); ?></legend>
+        <label><?php echo bz_e_pt('author-note', 'admin_note_label'); ?>
+            <textarea name="bz_author_note" placeholder="<?php echo bz_e_pt('author-note', 'admin_note_placeholder'); ?>"><?php echo bz_e($note); ?></textarea>
         </label>
         <label style="margin-bottom:0">
             <input type="checkbox" name="bz_author_note_spoiler" value="1" style="width:auto" <?php echo $spoiler ? 'checked' : ''; ?>>
-            Скрыть оригинал поста под спойлер до клика
+            <?php echo bz_e_pt('author-note', 'admin_spoiler_label'); ?>
         </label>
     </fieldset>
     <?php

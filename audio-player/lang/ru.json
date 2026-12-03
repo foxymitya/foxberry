@@ -1,0 +1,23 @@
+{
+  "default_title": "Аудиозапись",
+  "no_audio_support": "Ваш браузер не поддерживает HTML5 audio.",
+  "download_audio": "Скачать аудио",
+  "fieldset_legend": "Аудио / Подкаст (Audio Player)",
+  "field_url_label": "Ссылка на аудиофайл (сторонний сервер / CDN)",
+  "field_file_label": "Или загрузить аудиофайл на сервер (mp3, m4a, ogg, wav, opus)",
+  "field_title_label": "Название трека / выпуска (опционально)",
+  "field_title_placeholder": "Выпуск #1 — О плоских файлах",
+  "field_duration_label": "Длительность (опционально, например 14:35)",
+  "field_remove_label": "Открепить аудио от этой записи",
+  "audit_uploaded": "Загружен аудиофайл: {file}",
+  "audit_uploaded_api": "Загружен аудиофайл через API: {file}",
+  "err_not_uploaded": "Аудиофайл не был загружен.",
+  "err_ext_not_allowed": "Разрешены только mp3, m4a, ogg, wav, opus.",
+  "err_file_size": "Размер файла должен быть от 1 байта до 50 МБ.",
+  "err_invalid_upload": "Некорректная загрузка файла.",
+  "err_invalid_mime": "Недопустимый или нераспознанный MIME-тип аудиофайла.",
+  "err_save_failed": "Не удалось сохранить аудиофайл на диск.",
+  "err_api_method": "Метод не разрешён. Используйте POST.",
+  "err_api_auth": "Требуется действительный API-токен.",
+  "err_api_field": "Требуется multipart-поле \"file\" (или \"audio\")."
+}

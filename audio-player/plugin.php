@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Plugin: Audio Player & Podcasting (v1.0.0)
+ * Foxberry Plugin: Audio Player & Podcasting (v1.1.0)
  *
  * Возможности:
  * - Загрузка аудиофайлов в data/attach/audio/ (mp3, m4a, ogg, wav, opus) или ссылка на CDN
@@ -44,7 +44,7 @@ function bz_audio_render_player(string $url, string $title = '', string $duratio
     }
     $ext = strtolower(pathinfo((string) (parse_url($safeUrl, PHP_URL_PATH) ?? ''), PATHINFO_EXTENSION));
     $type = $mime !== '' ? $mime : bz_audio_mime_for_ext($ext);
-    $label = trim($title) !== '' ? trim($title) : 'Аудиозапись';
+    $label = trim($title) !== '' ? trim($title) : bz_pt('audio-player', 'default_title');
 
     $meta = '';
     if (trim($duration) !== '') {
@@ -58,10 +58,10 @@ function bz_audio_render_player(string $url, string $title = '', string $duratio
         . '</div>'
         . '<audio class="bz-audio-el" controls preload="metadata">'
         . '<source src="' . bz_e($safeUrl) . '" type="' . bz_e($type) . '">'
-        . 'Ваш браузер не поддерживает HTML5 audio.'
+        . bz_e_pt('audio-player', 'no_audio_support')
         . '</audio>'
         . '<div class="bz-audio-foot">'
-        . '<a class="bz-audio-dl" href="' . bz_e($safeUrl) . '" download rel="noopener">Скачать аудио &darr;</a>'
+        . '<a class="bz-audio-dl" href="' . bz_e($safeUrl) . '" download rel="noopener">' . bz_e_pt('audio-player', 'download_audio') . ' &darr;</a>'
         . '</div>'
         . '</div>';
 }
@@ -81,25 +81,25 @@ bz_add_action('admin_post_form', function (?array $post): void {
     $audioDur = (string) ($xf['audio_duration'] ?? '');
     ?>
     <fieldset style="border:1px solid #e2e8f0;border-radius:8px;padding:1rem;margin:1rem 0;background:#f8fafc">
-        <legend style="font-weight:600;padding:0 .5rem">Аудио / Подкаст (Audio Player)</legend>
+        <legend style="font-weight:600;padding:0 .5rem"><?php echo bz_e_pt('audio-player', 'fieldset_legend'); ?></legend>
         <div class="row2">
-            <label>Ссылка на аудиофайл (сторонний сервер / CDN)
+            <label><?php echo bz_e_pt('audio-player', 'field_url_label'); ?>
                 <input type="url" name="bz_audio_url" placeholder="https://cdn.example.com/episode-01.mp3" value="<?php echo bz_e($audioUrl); ?>">
             </label>
-            <label>Или загрузить аудиофайл на сервер (mp3, m4a, ogg, wav, opus)
+            <label><?php echo bz_e_pt('audio-player', 'field_file_label'); ?>
                 <input type="file" name="bz_audio_file" accept=".mp3,.m4a,.ogg,.wav,.opus,audio/*">
             </label>
         </div>
         <div class="row2">
-            <label>Название трека / выпуска (опционально)
-                <input type="text" name="bz_audio_title" placeholder="Выпуск #1 — О плоских файлах" value="<?php echo bz_e($audioTitle); ?>">
+            <label><?php echo bz_e_pt('audio-player', 'field_title_label'); ?>
+                <input type="text" name="bz_audio_title" placeholder="<?php echo bz_e_pt('audio-player', 'field_title_placeholder'); ?>" value="<?php echo bz_e($audioTitle); ?>">
             </label>
-            <label>Длительность (опционально, например 14:35)
+            <label><?php echo bz_e_pt('audio-player', 'field_duration_label'); ?>
                 <input type="text" name="bz_audio_duration" placeholder="14:35" value="<?php echo bz_e($audioDur); ?>">
             </label>
         </div>
         <?php if ($audioUrl !== ''): ?>
-            <label style="margin-bottom:0"><input type="checkbox" name="bz_audio_remove" value="1" style="width:auto"> Открепить аудио от этой записи</label>
+            <label style="margin-bottom:0"><input type="checkbox" name="bz_audio_remove" value="1" style="width:auto"> <?php echo bz_e_pt('audio-player', 'field_remove_label'); ?></label>
         <?php endif; ?>
     </fieldset>
     <?php
@@ -164,7 +164,7 @@ bz_add_filter('admin_post_save', function (array $xfields, array $postData, arra
 
             if (@move_uploaded_file((string) $upload['tmp_name'], $destPath)) {
                 $audioUrl = bz_url('data/attach/audio/' . $uniqueName);
-                bz_audit_log('audio_upload', 'Загружен аудиофайл: ' . $uniqueName);
+                bz_audit_log('audio_upload', bz_pt('audio-player', 'audit_uploaded', ['file' => $uniqueName]));
                 $audioMime = bz_audio_mime_for_ext($ext);
                 $audioSize = $fileSize;
             }
@@ -242,7 +242,7 @@ bz_add_filter('rss_item', function (string $extraXml, array $post): string {
 function bz_audio_process_upload(array $upload, string $title = '', string $duration = ''): array
 {
     if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($upload['tmp_name'])) {
-        return ['ok' => false, 'error' => 'Аудиофайл не был загружен.', 'audio' => []];
+        return ['ok' => false, 'error' => bz_pt('audio-player', 'err_not_uploaded'), 'audio' => []];
     }
 
     $origName = (string) ($upload['name'] ?? '');
@@ -253,14 +253,14 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
     $fileSize = (int) ($upload['size'] ?? 0);
 
     if (!in_array($ext, $allowedExt, true)) {
-        return ['ok' => false, 'error' => 'Разрешены только mp3, m4a, ogg, wav, opus.', 'audio' => []];
+        return ['ok' => false, 'error' => bz_pt('audio-player', 'err_ext_not_allowed'), 'audio' => []];
     }
     if ($fileSize <= 0 || $fileSize > $maxBytes) {
-        return ['ok' => false, 'error' => 'Размер файла должен быть от 1 байта до 50 МБ.', 'audio' => []];
+        return ['ok' => false, 'error' => bz_pt('audio-player', 'err_file_size'), 'audio' => []];
     }
     $tmpPath = (string) $upload['tmp_name'];
     if (!is_uploaded_file($tmpPath)) {
-        return ['ok' => false, 'error' => 'Некорректная загрузка файла.', 'audio' => []];
+        return ['ok' => false, 'error' => bz_pt('audio-player', 'err_invalid_upload'), 'audio' => []];
     }
     $detectedMime = '';
     if (function_exists('finfo_open')) {
@@ -270,7 +270,7 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
         }
     }
     if ($detectedMime === '' || !in_array($detectedMime, $allowedMimes, true)) {
-        return ['ok' => false, 'error' => 'Недопустимый или нераспознанный MIME-тип аудиофайла.', 'audio' => []];
+        return ['ok' => false, 'error' => bz_pt('audio-player', 'err_invalid_mime'), 'audio' => []];
     }
 
     $audioDir = rtrim(data_directory, '/\\') . '/attach/audio';
@@ -297,9 +297,9 @@ function bz_audio_process_upload(array $upload, string $title = '', string $dura
     $destPath = $audioDir . '/' . $uniqueName;
 
     if (!@move_uploaded_file($tmpPath, $destPath)) {
-        return ['ok' => false, 'error' => 'Не удалось сохранить аудиофайл на диск.', 'audio' => []];
+        return ['ok' => false, 'error' => bz_pt('audio-player', 'err_save_failed'), 'audio' => []];
     }
-    bz_audit_log('audio_upload', 'Загружен аудиофайл через API: ' . $uniqueName);
+    bz_audit_log('audio_upload', bz_pt('audio-player', 'audit_uploaded_api', ['file' => $uniqueName]));
 
     return [
         'ok'    => true,
@@ -365,15 +365,15 @@ bz_add_filter('api_save_post', function (array $xfields, array $data): array {
 
 bz_add_action('api_action_upload_audio', function (array $ctx): void {
     if (($ctx['method'] ?? '') !== 'POST') {
-        bz_api_json(405, ['ok' => false, 'error' => 'Method not allowed. Use POST.']);
+        bz_api_json(405, ['ok' => false, 'error' => bz_pt('audio-player', 'err_api_method')]);
     }
     if (empty($ctx['is_authed'])) {
-        bz_api_json(401, ['ok' => false, 'error' => 'Valid API token required.']);
+        bz_api_json(401, ['ok' => false, 'error' => bz_pt('audio-player', 'err_api_auth')]);
     }
     $files = (array) ($ctx['files'] ?? []);
     $file = $files['file'] ?? $files['audio'] ?? null;
     if (!is_array($file)) {
-        bz_api_json(400, ['ok' => false, 'error' => 'Multipart field "file" (or "audio") is required.']);
+        bz_api_json(400, ['ok' => false, 'error' => bz_pt('audio-player', 'err_api_field')]);
     }
     $data = (array) ($ctx['data'] ?? []);
     $res = bz_audio_process_upload($file, (string) ($data['title'] ?? ''), (string) ($data['duration'] ?? ''));

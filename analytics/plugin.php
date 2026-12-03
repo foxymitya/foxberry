@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Plugin: Analytics (GA4, Yandex Metrika, Plausible / Umami) (v1.0.0)
+ * Foxberry Plugin: Analytics (GA4, Yandex Metrika, Plausible / Umami) (v1.1.0)
  *
  * @package Foxberry
  * @license GPL-2.0-or-later
@@ -24,7 +24,7 @@ function bz_analytics_settings(): array
 // 1. Регистрируем пункт меню «Аналитика» в админке
 bz_register_admin_page(
     'analytics',
-    'Аналитика',
+    bz_pt('analytics', 'menu_title'),
     function (?array $currentUser): void {
         global $config;
         $flashOk = '';
@@ -33,7 +33,7 @@ bz_register_admin_page(
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'save_analytics') {
             if (!bz_csrf_verify()) {
-                $flashErr = 'Ошибка CSRF.';
+                $flashErr = bz_pt('analytics', 'err_csrf');
             } else {
                 $ga4 = strtoupper(trim((string) ($_POST['ga4_id'] ?? '')));
                 $ym  = trim((string) ($_POST['ym_id'] ?? ''));
@@ -42,11 +42,11 @@ bz_register_admin_page(
                 $uma = trim((string) ($_POST['umami_website_id'] ?? ''));
 
                 if ($ga4 !== '' && !preg_match('/^G-[A-Z0-9]{6,20}$/', $ga4)) {
-                    $flashErr = 'Неверный формат Google Analytics 4 ID (ожидается G-XXXXXXXXXX).';
+                    $flashErr = bz_pt('analytics', 'err_ga4_format');
                 } elseif ($ym !== '' && !preg_match('/^\d{5,12}$/', $ym)) {
-                    $flashErr = 'Неверный формат ID Яндекс.Метрики (ожидается 5–12 цифр).';
+                    $flashErr = bz_pt('analytics', 'err_ym_format');
                 } elseif ($src !== '' && bz_safe_http_url($src) === '') {
-                    $flashErr = 'URL скрипта Plausible/Umami должен быть корректным http(s)-адресом.';
+                    $flashErr = bz_pt('analytics', 'err_custom_src');
                 } else {
                     $safeSrc = $src !== '' ? bz_safe_http_url($src) : '';
                     $s = [
@@ -64,16 +64,16 @@ bz_register_admin_page(
                     $config['plugins_settings']['analytics'] = $s;
                     if (bz_save_config($config)) {
                         bz_cache_clear();
-                        bz_audit_log('settings_update', 'Обновлены настройки плагина Analytics', $currentUser);
-                        $flashOk = 'Настройки аналитики сохранены.';
+                        bz_audit_log('settings_update', bz_pt('analytics', 'audit_updated'), $currentUser);
+                        $flashOk = bz_pt('analytics', 'msg_saved');
                     } else {
-                        $flashErr = 'Не удалось сохранить data/config.php.';
+                        $flashErr = bz_pt('analytics', 'err_save_config');
                     }
                 }
             }
         }
         ?>
-        <h2>Аналитика сайта</h2>
+        <h2><?php echo bz_e_pt('analytics', 'page_heading'); ?></h2>
         <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashOk); ?></div><?php endif; ?>
         <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashErr); ?></div><?php endif; ?>
 
@@ -81,36 +81,36 @@ bz_register_admin_page(
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="save_analytics">
 
-            <h3 style="margin-top:0">Google Analytics 4</h3>
-            <label style="max-width:360px">Measurement ID (<code>G-XXXXXXXXXX</code>)
+            <h3 style="margin-top:0"><?php echo bz_e_pt('analytics', 'section_ga4'); ?></h3>
+            <label style="max-width:360px"><?php echo bz_e_pt('analytics', 'ga4_label'); ?> (<code>G-XXXXXXXXXX</code>)
                 <input type="text" name="ga4_id" placeholder="G-XXXXXXXXXX" value="<?php echo bz_e($s['ga4_id']); ?>">
             </label>
 
             <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.1rem 0">
-            <h3 style="margin-top:0">Яндекс.Метрика</h3>
-            <label style="max-width:360px">Номер счётчика (только цифры)
+            <h3 style="margin-top:0"><?php echo bz_e_pt('analytics', 'section_ym'); ?></h3>
+            <label style="max-width:360px"><?php echo bz_e_pt('analytics', 'ym_label'); ?>
                 <input type="text" name="ym_id" inputmode="numeric" placeholder="12345678" value="<?php echo bz_e($s['ym_id']); ?>">
             </label>
-            <label><input type="checkbox" name="ym_webvisor" value="1" style="width:auto" <?php echo !empty($s['ym_webvisor']) ? 'checked' : ''; ?>> Включить Вебвизор, карту кликов и точный показатель отказов</label>
+            <label><input type="checkbox" name="ym_webvisor" value="1" style="width:auto" <?php echo !empty($s['ym_webvisor']) ? 'checked' : ''; ?>> <?php echo bz_e_pt('analytics', 'ym_webvisor'); ?></label>
 
             <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.1rem 0">
-            <h3 style="margin-top:0">Plausible / Umami (self-hosted или облако)</h3>
-            <label>URL скрипта трекера (например <code>https://plausible.io/js/script.js</code> или Umami <code>script.js</code>)
+            <h3 style="margin-top:0"><?php echo bz_e_pt('analytics', 'section_plausible_umami'); ?></h3>
+            <label><?php echo bz_e_pt('analytics', 'custom_src_label'); ?> (<code>https://plausible.io/js/script.js</code> / Umami <code>script.js</code>)
                 <input type="url" name="custom_src" placeholder="https://..." value="<?php echo bz_e($s['custom_src']); ?>">
             </label>
             <div class="row2">
-                <label>Plausible <code>data-domain</code> (опционально)
+                <label>Plausible <code>data-domain</code> (<?php echo bz_e_pt('analytics', 'optional'); ?>)
                     <input type="text" name="plausible_domain" placeholder="example.com" value="<?php echo bz_e($s['plausible_domain']); ?>">
                 </label>
-                <label>Umami <code>data-website-id</code> (опционально)
+                <label>Umami <code>data-website-id</code> (<?php echo bz_e_pt('analytics', 'optional'); ?>)
                     <input type="text" name="umami_website_id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value="<?php echo bz_e($s['umami_website_id']); ?>">
                 </label>
             </div>
 
             <hr style="border:0;border-top:1px solid #e2e8f0;margin:1.1rem 0">
-            <label><input type="checkbox" name="skip_logged_in" value="1" style="width:auto" <?php echo !empty($s['skip_logged_in']) ? 'checked' : ''; ?>> Не учитывать визиты залогиненных админов и авторов</label>
+            <label><input type="checkbox" name="skip_logged_in" value="1" style="width:auto" <?php echo !empty($s['skip_logged_in']) ? 'checked' : ''; ?>> <?php echo bz_e_pt('analytics', 'skip_logged_in'); ?></label>
 
-            <button type="submit" class="btn">Сохранить настройки аналитики</button>
+            <button type="submit" class="btn"><?php echo bz_e_pt('analytics', 'btn_save'); ?></button>
         </form>
         <?php
     },

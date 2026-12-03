@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Plugin: Foxberry Stats (v1.0.0)
+ * Foxberry Plugin: Foxberry Stats (v1.1.0)
  * Privacy-friendly встроенная аналитика: топ постов, комментариев, рефереры и роботы.
  *
  * @package Foxberry
@@ -130,7 +130,7 @@ bz_add_action('public_request', function (array $get, array $server): void {
 
             $ref = trim((string) ($server['HTTP_REFERER'] ?? ''));
             $selfHost = strtolower((string) preg_replace('/:\d+$/', '', (string) ($server['HTTP_HOST'] ?? '')));
-            $refKey = 'Прямые заходы';
+            $refKey = 'direct';
             if ($ref !== '') {
                 $refHost = strtolower((string) (parse_url($ref, PHP_URL_HOST) ?? ''));
                 $refHost = (string) preg_replace('/^www\./', '', $refHost);
@@ -152,7 +152,7 @@ bz_add_action('public_request', function (array $get, array $server): void {
 // 2. Страница «Статистика» в левом меню админки
 bz_register_admin_page(
     'foxberry-stats',
-    'Статистика',
+    bz_pt('foxberry-stats', 'menu_title'),
     function (?array $currentUser): void {
         global $sql;
         $flashOk = '';
@@ -160,7 +160,7 @@ bz_register_admin_page(
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'reset_stats') {
             if (!bz_csrf_verify()) {
-                $flashErr = 'Ошибка CSRF.';
+                $flashErr = bz_pt('foxberry-stats', 'err_csrf');
             } else {
                 $statsDir = dirname(bz_stats_file());
                 if (!is_dir($statsDir)) {
@@ -174,13 +174,13 @@ bz_register_admin_page(
                         flock($lockFp, LOCK_UN);
                         fclose($lockFp);
                     }
-                    bz_audit_log('stats_reset', 'Сброшена статистика визитов, рефереров и роботов', $currentUser);
-                    $flashOk = 'Статистика визитов, источников и роботов сброшена.';
+                    bz_audit_log('stats_reset', bz_pt('foxberry-stats', 'audit_reset'), $currentUser);
+                    $flashOk = bz_pt('foxberry-stats', 'msg_reset_ok');
                 } else {
                     if ($lockFp !== false) {
                         fclose($lockFp);
                     }
-                    $flashErr = 'Не удалось получить блокировку файла статистики.';
+                    $flashErr = bz_pt('foxberry-stats', 'err_lock');
                 }
             }
         }
@@ -242,19 +242,19 @@ bz_register_admin_page(
         $bots = (array) ($stats['bots'] ?? []);
         uasort($bots, static fn($a, $b): int => ((int) ($b['hits'] ?? 0)) <=> ((int) ($a['hits'] ?? 0)));
         ?>
-        <h2>Статистика Foxberry Stats</h2>
+        <h2><?php echo bz_e_pt('foxberry-stats', 'page_heading'); ?></h2>
         <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashOk); ?></div><?php endif; ?>
         <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashErr); ?></div><?php endif; ?>
 
         <div class="grid">
-            <div class="stat"><div>Визитов за 7 дней</div><div class="num"><?php echo $last7; ?></div></div>
-            <div class="stat"><div>Визитов за 30 дней</div><div class="num"><?php echo $last30; ?></div></div>
-            <div class="stat"><div>Всего (люди)</div><div class="num"><?php echo (int) ($stats['total_human'] ?? 0); ?></div></div>
-            <div class="stat"><div>Заходов роботов</div><div class="num"><?php echo (int) ($stats['total_bots'] ?? 0); ?></div></div>
+            <div class="stat"><div><?php echo bz_e_pt('foxberry-stats', 'stat_visits_7d'); ?></div><div class="num"><?php echo $last7; ?></div></div>
+            <div class="stat"><div><?php echo bz_e_pt('foxberry-stats', 'stat_visits_30d'); ?></div><div class="num"><?php echo $last30; ?></div></div>
+            <div class="stat"><div><?php echo bz_e_pt('foxberry-stats', 'stat_total_human'); ?></div><div class="num"><?php echo (int) ($stats['total_human'] ?? 0); ?></div></div>
+            <div class="stat"><div><?php echo bz_e_pt('foxberry-stats', 'stat_total_bots'); ?></div><div class="num"><?php echo (int) ($stats['total_bots'] ?? 0); ?></div></div>
         </div>
 
         <div class="card">
-            <h3>Визиты по дням (последние 14 дней)</h3>
+            <h3><?php echo bz_e_pt('foxberry-stats', 'chart_daily_heading'); ?></h3>
             <div style="display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:10px;">
                 <?php foreach ($chartDays as $d => $v):
                     $pct = (int) round(($v / $maxDay) * 100);
@@ -271,14 +271,14 @@ bz_register_admin_page(
 
         <div class="row2">
             <div class="card">
-                <h3>Топ-10 самых просматриваемых постов</h3>
-                <?php if (empty($topViews)): ?><p>Записей пока нет.</p><?php else: ?>
+                <h3><?php echo bz_e_pt('foxberry-stats', 'top_views_heading'); ?></h3>
+                <?php if (empty($topViews)): ?><p><?php echo bz_e_pt('foxberry-stats', 'no_posts'); ?></p><?php else: ?>
                 <table>
-                    <thead><tr><th>Запись</th><th style="width:90px">Просмотры</th></tr></thead>
+                    <thead><tr><th><?php echo bz_e_pt('foxberry-stats', 'col_post'); ?></th><th style="width:90px"><?php echo bz_e_pt('foxberry-stats', 'col_views'); ?></th></tr></thead>
                     <tbody>
                     <?php foreach ($topViews as $p): ?>
                         <tr>
-                            <td><a href="<?php echo bz_e(bz_url('index.php?id=' . (int) ($p['id'] ?? 0))); ?>" target="_blank"><?php echo bz_e((string) ($p['title'] ?? 'Без заголовка')); ?></a></td>
+                            <td><a href="<?php echo bz_e(bz_url('index.php?id=' . (int) ($p['id'] ?? 0))); ?>" target="_blank"><?php echo bz_e((string) ($p['title'] ?? bz_pt('foxberry-stats', 'untitled'))); ?></a></td>
                             <td><strong><?php echo (int) ($p['views'] ?? 0); ?></strong></td>
                         </tr>
                     <?php endforeach; ?>
@@ -288,14 +288,14 @@ bz_register_admin_page(
             </div>
 
             <div class="card">
-                <h3>Топ-10 самых комментируемых постов</h3>
-                <?php if (empty($topCommented)): ?><p>Комментариев пока нет.</p><?php else: ?>
+                <h3><?php echo bz_e_pt('foxberry-stats', 'top_commented_heading'); ?></h3>
+                <?php if (empty($topCommented)): ?><p><?php echo bz_e_pt('foxberry-stats', 'no_comments'); ?></p><?php else: ?>
                 <table>
-                    <thead><tr><th>Запись</th><th style="width:100px">Коммент.</th></tr></thead>
+                    <thead><tr><th><?php echo bz_e_pt('foxberry-stats', 'col_post'); ?></th><th style="width:100px"><?php echo bz_e_pt('foxberry-stats', 'col_comments'); ?></th></tr></thead>
                     <tbody>
                     <?php foreach ($topCommented as $item): $p = $item['post']; ?>
                         <tr>
-                            <td><a href="<?php echo bz_e(bz_url('index.php?id=' . (int) ($p['id'] ?? 0))); ?>" target="_blank"><?php echo bz_e((string) ($p['title'] ?? 'Без заголовка')); ?></a></td>
+                            <td><a href="<?php echo bz_e(bz_url('index.php?id=' . (int) ($p['id'] ?? 0))); ?>" target="_blank"><?php echo bz_e((string) ($p['title'] ?? bz_pt('foxberry-stats', 'untitled'))); ?></a></td>
                             <td><strong><?php echo (int) $item['count']; ?></strong></td>
                         </tr>
                     <?php endforeach; ?>
@@ -307,14 +307,18 @@ bz_register_admin_page(
 
         <div class="row2">
             <div class="card">
-                <h3>Источники захода (Referrers)</h3>
-                <?php if (empty($referrers)): ?><p>Данных пока нет.</p><?php else: ?>
+                <h3><?php echo bz_e_pt('foxberry-stats', 'referrers_heading'); ?></h3>
+                <?php if (empty($referrers)): ?><p><?php echo bz_e_pt('foxberry-stats', 'no_data'); ?></p><?php else: ?>
                 <table>
-                    <thead><tr><th>Источник</th><th style="width:80px">Визиты</th><th style="width:65px">%</th></tr></thead>
+                    <thead><tr><th><?php echo bz_e_pt('foxberry-stats', 'col_source'); ?></th><th style="width:80px"><?php echo bz_e_pt('foxberry-stats', 'col_visits'); ?></th><th style="width:65px">%</th></tr></thead>
                     <tbody>
-                    <?php foreach (array_slice($referrers, 0, 15, true) as $dom => $cnt): ?>
+                    <?php foreach (array_slice($referrers, 0, 15, true) as $dom => $cnt):
+                        $displayDom = ($dom === 'direct' || $dom === 'Прямые заходы')
+                            ? bz_pt('foxberry-stats', 'ref_direct')
+                            : (string) $dom;
+                    ?>
                         <tr>
-                            <td><code><?php echo bz_e((string) $dom); ?></code></td>
+                            <td><code><?php echo bz_e($displayDom); ?></code></td>
                             <td><strong><?php echo (int) $cnt; ?></strong></td>
                             <td><?php echo round(($cnt / $refTotal) * 100, 1); ?>%</td>
                         </tr>
@@ -325,10 +329,10 @@ bz_register_admin_page(
             </div>
 
             <div class="card">
-                <h3>Роботы и краулеры</h3>
-                <?php if (empty($bots)): ?><p>Визитов роботов пока не зафиксировано.</p><?php else: ?>
+                <h3><?php echo bz_e_pt('foxberry-stats', 'bots_heading'); ?></h3>
+                <?php if (empty($bots)): ?><p><?php echo bz_e_pt('foxberry-stats', 'no_bots'); ?></p><?php else: ?>
                 <table>
-                    <thead><tr><th>Робот</th><th style="width:75px">Хиты</th><th style="width:120px">Последний</th></tr></thead>
+                    <thead><tr><th><?php echo bz_e_pt('foxberry-stats', 'col_bot'); ?></th><th style="width:75px"><?php echo bz_e_pt('foxberry-stats', 'col_hits'); ?></th><th style="width:120px"><?php echo bz_e_pt('foxberry-stats', 'col_last_seen'); ?></th></tr></thead>
                     <tbody>
                     <?php foreach ($bots as $bName => $bInfo): ?>
                         <tr>
@@ -343,10 +347,10 @@ bz_register_admin_page(
             </div>
         </div>
 
-        <form method="post" onsubmit="return confirm('Сбросить накопленную статистику визитов, рефереров и роботов? (Просмотры самих постов сохранятся)');">
+        <form method="post" onsubmit="return confirm(<?php echo bz_e((string) json_encode(bz_pt('foxberry-stats', 'confirm_reset'), JSON_UNESCAPED_UNICODE)); ?>);">
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="reset_stats">
-            <button type="submit" class="btn btn-sec btn-sm">Сбросить статистику визитов</button>
+            <button type="submit" class="btn btn-sec btn-sm"><?php echo bz_e_pt('foxberry-stats', 'btn_reset'); ?></button>
         </form>
         <?php
     },

@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Plugin: Blog Importer (v1.0.0)
+ * Foxberry Plugin: Blog Importer (v1.1.0)
  *
  * Импорт прямо из админки (6 источников):
  * 1. WordPress (WXR .xml) — посты, даты, категории, теги, комментарии
@@ -259,7 +259,7 @@ function bz_bi_parse_wordpress(string $xmlContent): array
                     continue;
                 }
                 $comments[] = [
-                    'author' => trim((string) ($cm->comment_author ?? 'Гость')),
+                    'author' => trim((string) ($cm->comment_author ?? bz_pt('blog-importer', 'guest_author'))),
                     'date'   => strtotime((string) ($cm->comment_date ?? '')) ?: $ts,
                     'text'   => $cBody,
                 ];
@@ -461,7 +461,7 @@ function bz_bi_import_records(array $records, array $actor, string $defaultStatu
         $title = trim((string) ($rec['title'] ?? $rec['subject'] ?? ''));
         if ($title === '') {
             $plain = trim((string) preg_replace('/\s+/u', ' ', strip_tags($short)));
-            $title = $plain !== '' ? mb_substr($plain, 0, 72, 'UTF-8') : ('Запись от ' . date('d.m.Y', $ts));
+            $title = $plain !== '' ? mb_substr($plain, 0, 72, 'UTF-8') : bz_pt('blog-importer', 'untitled_post', ['date' => date('d.m.Y', $ts)]);
         }
 
         $tdKey = mb_strtolower($title, 'UTF-8') . '|' . date('Y-m-d', $ts);
@@ -532,7 +532,7 @@ function bz_bi_import_records(array $records, array $actor, string $defaultStatu
                     'table'  => 'comments',
                     'values' => [
                         'date'     => is_numeric($cm['date'] ?? null) ? (int) $cm['date'] : (strtotime((string) ($cm['date'] ?? '')) ?: $ts),
-                        'author'   => trim((string) ($cm['author'] ?? 'Гость')),
+                        'author'   => trim((string) ($cm['author'] ?? bz_pt('blog-importer', 'guest_author'))),
                         'comment'  => $cText,
                         'post_id'  => (int) $newId,
                         'approved' => 1,
@@ -561,26 +561,26 @@ function bz_bi_import_records(array $records, array $actor, string $defaultStatu
 // Регистрируем пункт меню «Перенос блога» в админке (Создатель и Админ)
 bz_register_admin_page(
     'blog-importer',
-    'Перенос блога',
+    bz_pt('blog-importer', 'menu_title'),
     function (?array $currentUser): void {
         $flashOk = '';
         $flashErr = '';
         $activePlatform = trim((string) ($_GET['platform'] ?? $_POST['platform'] ?? ''));
 
         $platforms = [
-            'wordpress' => ['title' => 'WordPress (WXR)', 'desc' => 'Импорт .xml экспорта WordPress: записи, даты, теги и комментарии.', 'mode' => 'file', 'accept' => '.xml'],
-            'lj'        => ['title' => 'LiveJournal', 'desc' => 'Импорт .xml архива записей Живого Журнала с датами и тегами.', 'mode' => 'file', 'accept' => '.xml'],
-            'rss'       => ['title' => 'RSS 2.0 / Atom', 'desc' => 'Teletype, Дзен, Tumblr, Medium, Substack, Blogger — по URL ленты или из .xml файла.', 'mode' => 'url_or_file', 'accept' => '.xml,.rss,.atom'],
-            'telegraph' => ['title' => 'Telegraph (telegra.ph)', 'desc' => 'Прямой перенос статьи по ссылке через официальный API Telegraph.', 'mode' => 'url', 'accept' => ''],
-            'markdown'  => ['title' => 'Markdown (Obsidian / Hugo / Jekyll)', 'desc' => 'Загрузка .md файла или .zip архива с .md и YAML frontmatter.', 'mode' => 'file', 'accept' => '.md,.markdown,.zip'],
-            'json'      => ['title' => 'Foxberry / JSON-архив', 'desc' => 'Импорт нормализованного .json архива (массив постов или {posts: [...]}).', 'mode' => 'file', 'accept' => '.json'],
+            'wordpress' => ['title' => bz_pt('blog-importer', 'platform_wordpress_title'), 'desc' => bz_pt('blog-importer', 'platform_wordpress_desc'), 'mode' => 'file', 'accept' => '.xml'],
+            'lj'        => ['title' => bz_pt('blog-importer', 'platform_lj_title'), 'desc' => bz_pt('blog-importer', 'platform_lj_desc'), 'mode' => 'file', 'accept' => '.xml'],
+            'rss'       => ['title' => bz_pt('blog-importer', 'platform_rss_title'), 'desc' => bz_pt('blog-importer', 'platform_rss_desc'), 'mode' => 'url_or_file', 'accept' => '.xml,.rss,.atom'],
+            'telegraph' => ['title' => bz_pt('blog-importer', 'platform_telegraph_title'), 'desc' => bz_pt('blog-importer', 'platform_telegraph_desc'), 'mode' => 'url', 'accept' => ''],
+            'markdown'  => ['title' => bz_pt('blog-importer', 'platform_markdown_title'), 'desc' => bz_pt('blog-importer', 'platform_markdown_desc'), 'mode' => 'file', 'accept' => '.md,.markdown,.zip'],
+            'json'      => ['title' => bz_pt('blog-importer', 'platform_json_title'), 'desc' => bz_pt('blog-importer', 'platform_json_desc'), 'mode' => 'file', 'accept' => '.json'],
         ];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'run_import') {
             if (!bz_csrf_verify()) {
-                $flashErr = 'Ошибка CSRF.';
+                $flashErr = bz_pt('blog-importer', 'err_csrf');
             } elseif (!isset($platforms[$activePlatform])) {
-                $flashErr = 'Выберите платформу для переноса.';
+                $flashErr = bz_pt('blog-importer', 'err_select_platform');
             } else {
                 $defaultStatus = (string) ($_POST['default_status'] ?? 'approved');
                 $records = [];
@@ -592,9 +592,9 @@ bz_register_admin_page(
                     $tmpPath = (string) $upload['tmp_name'];
                     $upSize = (int) ($upload['size'] ?? 0);
                     if (!is_uploaded_file($tmpPath)) {
-                        $flashErr = 'Некорректная загрузка файла.';
+                        $flashErr = bz_pt('blog-importer', 'err_invalid_upload');
                     } elseif ($upSize <= 0 || $upSize > $maxUploadBytes) {
-                        $flashErr = 'Размер файла импорта не должен превышать 20 МБ.';
+                        $flashErr = bz_pt('blog-importer', 'err_file_too_large');
                     } else {
                         $fileName = (string) ($upload['name'] ?? '');
                         $upExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
@@ -611,36 +611,36 @@ bz_register_admin_page(
                     // ошибка валидации загрузки
                 } elseif ($activePlatform === 'wordpress') {
                     if ($fileContent === '') {
-                        $flashErr = 'Загрузите файл WordPress WXR (.xml).';
+                        $flashErr = bz_pt('blog-importer', 'err_upload_wp');
                     } else {
                         $records = bz_bi_parse_wordpress($fileContent);
                     }
                 } elseif ($activePlatform === 'lj') {
                     if ($fileContent === '') {
-                        $flashErr = 'Загрузите файл экспорта LiveJournal (.xml).';
+                        $flashErr = bz_pt('blog-importer', 'err_upload_lj');
                     } else {
                         $records = bz_bi_parse_lj($fileContent);
                     }
                 } elseif ($activePlatform === 'rss') {
                     $xmlRaw = $fileContent !== '' ? $fileContent : ($urlInput !== '' ? (bz_bi_http_get($urlInput, 12) ?? '') : '');
                     if ($xmlRaw === '') {
-                        $flashErr = 'Укажите рабочий URL RSS/Atom ленты или загрузите .xml файл.';
+                        $flashErr = bz_pt('blog-importer', 'err_rss_input');
                     } else {
                         $records = bz_bi_parse_rss_atom($xmlRaw);
                     }
                 } elseif ($activePlatform === 'telegraph') {
                     if (!preg_match('#^https?://(?:www\.)?telegra\.ph/([^/?\#]+)#i', $urlInput, $tm)) {
-                        $flashErr = 'Укажите корректную ссылку на статью telegra.ph (например https://telegra.ph/My-Article-01-01).';
+                        $flashErr = bz_pt('blog-importer', 'err_telegraph_url');
                     } else {
                         $apiRaw = bz_bi_http_get('https://api.telegra.ph/getPage/' . rawurlencode($tm[1]) . '?return_content=true', 10);
                         $apiData = is_string($apiRaw) ? json_decode($apiRaw, true) : null;
                         if (!is_array($apiData) || empty($apiData['ok']) || empty($apiData['result'])) {
-                            $flashErr = 'Не удалось загрузить статью из Telegraph API.';
+                            $flashErr = bz_pt('blog-importer', 'err_telegraph_fetch');
                         } else {
                             $res = $apiData['result'];
                             $records[] = [
                                 'external_id' => 'telegraph-' . $tm[1],
-                                'title'       => (string) ($res['title'] ?? 'Статья Telegraph'),
+                                'title'       => (string) ($res['title'] ?? bz_pt('blog-importer', 'telegraph_default_title')),
                                 'date'        => time(),
                                 'author'      => (string) ($res['author_name'] ?? ''),
                                 'short_story' => bz_bi_telegraph_nodes_to_html($res['content'] ?? []),
@@ -652,7 +652,7 @@ bz_register_admin_page(
                     }
                 } elseif ($activePlatform === 'markdown') {
                     if ($fileContent === '') {
-                        $flashErr = 'Загрузите .md файл или .zip архив с Markdown-файлами.';
+                        $flashErr = bz_pt('blog-importer', 'err_upload_markdown');
                     } else {
                         $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
                         $mdFiles = [];
@@ -709,7 +709,7 @@ bz_register_admin_page(
                 } elseif ($activePlatform === 'json') {
                     $decoded = $fileContent !== '' ? json_decode($fileContent, true) : null;
                     if (!is_array($decoded)) {
-                        $flashErr = 'Загрузите корректный .json файл.';
+                        $flashErr = bz_pt('blog-importer', 'err_upload_json');
                     } else {
                         $records = array_is_list($decoded) ? $decoded : (array) ($decoded['posts'] ?? $decoded['items'] ?? []);
                     }
@@ -717,24 +717,31 @@ bz_register_admin_page(
 
                 if ($flashErr === '') {
                     if (empty($records)) {
-                        $flashErr = 'В источнике не найдено записей для импорта.';
+                        $flashErr = bz_pt('blog-importer', 'err_no_records');
                     } else {
                         $stats = bz_bi_import_records($records, $currentUser ?? [], $defaultStatus);
                         bz_audit_log(
                             'blog_import',
-                            'Платформа ' . $activePlatform . ': импортировано ' . $stats['imported'] . ', дубликатов ' . $stats['skipped'] . ', комментариев ' . $stats['comments'],
+                            bz_pt('blog-importer', 'audit_imported', [
+                                'platform' => $activePlatform,
+                                'imported' => $stats['imported'],
+                                'skipped'  => $stats['skipped'],
+                                'comments' => $stats['comments'],
+                            ]),
                             $currentUser
                         );
-                        $flashOk = 'Перенос завершён! Импортировано записей: ' . $stats['imported']
-                            . ', пропущено дубликатов: ' . $stats['skipped']
-                            . ', комментариев: ' . $stats['comments'] . '.';
+                        $flashOk = bz_pt('blog-importer', 'import_done', [
+                            'imported' => $stats['imported'],
+                            'skipped'  => $stats['skipped'],
+                            'comments' => $stats['comments'],
+                        ]);
                     }
                 }
             }
         }
         ?>
-        <h2>Перенос блога</h2>
-        <p>Выберите платформу, чтобы перенести записи в Foxberry с автоматической дедупликацией.</p>
+        <h2><?php echo bz_e_pt('blog-importer', 'page_heading'); ?></h2>
+        <p><?php echo bz_e_pt('blog-importer', 'page_intro'); ?></p>
 
         <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?php echo bz_e($flashOk); ?></div><?php endif; ?>
         <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?php echo bz_e($flashErr); ?></div><?php endif; ?>
@@ -747,7 +754,7 @@ bz_register_admin_page(
                 <h3 style="margin-top:0"><?php echo bz_e($p['title']); ?></h3>
                 <p style="font-size:.86rem;color:#475569;min-height:42px"><?php echo bz_e($p['desc']); ?></p>
                 <a class="btn btn-sm <?php echo $sel ? '' : 'btn-sec'; ?>" href="admin.php?mod=plugin_page&page=blog-importer&platform=<?php echo rawurlencode($key); ?>">
-                    <?php echo $sel ? 'Выбрано' : 'Перенести &rarr;'; ?>
+                    <?php echo $sel ? bz_e_pt('blog-importer', 'btn_selected') : (bz_e_pt('blog-importer', 'btn_migrate') . ' &rarr;'); ?>
                 </a>
             </div>
             <?php endforeach; ?>
@@ -760,29 +767,29 @@ bz_register_admin_page(
             <?php echo bz_csrf_field(); ?>
             <input type="hidden" name="action" value="run_import">
             <input type="hidden" name="platform" value="<?php echo bz_e($activePlatform); ?>">
-            <h3 style="margin-top:0">Импорт: <?php echo bz_e($cur['title']); ?></h3>
+            <h3 style="margin-top:0"><?php echo bz_e_pt('blog-importer', 'form_heading', ['platform' => $cur['title']]); ?></h3>
 
             <?php if ($cur['mode'] === 'url' || $cur['mode'] === 'url_or_file'): ?>
-                <label>URL <?php echo $activePlatform === 'telegraph' ? 'статьи telegra.ph' : 'RSS / Atom ленты'; ?>
+                <label><?php echo $activePlatform === 'telegraph' ? bz_e_pt('blog-importer', 'label_url_telegraph') : bz_e_pt('blog-importer', 'label_url_rss'); ?>
                     <input type="url" name="import_url" placeholder="<?php echo $activePlatform === 'telegraph' ? 'https://telegra.ph/...' : 'https://example.com/rss.xml'; ?>" value="<?php echo bz_e($_POST['import_url'] ?? ''); ?>">
                 </label>
             <?php endif; ?>
 
             <?php if ($cur['mode'] === 'file' || $cur['mode'] === 'url_or_file'): ?>
-                <label><?php echo $cur['mode'] === 'url_or_file' ? 'Или загрузите файл экспорта' : 'Загрузите файл экспорта'; ?> (<code><?php echo bz_e($cur['accept']); ?></code>)
+                <label><?php echo $cur['mode'] === 'url_or_file' ? bz_e_pt('blog-importer', 'label_file_or_upload') : bz_e_pt('blog-importer', 'label_file_upload'); ?> (<code><?php echo bz_e($cur['accept']); ?></code>)
                     <input type="file" name="import_file" accept="<?php echo bz_e($cur['accept']); ?>">
                 </label>
             <?php endif; ?>
 
-            <label style="max-width:320px">Статус импортируемых записей
+            <label style="max-width:320px"><?php echo bz_e_pt('blog-importer', 'label_default_status'); ?>
                 <select name="default_status">
-                    <option value="approved">approved (опубликовать сразу)</option>
-                    <option value="pending">pending (на модерацию, скрыты)</option>
-                    <option value="hidden">hidden (скрытые черновики)</option>
+                    <option value="approved"><?php echo bz_e_pt('blog-importer', 'status_approved'); ?></option>
+                    <option value="pending"><?php echo bz_e_pt('blog-importer', 'status_pending'); ?></option>
+                    <option value="hidden"><?php echo bz_e_pt('blog-importer', 'status_hidden'); ?></option>
                 </select>
             </label>
 
-            <button type="submit" class="btn">Запустить перенос</button>
+            <button type="submit" class="btn"><?php echo bz_e_pt('blog-importer', 'btn_run_import'); ?></button>
         </form>
         <?php endif; ?>
         <?php

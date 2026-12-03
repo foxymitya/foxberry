@@ -1,47 +1,51 @@
-# Foxberry — Официальные плагины (Official Plugins)
+# Foxberry — Official Plugins
 
 <p>
-  <a href="https://mitya.su/foxberry/">Сайт проекта</a> &middot;
-  <a href="https://github.com/foxymitya/foxberry">Ядро Foxberry (main)</a> &middot;
-  <a href="https://github.com/foxymitya/foxberry/tree/themes">Каталог тем</a> &middot;
-  <a href="https://github.com/foxymitya/foxberry/blob/main/docs/PLUGINS.md">Гайд по разработке плагинов</a>
+  <strong>🌐 English</strong> &middot; <a href="README.ru.md">Русский</a>
 </p>
 
-Официальный каталог плагинов для flat-file движка **[Foxberry](https://mitya.su/foxberry/)** (PHP 8.x, GPLv2).
+<p>
+  <a href="https://mitya.su/foxberry/">Project Site</a> &middot;
+  <a href="https://github.com/foxymitya/foxberry">Foxberry Core (main)</a> &middot;
+  <a href="https://github.com/foxymitya/foxberry/tree/themes">Official Themes</a> &middot;
+  <a href="https://github.com/foxymitya/foxberry/blob/main/docs/PLUGINS.md">Plugins Guide</a> &middot;
+  <a href="https://github.com/foxymitya/foxberry/blob/main/docs/TRANSLATING.md">Translating Guide</a>
+</p>
 
-В базовом пакете ветки `main` плагины не предустановлены, чтобы ядро оставалось максимально лёгким. Вы можете подключить только те модули, которые реально нужны вашему блогу. Все плагины совместимы с **Foxberry `v1.0.0+`**.
+Official plugin catalog for the flat-file **[Foxberry](https://mitya.su/foxberry/)** CMS (PHP 8.x, GPLv2).
 
-## Каталог плагинов (7)
+The `main` branch ships with zero pre-installed plugins to keep the core ultra-light. Install only the modules you need. All official plugins (`v1.1.0+`) include **Russian (`ru`)** and **English (`en`)** localizations via `lang/*.json`.
 
-| Плагин | Версия | Раздел в админке | REST API | Возможности |
-| :--- | :---: | :---: | :---: | :--- |
-| **`image-uploader`** | `1.0.0` | Редактор поста (AJAX) | `upload_image` | Загрузка обложек и фото (JPEG/PNG/WebP/GIF, запрет SVG, лимит 10 МБ / 6000×6000), автоповорот и удаление EXIF, GD-оптимизация в WebP, `srcset` и кроп 16:9. |
-| **`audio-player`** | `1.0.0` | Редактор поста | `upload_audio` | HTML5-плеер для подкастов (MP3/M4A/OGG/WAV/OPUS с MIME-валидацией `finfo` или внешняя ссылка CDN), шорткод `[audio]`, RSS `<enclosure>`. |
-| **`author-note`** | `1.0.0` | Редактор поста | `author_note` | Плашка-комментарий автора поверх поста + опциональный спойлер оригинала до клика. |
-| **`analytics`** | `1.0.0` | «Аналитика» | `capabilities.analytics` | Подключение Google Analytics 4 (`G-...`), Яндекс.Метрики (+ Вебвизор), Plausible и Umami с исключением визитов авторов. |
-| **`blog-importer`** | `1.0.0` | «Перенос блога» | — | Импорт из браузера для 6 источников: WordPress WXR (`.xml`), LiveJournal (`.xml`), RSS 2.0 / Atom (Teletype, Дзен, Tumblr, Medium, Substack), Telegraph (`telegra.ph`), Markdown / ZIP (Obsidian, Hugo, Jekyll) и Foxberry JSON (с защитой от SSRF и дедупликацией). |
-| **`foxberry-stats`** | `1.0.0` | «Статистика» | — | Privacy-friendly статистика без кук (с `flock()`): топ-10 просматриваемых и комментируемых постов, referrers, график за 14 дней и таблица роботов (`Googlebot`, `YandexBot`, `GPTBot` и др.). |
-| **`sharing-is-caring`** | `1.0.0` | Настройки в коде / фронтенд | `share_hit`, `shares_count` | Кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать ссылку) под полными постами с живым счётчиком репостов (защита от накрутки в сессии). |
+## Plugin Catalog (7)
 
-> **Roadmap (`v1.1.0`):** добавление двуязычной локализации (`RU` + `EN`) для всех плагинов с текстовым интерфейсом.
+| Plugin | Version | Locales | Admin UI | REST API | Features |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **`image-uploader`** | `1.1.0` | `ru`, `en` | Post editor (AJAX) | `upload_image` | Safe image uploads (JPEG/PNG/WebP/GIF, SVG blocked, 10 MB / 6000×6000), EXIF auto-rotate & strip, GD WebP optimization, responsive `srcset`, 16:9 cover crop. |
+| **`audio-player`** | `1.1.0` | `ru`, `en` | Post editor | `upload_audio` | HTML5 podcast player (MP3/M4A/OGG/WAV/OPUS with `finfo` MIME check or external CDN URL), `[audio]` shortcode, RSS `<enclosure>`. |
+| **`author-note`** | `1.1.0` | `ru`, `en` | Post editor | `author_note` | Author commentary banner above the post + optional click-to-reveal spoiler overlay. |
+| **`analytics`** | `1.1.0` | `ru`, `en` | Analytics page | `capabilities.analytics` | Google Analytics 4 (`G-...`), Yandex Metrika (+ Webvisor), Plausible, and Umami with option to exclude signed-in authors. |
+| **`blog-importer`** | `1.1.0` | `ru`, `en` | Blog Importer page | — | Browser-based migration from 6 sources: WordPress WXR (`.xml`), LiveJournal (`.xml`), RSS 2.0 / Atom, Telegraph (`telegra.ph`), Markdown / ZIP (Obsidian, Hugo, Jekyll), and Foxberry JSON (SSRF protection & deduplication). |
+| **`foxberry-stats`** | `1.1.0` | `ru`, `en` | Statistics page | — | Cookie-free privacy-friendly analytics (`flock()`): top 10 viewed & commented posts, referrers, 14-day chart, and bot table. |
+| **`sharing-is-caring`** | `1.1.0` | `ru`, `en` | Frontend | `share_hit`, `shares_count` | Share buttons (Telegram, VK, X, WhatsApp, Copy link) under full posts with a live session-deduplicated counter. |
 
-## Установка плагина
+## Installing a Plugin
 
-### Способ 1 — Скачать ZIP с GitHub
-1. Нажмите **`<> Code → Download ZIP`** на этой ветке (`plugins`) и распакуйте архив.
-2. Скопируйте папку нужного плагина (например, `foxberry-stats/`) в каталог `plugins/` вашего установленного **Foxberry**.
-3. Откройте **Админка → Плагины** (`admin.php?mod=plugins`) и нажмите **Включить**.
+### Option 1 — Download ZIP from GitHub
+1. Click **`<> Code → Download ZIP`** on this branch (`plugins`) and extract the archive.
+2. Copy the plugin folder (e.g. `foxberry-stats/`) into your Foxberry `plugins/` directory.
+3. Open **Admin → Plugins** (`admin.php?mod=plugins`) and click **Enable**.
 
-### Способ 2 — Через Git
+### Option 2 — Via Git
 ```bash
 git clone --branch plugins --single-branch https://github.com/foxymitya/foxberry.git foxberry-plugins
 cp -r foxberry-plugins/foxberry-stats /path/to/foxberry/plugins/
 ```
 
-## Разработка собственных плагинов
+## Developing Your Own Plugin
 
-Хотите написать свой плагин для Foxberry? Прочитайте [руководство по разработке плагинов (`docs/PLUGINS.md`)](https://github.com/foxymitya/foxberry/blob/main/docs/PLUGINS.md) в ветке `main`.
+Read the [Plugins Guide (`docs/PLUGINS.md`)](https://github.com/foxymitya/foxberry/blob/main/docs/PLUGINS.md) and [Translating Guide (`docs/TRANSLATING.md`)](https://github.com/foxymitya/foxberry/blob/main/docs/TRANSLATING.md) in the `main` branch.
 
-## Лицензия
+## License
 
-Все плагины в этой ветке распространяются под лицензией **GNU GPLv2** (см. [LICENSE](LICENSE)).
+All plugins in this branch are licensed under **GNU GPLv2** (see [LICENSE](LICENSE)).
+Copyright (C) 2026 foxymitya.

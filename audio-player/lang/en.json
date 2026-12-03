@@ -1,0 +1,23 @@
+{
+  "default_title": "Audio recording",
+  "no_audio_support": "Your browser does not support HTML5 audio.",
+  "download_audio": "Download audio",
+  "fieldset_legend": "Audio / Podcast (Audio Player)",
+  "field_url_label": "Audio file URL (external server / CDN)",
+  "field_file_label": "Or upload an audio file to the server (mp3, m4a, ogg, wav, opus)",
+  "field_title_label": "Track / episode title (optional)",
+  "field_title_placeholder": "Episode #1 — About flat files",
+  "field_duration_label": "Duration (optional, e.g. 14:35)",
+  "field_remove_label": "Detach audio from this post",
+  "audit_uploaded": "Uploaded audio file: {file}",
+  "audit_uploaded_api": "Uploaded audio file via API: {file}",
+  "err_not_uploaded": "No audio file was uploaded.",
+  "err_ext_not_allowed": "Only mp3, m4a, ogg, wav, and opus files are allowed.",
+  "err_file_size": "File size must be between 1 byte and 50 MB.",
+  "err_invalid_upload": "Invalid file upload.",
+  "err_invalid_mime": "Disallowed or unrecognized audio MIME type.",
+  "err_save_failed": "Failed to save the audio file to disk.",
+  "err_api_method": "Method not allowed. Use POST.",
+  "err_api_auth": "Valid API token required.",
+  "err_api_field": "Multipart field \"file\" (or \"audio\") is required."
+}

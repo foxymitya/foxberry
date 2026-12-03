@@ -1,0 +1,11 @@
+{
+  "banner_title": "Author's note",
+  "state_hidden": "Original hidden",
+  "state_shown": "Original shown",
+  "btn_show_original": "Show original",
+  "btn_hide_original": "Hide original",
+  "admin_legend": "Author Note Banner",
+  "admin_note_label": "Author remark / note text (optional)",
+  "admin_note_placeholder": "Context or present-day remark...",
+  "admin_spoiler_label": "Hide original post behind a click-to-reveal spoiler"
+}
