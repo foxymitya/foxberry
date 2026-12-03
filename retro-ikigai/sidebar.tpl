@@ -1,12 +1,12 @@
 <section class="ri-widget" id="archive-tags">
-    <h3 class="ri-widget-title">Метки</h3>
+    <h3 class="ri-widget-title">{t:ri.tab_tags}</h3>
     <div class="ri-widget-body">
         {tags-cloud}
     </div>
 </section>
 
 <section class="ri-widget">
-    <h3 class="ri-widget-title">Об архиве</h3>
+    <h3 class="ri-widget-title">{t:ri.about_archive}</h3>
     <div class="ri-widget-body ri-about-box">
         <!-- Пиксель-арт аватар (чистый inline SVG) -->
         <div class="ri-pixel-avatar" aria-hidden="true">
@@ -27,28 +27,28 @@
             </svg>
         </div>
         <p class="ri-about-text">
-            Записей в архиве: <strong>{stats-posts}</strong>.<br>
-            Комментариев: <strong>{stats-comments}</strong>.
+            {t:ri.posts_in_archive}: <strong>{stats-posts}</strong>.<br>
+            {t:sidebar.stats_comments}: <strong>{stats-comments}</strong>.
         </p>
     </div>
 </section>
 
 <section class="ri-widget" id="archive-search">
-    <h3 class="ri-widget-title">Поиск</h3>
+    <h3 class="ri-widget-title">{t:sidebar.search}</h3>
     <div class="ri-widget-body">
         {search-form}
     </div>
 </section>
 
 <section class="ri-widget" id="archive-sources">
-    <h3 class="ri-widget-title">Источники</h3>
+    <h3 class="ri-widget-title">{t:sidebar.sources}</h3>
     <div class="ri-widget-body">
         {sources-list}
     </div>
 </section>
 
 <section class="ri-widget">
-    <h3 class="ri-widget-title">Ссылки и баннеры</h3>
+    <h3 class="ri-widget-title">{t:ri.links_banners}</h3>
     <div class="ri-widget-body">
         <div class="ri-px88-grid">
             <a class="ri-px88 ri-px88-sage" href="{base-url}" title="Foxberry Engine">
@@ -108,14 +108,14 @@
 </section>
 
 <section class="ri-widget">
-    <h3 class="ri-widget-title">Архив по годам</h3>
+    <h3 class="ri-widget-title">{t:sidebar.years}</h3>
     <div class="ri-widget-body">
         {years-archive}
     </div>
 </section>
 
 <section class="ri-widget">
-    <h3 class="ri-widget-title">Категории</h3>
+    <h3 class="ri-widget-title">{t:sidebar.categories}</h3>
     <div class="ri-widget-body">
         {categories-list}
     </div>

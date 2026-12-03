@@ -10,7 +10,7 @@
     <div class="ri-comment-body">{comment}</div>
     [reply]
     <div class="ri-comment-reply">
-        <strong>Ответ автора:</strong> {reply}
+        <strong>{t:comments.author_reply}:</strong> {reply}
     </div>
     [/reply]
 </div>

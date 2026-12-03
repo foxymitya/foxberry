@@ -1,0 +1,18 @@
+{
+  "ri.tab_home": "Главная",
+  "ri.tab_sources": "Источники",
+  "ri.tab_tags": "Метки",
+  "ri.tab_rss": "RSS-лента",
+  "ri.tab_admin": "Управление",
+  "ri.rail_aria": "Утилиты читателя",
+  "ri.rail_favorites": "Избранные записи",
+  "ri.rail_notes": "Заметки автора",
+  "ri.rail_search": "Поиск по архиву",
+  "ri.rail_random": "Случайная запись",
+  "ri.rail_top": "Наверх",
+  "ri.fav_add": "Добавить в избранное",
+  "ri.note_from_future": "Заметка автора из будущего",
+  "ri.about_archive": "Об архиве",
+  "ri.posts_in_archive": "Записей в архиве",
+  "ri.links_banners": "Ссылки и баннеры"
+}
