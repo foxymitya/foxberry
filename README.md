@@ -5,14 +5,14 @@
 </p>
 
 <p>
-  <a href="https://mitya.su/foxberry/">Project Site</a> &middot;
+  <a href="https://mitya.su/en/foxberry/">Project Site</a> &middot;
   <a href="https://github.com/foxymitya/foxberry">Foxberry Core (main)</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/tree/themes">Official Themes</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/blob/main/docs/PLUGINS.md">Plugins Guide</a> &middot;
   <a href="https://github.com/foxymitya/foxberry/blob/main/docs/TRANSLATING.md">Translating Guide</a>
 </p>
 
-Official plugin catalog for the flat-file **[Foxberry](https://mitya.su/foxberry/)** CMS (PHP 8.x, GPLv2).
+Official plugin catalog for the flat-file **[Foxberry](https://mitya.su/en/foxberry/)** CMS (PHP 8.x, GPLv2).
 
 The `main` branch ships with zero pre-installed plugins to keep the core ultra-light. Install only the modules you need. All official plugins (`v1.1.0+`) include **Russian (`ru`)** and **English (`en`)** localizations via `lang/*.json`.
 
