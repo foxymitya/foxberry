@@ -1,0 +1,32 @@
+[
+  {
+    "external_id": "demo-001",
+    "title": "¡Bienvenido a Foxberry!",
+    "date": "2026-01-15 12:00:00",
+    "author": "admin",
+    "source": "manual",
+    "source_url": "",
+    "tags": ["foxberry", "flat-file", "php8"],
+    "moderation_status": "approved",
+    "short_story": "<p>Esta es una entrada de ejemplo en <strong>Foxberry</strong>, un motor de blogs ligero en PHP 8.x sin base de datos basado en Strawberry 1.1.3 (CuteNews.RU) bajo licencia GPLv2.</p>",
+    "full_story": "<p>Foxberry no necesita MySQL ni Composer: todas las entradas, categorías y comentarios se guardan en archivos JSON legibles en <code>data/db/base/</code> con bloqueo <code>flock()</code> y escritura atómica.</p><p>Los temas viven en carpetas independientes dentro de <code>themes/&lt;theme-name&gt;/</code> y se cambian con un clic desde el panel de administración.</p>",
+    "author_note": "Nota de 2026: aquí puedes añadir contexto actual a tus publicaciones antiguas del archivo.",
+    "xfields": {
+      "mood": "animado"
+    }
+  },
+  {
+    "external_id": "demo-002",
+    "title": "Ejemplo de entrada archivada de LiveJournal (2008)",
+    "date": "2008-09-21 21:45:00",
+    "author": "admin",
+    "source": "livejournal",
+    "source_url": "https://example.livejournal.com/12345.html",
+    "tags": ["archivo", "2008", "web20"],
+    "moderation_status": "approved",
+    "short_story": "<p>Ejemplo de cómo Foxberry muestra publicaciones importadas desde plataformas externas: con insignia de fuente, fecha original, etiquetas y enlace al artículo original.</p>",
+    "full_story": "",
+    "author_note": "",
+    "xfields": {}
+  }
+]

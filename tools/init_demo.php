@@ -67,8 +67,22 @@ if ($sql->table_count('categories') === 0) {
 }
 
 if ($withDemo) {
-    $demoFile = data_directory . '/demo/sample_posts.json';
-    if (is_file($demoFile)) {
+    $curLang = function_exists('bz_locale') ? bz_locale() : 'ru';
+    $demoCandidates = $curLang === 'ru'
+        ? [data_directory . '/demo/sample_posts.json']
+        : [
+            data_directory . '/demo/sample_posts.' . $curLang . '.json',
+            data_directory . '/demo/sample_posts.en.json',
+            data_directory . '/demo/sample_posts.json',
+        ];
+    $demoFile = '';
+    foreach ($demoCandidates as $cand) {
+        if (is_file($cand)) {
+            $demoFile = $cand;
+            break;
+        }
+    }
+    if ($demoFile !== '') {
         $items = json_decode((string) file_get_contents($demoFile), true);
         if (is_array($items)) {
             $imported = 0;

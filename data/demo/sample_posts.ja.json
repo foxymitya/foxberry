@@ -1,0 +1,32 @@
+[
+  {
+    "external_id": "demo-001",
+    "title": "Foxberry へようこそ！",
+    "date": "2026-01-15 12:00:00",
+    "author": "admin",
+    "source": "manual",
+    "source_url": "",
+    "tags": ["foxberry", "flat-file", "php8"],
+    "moderation_status": "approved",
+    "short_story": "<p>これは <strong>Foxberry</strong> のデモ投稿です。Strawberry 1.1.3 (CuteNews.RU) をベースに PHP 8.x 向けに刷新された、データベース不要のフラットファイルCMS（GPLv2）です。</p>",
+    "full_story": "<p>Foxberry は MySQL も Composer も不要です。すべての記事・カテゴリー・コメントは <code>data/db/base/</code> 内の読みやすい JSON ファイルに <code>flock()</code> ロックとアトミック書き込みで保存されます。</p><p>テーマは <code>themes/&lt;theme-name&gt;/</code> に独立して配置でき、管理画面からワンクリックで切り替えられます。</p>",
+    "author_note": "2026年からのメモ：アーカイブの過去記事に、現在の視点からのコメントや背景を添えることができます。",
+    "xfields": {
+      "mood": "晴れやか"
+    }
+  },
+  {
+    "external_id": "demo-002",
+    "title": "LiveJournal からのアーカイブ記事サンプル（2008年）",
+    "date": "2008-09-21 21:45:00",
+    "author": "admin",
+    "source": "livejournal",
+    "source_url": "https://example.livejournal.com/12345.html",
+    "tags": ["アーカイブ", "2008", "web20"],
+    "moderation_status": "approved",
+    "short_story": "<p>外部ブログからインポートされた記事の表示例です。出典バッジ、元の投稿日時、タグ、オリジナル記事へのリンクがきれいに表示されます。</p>",
+    "full_story": "",
+    "author_note": "",
+    "xfields": {}
+  }
+]

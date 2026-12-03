@@ -1,0 +1,32 @@
+[
+  {
+    "external_id": "demo-001",
+    "title": "Welcome to Foxberry!",
+    "date": "2026-01-15 12:00:00",
+    "author": "admin",
+    "source": "manual",
+    "source_url": "",
+    "tags": ["foxberry", "flat-file", "php8"],
+    "moderation_status": "approved",
+    "short_story": "<p>This is a sample post in <strong>Foxberry</strong> — a modern flat-file PHP 8.x blog engine forked from Strawberry 1.1.3 (CuteNews.RU) under the GPLv2 license.</p>",
+    "full_story": "<p>Foxberry requires no MySQL or Composer: all posts, categories, and comments are stored in human-readable JSON files in <code>data/db/base/</code> with <code>flock()</code> file locking and atomic writes.</p><p>Themes live in self-contained folders inside <code>themes/&lt;theme-name&gt;/</code> and can be switched in one click in the admin panel.</p>",
+    "author_note": "Note from 2026: you can add modern commentary and context to older posts from your archive.",
+    "xfields": {
+      "mood": "inspired"
+    }
+  },
+  {
+    "external_id": "demo-002",
+    "title": "Sample archived post from LiveJournal (2008)",
+    "date": "2008-09-21 21:45:00",
+    "author": "admin",
+    "source": "livejournal",
+    "source_url": "https://example.livejournal.com/12345.html",
+    "tags": ["archive", "2008", "web20"],
+    "moderation_status": "approved",
+    "short_story": "<p>An example of how Foxberry displays imported posts from external platforms — complete with a source badge, original timestamp, tags, and a link to the original entry.</p>",
+    "full_story": "",
+    "author_note": "",
+    "xfields": {}
+  }
+]
