@@ -12,12 +12,12 @@
 function bz_backup_format_bytes(int $bytes): string
 {
     if ($bytes < 1024) {
-        return $bytes . ' Б';
+        return $bytes . ' ' . bz_t('unit.bytes');
     }
     if ($bytes < 1048576) {
-        return number_format($bytes / 1024, 1, '.', ' ') . ' КБ';
+        return number_format($bytes / 1024, 1, '.', ' ') . ' ' . bz_t('unit.kb');
     }
-    return number_format($bytes / 1048576, 2, '.', ' ') . ' МБ';
+    return number_format($bytes / 1048576, 2, '.', ' ') . ' ' . bz_t('unit.mb');
 }
 
 function bz_backup_safe_filename(string $filename): ?string
@@ -116,13 +116,13 @@ function bz_backup_create(string $label = 'manual'): array
     ];
     $json = json_encode($bundle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     if ($json === false) {
-        return ['ok' => false, 'filename' => '', 'format' => 'json', 'tables' => 0, 'bytes' => 0, 'error' => 'Ошибка сериализации JSON.'];
+        return ['ok' => false, 'filename' => '', 'format' => 'json', 'tables' => 0, 'bytes' => 0, 'error' => bz_t('backup.err_json_encode')];
     }
 
     $tmp = $fullPath . '.tmp.' . getmypid();
     if (@file_put_contents($tmp, $json, LOCK_EX) === false || !@rename($tmp, $fullPath)) {
         @unlink($tmp);
-        return ['ok' => false, 'filename' => '', 'format' => 'json', 'tables' => 0, 'bytes' => 0, 'error' => 'Не удалось записать файл бэкапа в backup/.'];
+        return ['ok' => false, 'filename' => '', 'format' => 'json', 'tables' => 0, 'bytes' => 0, 'error' => bz_t('backup.err_write')];
     }
 
     bz_backup_rotate($filename);
@@ -220,7 +220,7 @@ function bz_backup_restore(string $filename): array
 {
     $path = bz_backup_path($filename);
     if ($path === null || !is_file($path)) {
-        return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Файл бэкапа не найден или недопустимое имя.'];
+        return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_not_found')];
     }
 
     $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -228,19 +228,19 @@ function bz_backup_restore(string $filename): array
 
     if ($ext === 'zip') {
         if (!class_exists('ZipArchive')) {
-            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Расширение PHP ZipArchive недоступно на этом сервере.'];
+            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_no_ziparchive')];
         }
         $zip = new ZipArchive();
         if ($zip->open($path) !== true) {
-            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Не удалось открыть ZIP-архив.'];
+            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_zip_open')];
         }
         $maxFiles = 200;
-        $maxTotalBytes = 128 * 1024 * 1024; // 128 МБ защиты от zip-bomb
+        $maxTotalBytes = 128 * 1024 * 1024; // 128 MB zip-bomb limit
         $totalUncompressed = 0;
 
         if ($zip->numFiles > $maxFiles) {
             $zip->close();
-            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Слишком много файлов в ZIP-архиве бэкапа.'];
+            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_zip_too_many')];
         }
 
         for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -260,7 +260,7 @@ function bz_backup_restore(string $filename): array
             $entrySize = is_array($stat) ? (int) ($stat['size'] ?? 0) : 0;
             if ($entrySize < 0 || ($totalUncompressed + $entrySize) > $maxTotalBytes) {
                 $zip->close();
-                return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Превышен лимит размера распаковки ZIP-бэкапа.'];
+                return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_zip_size_limit')];
             }
             $content = $zip->getFromIndex($i);
             if (!is_string($content)) {
@@ -269,7 +269,7 @@ function bz_backup_restore(string $filename): array
             $totalUncompressed += strlen($content);
             if ($totalUncompressed > $maxTotalBytes) {
                 $zip->close();
-                return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Превышен лимит размера распаковки ZIP-бэкапа.'];
+                return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_zip_size_limit')];
             }
             $decoded = json_decode($content, true);
             if (bz_backup_is_valid_table($decoded)) {
@@ -281,7 +281,7 @@ function bz_backup_restore(string $filename): array
         $raw = @file_get_contents($path);
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
         if (!is_array($decoded) || !is_array($decoded['tables'] ?? null)) {
-            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Некорректный формат JSON-бэкапа.'];
+            return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_invalid_json')];
         }
         foreach ($decoded['tables'] as $tName => $tData) {
             if (!preg_match('/^[a-zA-Z0-9_\-]+$/', (string) $tName) || !bz_backup_is_valid_table($tData)) {
@@ -293,11 +293,11 @@ function bz_backup_restore(string $filename): array
             }
         }
     } else {
-        return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'Неподдерживаемый формат файла бэкапа.'];
+        return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_unsupported_format')];
     }
 
     if (empty($tablesToWrite)) {
-        return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => 'В архиве не найдено валидных таблиц БД.'];
+        return ['ok' => false, 'restored_tables' => 0, 'pre_backup' => '', 'error' => bz_t('backup.err_no_valid_tables')];
     }
 
     // Создаём страховочный бэкап перед откатом

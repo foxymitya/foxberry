@@ -89,7 +89,7 @@
 
 * **Ядро и базовые темы (`default`, `simple-modern`):** Русский (`ru`), Английский (`en`), Испанский (`es`), Японский (`ja`).
 * **Официальные плагины (ветка `plugins`):** Русский (`ru`) и Английский (`en`).
-* **Тема `retro-ikigai` (ветка `themes`):** Русский (`ru`) и Японский (`ja`).
+* **Тема `retro-ikigai` (ветка `themes`):** Русский (`ru`), Английский (`en`) и Японский (`ja`).
 
 Переключить язык сайта и админки можно в **Админка → Настройки (`admin.php?mod=syscon`)** или прямо на первом экране установщика `install.php`.
 
@@ -129,7 +129,7 @@ php -S localhost:8080
 
 ## Дополнительные темы и плагины
 
-* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai` (`ru` + `ja`), `retro-portal`, `foxy-blogfeed`. См. **[docs/THEMES.md](docs/THEMES.md)**.
+* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai` (`ru`, `en`, `ja`), `retro-portal`, `foxy-blogfeed`. См. **[docs/THEMES.md](docs/THEMES.md)**.
 * **Официальные плагины** — ветка **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** (`ru` + `en`): `image-uploader`, `audio-player`, `author-note`, `analytics`, `blog-importer`, `foxberry-stats`, `sharing-is-caring`. См. **[docs/PLUGINS.md](docs/PLUGINS.md)**.
 
 ## Обновления и Critical Updates

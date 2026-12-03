@@ -8,7 +8,7 @@ Foxberry `v1.1.0+` includes a zero-dependency UTF-8 JSON localization system (`i
 | :--- | :--- |
 | **Core & Built-in Themes (`default`, `simple-modern`)** | `ru`, `en`, `es`, `ja` |
 | **Official Plugins (`plugins` branch)** | `ru`, `en` |
-| **Theme `retro-ikigai` (`themes` branch)** | `ru`, `ja` |
+| **Theme `retro-ikigai` (`themes` branch)** | `ru`, `en`, `ja` |
 
 ---
 

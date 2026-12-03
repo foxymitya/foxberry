@@ -89,7 +89,7 @@ Foxberry `v1.1.0+` includes a zero-dependency JSON localization engine (`inc/i18
 
 * **Core & Built-in Themes (`default`, `simple-modern`):** Russian (`ru`), English (`en`), Spanish (`es`), Japanese (`ja`).
 * **Official Plugins (`plugins` branch):** Russian (`ru`) and English (`en`).
-* **Retro Ikigai Theme (`themes` branch):** Russian (`ru`) and Japanese (`ja`).
+* **Retro Ikigai Theme (`themes` branch):** Russian (`ru`), English (`en`), and Japanese (`ja`).
 
 Switch the site & admin language anytime in **Admin → Settings (`admin.php?mod=syscon`)** or during installation in `install.php`.
 
@@ -148,7 +148,7 @@ Open `http://localhost:8080/install.php` (or initialize via CLI: `cp data/config
 
 The `main` branch ships lean with 2 universal themes (`default`, `simple-modern`) and zero pre-installed plugins.
 
-* **Extra Themes** — **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)** branch: `retro-ikigai` (`ru` + `ja`), `retro-portal`, `foxy-blogfeed`. See **[docs/THEMES.md](docs/THEMES.md)**.
+* **Extra Themes** — **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)** branch: `retro-ikigai` (`ru`, `en`, `ja`), `retro-portal`, `foxy-blogfeed`. See **[docs/THEMES.md](docs/THEMES.md)**.
 * **Official Plugins** — **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** branch (`ru` + `en`):
   * `image-uploader` — WebP optimization, responsive `srcset`, 16:9 crop, EXIF strip, SVG block, API `upload_image`;
   * `audio-player` — HTML5 podcast player, `[audio]` shortcode, RSS `<enclosure>`, API `upload_audio`;

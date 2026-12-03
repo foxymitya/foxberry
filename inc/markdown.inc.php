@@ -245,13 +245,13 @@ function bz_markdown_toolbar_html(string $targetId): string
 {
     $id = bz_e($targetId);
     return '<div class="bz-md-bar" data-md-target="' . $id . '" style="display:flex;gap:.3rem;flex-wrap:wrap;margin:.3rem 0 .25rem">'
-        . '<button type="button" class="btn btn-sm btn-sec" data-md="bold" title="Жирный"><strong>B</strong></button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-md="italic" title="Курсив"><em>I</em></button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-md="h2" title="Заголовок H2">H2</button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-md="link" title="Ссылка">Link</button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-md="img" title="Картинка">Img</button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-md="quote" title="Цитата">Quote</button>'
-        . '<button type="button" class="btn btn-sm btn-sec" data-md="code" title="Код">Code</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-md="bold" title="' . bz_e_t('md.bold') . '" data-ph="' . bz_e_t('md.ph_bold') . '"><strong>B</strong></button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-md="italic" title="' . bz_e_t('md.italic') . '" data-ph="' . bz_e_t('md.ph_italic') . '"><em>I</em></button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-md="h2" title="' . bz_e_t('md.h2') . '" data-ph="' . bz_e_t('md.ph_h2') . '">H2</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-md="link" title="' . bz_e_t('md.link') . '" data-ph="' . bz_e_t('md.ph_link') . '">Link</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-md="img" title="' . bz_e_t('md.img') . '" data-ph="' . bz_e_t('md.ph_img') . '">Img</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-md="quote" title="' . bz_e_t('md.quote') . '" data-ph="' . bz_e_t('md.ph_quote') . '">Quote</button>'
+        . '<button type="button" class="btn btn-sm btn-sec" data-md="code" title="' . bz_e_t('md.code') . '" data-ph="' . bz_e_t('md.ph_code') . '">Code</button>'
         . '</div>';
 }
 
@@ -267,19 +267,20 @@ function bz_markdown_toolbar_script(): string
       var btn = e.target.closest('button[data-md]');
       if (!btn) return;
       var cmd = btn.getAttribute('data-md');
+      var ph = btn.getAttribute('data-ph') || 'text';
       var start = target.selectionStart || 0;
       var end = target.selectionEnd || 0;
       var sel = target.value.substring(start, end);
-      var before = '', after = '', placeholder = '';
-      if (cmd === 'bold') { before = '**'; after = '**'; placeholder = 'жирный текст'; }
-      else if (cmd === 'italic') { before = '*'; after = '*'; placeholder = 'курсив'; }
-      else if (cmd === 'h2') { before = '## '; after = ''; placeholder = 'Заголовок'; }
-      else if (cmd === 'link') { before = '['; after = '](https://example.com)'; placeholder = 'текст ссылки'; }
-      else if (cmd === 'img') { before = '!['; after = '](https://example.com/image.jpg)'; placeholder = 'описание'; }
-      else if (cmd === 'quote') { before = '> '; after = ''; placeholder = 'Цитата'; }
+      var before = '', after = '', placeholder = ph;
+      if (cmd === 'bold') { before = '**'; after = '**'; }
+      else if (cmd === 'italic') { before = '*'; after = '*'; }
+      else if (cmd === 'h2') { before = '## '; after = ''; }
+      else if (cmd === 'link') { before = '['; after = '](https://example.com)'; }
+      else if (cmd === 'img') { before = '!['; after = '](https://example.com/image.jpg)'; }
+      else if (cmd === 'quote') { before = '> '; after = ''; }
       else if (cmd === 'code') {
-        if (sel.indexOf('\n') !== -1) { before = "```\n"; after = "\n```"; placeholder = 'код'; }
-        else { before = '`'; after = '`'; placeholder = 'code'; }
+        if (sel.indexOf('\n') !== -1) { before = "```\n"; after = "\n```"; }
+        else { before = '`'; after = '`'; }
       }
       var inserted = before + (sel || placeholder) + after;
       target.value = target.value.substring(0, start) + inserted + target.value.substring(end);

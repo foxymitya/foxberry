@@ -16,14 +16,14 @@
 ### Added
 - **Система локализаций без внешних зависимостей (`inc/i18n.inc.php`, `lang/*.json`):**
   - Единое API переводов для ядра, тем и плагинов: `bz_locale()`, `bz_locale_meta()`, `bz_available_locales()`, `bz_t()`, `bz_e_t()`, `bz_pt()`, `bz_e_pt()`, `bz_plural()` (CLDR-плюрализация `one`/`few`/`many`/`other`), `bz_load_textdomain()` и автоопределение языка браузера `bz_detect_browser_locale()`.
-  - Полные словари ядра (`477` ключей) для **Русского (`ru`)**, **Английского (`en`)**, **Испанского (`es`)** и **Японского (`ja`)** языков + защита `lang/.htaccess`.
+  - Полные словари ядра (`526` ключей) для **Русского (`ru`)**, **Английского (`en`)**, **Испанского (`es`)** и **Японского (`ja`)** языков + защита `lang/.htaccess` (включая панель Markdown-редактора, сообщения бэкапов и автообновления).
   - Поддержка шаблонных тегов `{lang}`, `{dir}` и `{t:key}` в `.tpl` (с автоматическим поиском в `themes/<slug>/lang/<locale>.json` и фолбэком на ядро), а также локализованных описаний `name_i18n` / `description_i18n` в `theme.json` и `plugin.json`.
   - Переключатель языка на всех шагах браузерного установщика (`install.php`) с автоопределением `Accept-Language` и настройка **Язык интерфейса** в **Админка → Настройки (`inc/mod/syscon.mdu`)**.
   - CLI-валидатор и генератор шаблонов переводов **`tools/i18n_check.php`** (`--dir`, `--base`, `--scaffold=<code>`), встроенный в GitHub Actions CI (`.github/workflows/ci.yml`) вместе с i18n smoke-тестами.
   - Руководство по локализации ядра, тем и плагинов **[`docs/TRANSLATING.md`](docs/TRANSLATING.md)**.
 - **Локализация официальных модулей:**
   - **Базовые темы (`themes/default`, `themes/simple-modern`):** полная поддержка `ru`, `en`, `es`, `ja` (включая локализацию JS-спойлера `simple-modern` через `data-*` атрибуты).
-  - **Тема `retro-ikigai` (ветка `themes`):** добавлены словари `lang/ru.json` и `lang/ja.json` (`v1.1.0`).
+  - **Тема `retro-ikigai` (ветка `themes`):** добавлены словари `lang/ru.json`, `lang/en.json` и `lang/ja.json` (`v1.1.0`).
   - **Все 7 официальных плагинов (ветка `plugins`):** добавлены словари `lang/ru.json` и `lang/en.json` и `description_i18n` (`v1.1.0`).
 
 ### Changed
