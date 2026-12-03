@@ -39,6 +39,7 @@
 - **Безопасность JS-подтверждений (`inc/functions.inc.php`, `inc/mod/*.mdu`):** добавлен хелпер `bz_js_str()` (`json_encode` с `JSON_HEX_*` + `bz_e()`), переведены все 8 inline `confirm(...)` в 6 модулях админки (защита от поломки/инъекции апострофами в переводах и именах пользователей).
 - **Чистая установка и i18n-полировка (`data/config.example.php`, `install.php`, `inc/i18n.inc.php`, `inc/mod/syscon.mdu`, `inc/mod/editnews.mdu`, `print.php`, `show_news.php`, `api.php`, `inc/totp.inc.php`, `inc/backup.inc.php`, `inc/auth.inc.php`):** очищены русские дефолты `site_lock_*` для корректного фолбэка на `en`/`es`/`ja`; экранирован 404-вывод в `print.php`; добавлена whitelist-валидация `moderation_status` в `quick_status`; добавлены `bz_pick_i18n_field()`, `bz_e_plural()`, учёт весов `q=` в `Accept-Language` и санитизация локали в `bz_i18n_get_dict()`; удалены устаревшие в PHP 8.5 вызовы `curl_close()`; закрыт edge-case с `\\` в `bz_lock_logout`.
 - **Тема `retro-ikigai` (`themes` branch):** все строки в `assets/script.js` переведены на `data-*` атрибуты из `lang/{ru,en,ja}.json` и исправлен баг вывода `<strong>` в `textContent`.
+- **Страница печати и переключение языка (`print.php`, `inc/auth.inc.php`, `inc/mod/syscon.mdu`):** `bz_head_meta()` в `print.php` вынесен до вывода HTML и добавлена защита `!headers_sent()` в `bz_session_start()` (устранён PHP Warning `session_set_cookie_params()` при активных плагинах); добавлен PRG-редирект в `syscon.mdu` при смене языка для мгновенного обновления пунктов меню плагинов.
 
 ---
 

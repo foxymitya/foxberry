@@ -45,16 +45,26 @@
 
 | Базовая тема (`default`) | Современная тема (`simple-modern`) |
 | :---: | :---: |
-| ![Главная в теме default](docs/screenshots/home-default.png) | ![Главная в теме simple-modern](docs/screenshots/home-modern.png) |
+| ![Главная в теме default](docs/screenshots/ru/home-default.png) | ![Главная в теме simple-modern](docs/screenshots/ru/home-modern.png) |
 
 | Дашборд админки | Редактор постов (Markdown) |
 | :---: | :---: |
-| ![Дашборд Foxberry](docs/screenshots/admin-dashboard.png) | ![Редактор с Markdown-панелью](docs/screenshots/admin-editor.png) |
+| ![Дашборд Foxberry](docs/screenshots/ru/admin-dashboard.png) | ![Редактор с Markdown-панелью](docs/screenshots/ru/admin-editor.png) |
 
 <details>
-<summary>Фирменная страница 404</summary>
+<summary>Ещё скриншоты (Установщик, Локализация, Плагины, Retro Ikigai JA, 404)</summary>
 
-![Страница 404 Foxberry](docs/screenshots/page-404.png)
+| Мастер установки (4 языка) | Настройки и выбор языка |
+| :---: | :---: |
+| ![Мастер установки](docs/screenshots/ru/install-wizard.png) | ![Настройки Foxberry](docs/screenshots/ru/admin-settings.png) |
+
+| Тема Retro Ikigai (Японский `ja`) | Плагин статистики (`foxberry-stats`) |
+| :---: | :---: |
+| ![Retro Ikigai на японском](docs/screenshots/theme-retro-ikigai-ja.png) | ![Статистика Foxberry](docs/screenshots/ru/plugin-stats.png) |
+
+| Менеджер плагинов | Фирменная страница 404 |
+| :---: | :---: |
+| ![Плагины Foxberry](docs/screenshots/ru/admin-plugins.png) | ![Страница 404 Foxberry](docs/screenshots/ru/page-404.png) |
 
 </details>
 

@@ -8,7 +8,7 @@
 
 function bz_session_start(): void
 {
-    if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+    if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli' && !headers_sent()) {
         @ini_set('session.use_strict_mode', '1');
         $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443)

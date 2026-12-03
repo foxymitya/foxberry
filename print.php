@@ -32,13 +32,14 @@ $extSourceUrl = bz_safe_http_url((string) ($post['source_url'] ?? ''));
 $extSourceLabel = ($extSource !== '' || $extSourceUrl !== '') ? bz_source_label($extSource, $extSourceUrl) : '';
 $dateTs = (int) ($post['date'] ?? 0);
 $localeMeta = bz_locale_meta();
+$headMeta = bz_head_meta();
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo bz_e($localeMeta['html_lang']); ?>" dir="<?php echo bz_e($localeMeta['dir']); ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <?php echo bz_head_meta(); ?>
+    <?php echo $headMeta; ?>
     <title><?php echo bz_e($post['title'] ?? ''); ?> — <?php echo bz_e($siteTitle); ?> (<?php echo bz_e_t('print.badge'); ?>)</title>
     <style>
         body { font-family: Georgia, "Times New Roman", serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.65; color: #111; }

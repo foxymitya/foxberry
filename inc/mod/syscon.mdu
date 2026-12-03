@@ -13,6 +13,9 @@ if (!bz_can('manage_settings', null, $currentUser)) {
 
 $locales = bz_available_locales();
 $generatedApiToken = '';
+if (!empty($_GET['saved']) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    $flashSuccess = bz_t('settings.saved');
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'save_settings') {
     if (!bz_csrf_verify()) {
@@ -77,12 +80,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         $config['cache_ttl']        = max(10, min(86400, (int) ($_POST['cache_ttl'] ?? 600)));
         $config['backup_keep_last'] = max(0, min(200, (int) ($_POST['backup_keep_last'] ?? 15)));
 
+        $prevLang = bz_locale();
         if (bz_save_config($config)) {
             bz_set_locale($config['language']);
             bz_cache_clear();
             bz_audit_log('settings_update', 'Updated site settings (theme: ' . $config['theme'] . ', lang: ' . $config['language'] . ')', $currentUser);
             if ($apiTokenRotated !== '') {
                 bz_audit_log('api_token_rotate', $apiTokenRotated, $currentUser);
+            }
+            if ($config['language'] !== $prevLang && $generatedApiToken === '') {
+                bz_redirect(bz_url('admin.php', ['mod' => 'syscon', 'saved' => 1]));
             }
             $flashSuccess = bz_t('settings.saved');
         } else {

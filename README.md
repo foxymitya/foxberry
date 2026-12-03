@@ -52,9 +52,19 @@ Forked and reimagined from the classic **Strawberry 1.1.3 (CuteNews.RU)** engine
 | ![Foxberry Admin Dashboard](docs/screenshots/admin-dashboard.png) | ![Markdown editor toolbar](docs/screenshots/admin-editor.png) |
 
 <details>
-<summary>Custom 404 Page</summary>
+<summary>More screenshots (Installer, i18n, 2FA, Plugins, Retro Ikigai JA, 404)</summary>
 
-![Foxberry 404 Page](docs/screenshots/page-404.png)
+| 4-Step Browser Installer (4 languages) | Language & Site Settings |
+| :---: | :---: |
+| ![Installer Wizard](docs/screenshots/install-wizard.png) | ![Admin Settings](docs/screenshots/admin-settings.png) |
+
+| Retro Ikigai Theme (Japanese `ja`) | Official Plugins & Stats |
+| :---: | :---: |
+| ![Retro Ikigai in Japanese](docs/screenshots/theme-retro-ikigai-ja.png) | ![Foxberry Stats Plugin](docs/screenshots/plugin-stats.png) |
+
+| Local SVG 2FA Setup | Custom 404 Page |
+| :---: | :---: |
+| ![Local 2FA QR Setup](docs/screenshots/admin-2fa.png) | ![Foxberry 404 Page](docs/screenshots/page-404.png) |
 
 </details>
 
