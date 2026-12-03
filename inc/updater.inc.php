@@ -62,7 +62,7 @@ function bz_updater_http_get(string $url, int $timeout = 6): ?string
             $res = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $effUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-            curl_close($ch);
+            unset($ch);
             if (is_string($res) && $code >= 200 && $code < 300 && ($effUrl === '' || bz_updater_is_allowed_host($effUrl))) {
                 $raw = $res;
             }

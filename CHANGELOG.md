@@ -16,7 +16,7 @@
 ### Added
 - **Система локализаций без внешних зависимостей (`inc/i18n.inc.php`, `lang/*.json`):**
   - Единое API переводов для ядра, тем и плагинов: `bz_locale()`, `bz_locale_meta()`, `bz_available_locales()`, `bz_t()`, `bz_e_t()`, `bz_pt()`, `bz_e_pt()`, `bz_plural()` (CLDR-плюрализация `one`/`few`/`many`/`other`), `bz_load_textdomain()` и автоопределение языка браузера `bz_detect_browser_locale()`.
-  - Полные словари ядра (`526` ключей) для **Русского (`ru`)**, **Английского (`en`)**, **Испанского (`es`)** и **Японского (`ja`)** языков + защита `lang/.htaccess` (включая панель Markdown-редактора, сообщения бэкапов и автообновления).
+  - Полные словари ядра (`531` ключ) для **Русского (`ru`)**, **Английского (`en`)**, **Испанского (`es`)** и **Японского (`ja`)** языков + защита `lang/.htaccess` (включая панель Markdown-редактора, 2FA QR, сообщения бэкапов и автообновления).
   - Поддержка шаблонных тегов `{lang}`, `{dir}` и `{t:key}` в `.tpl` (с автоматическим поиском в `themes/<slug>/lang/<locale>.json` и фолбэком на ядро), а также локализованных описаний `name_i18n` / `description_i18n` в `theme.json` и `plugin.json`.
   - Переключатель языка на всех шагах браузерного установщика (`install.php`) с автоопределением `Accept-Language` и настройка **Язык интерфейса** в **Админка → Настройки (`inc/mod/syscon.mdu`)**.
   - CLI-валидатор и генератор шаблонов переводов **`tools/i18n_check.php`** (`--dir`, `--base`, `--scaffold=<code>`), встроенный в GitHub Actions CI (`.github/workflows/ci.yml`) вместе с i18n smoke-тестами.
@@ -31,6 +31,11 @@
   - `LICENSE` в `main`, `themes` и `plugins` переведён на официальный английский текст **GNU GPLv2** (FSF) с сохранением шапки копирайтов (`© 2006 GoodGirl` + `© 2026 foxymitya` в ядре; `© 2026 foxymitya` в темах и плагинах) для корректного распознавания лицензии на GitHub.
   - Основные `README.md` в ветках `main`, `themes` и `plugins` переведены на английский язык, русскоязычные версии вынесены в `README.ru.md` с переключателем `English · Русский` в шапке.
   - В `inc/updater.inc.php` добавлена директория `lang/` и корневые файлы `404.php`, `README.ru.md` в whitelist автообновления ядра; в `rss.php` добавлен динамический `<language>` и ключ кэша с учётом локали.
+
+### Fixed (QA Pre-Release Hardening)
+- **Безопасность JS-подтверждений (`inc/functions.inc.php`, `inc/mod/*.mdu`):** добавлен хелпер `bz_js_str()` (`json_encode` с `JSON_HEX_*` + `bz_e()`), переведены все 8 inline `confirm(...)` в 6 модулях админки (защита от поломки/инъекции апострофами в переводах и именах пользователей).
+- **Чистая установка и i18n-полировка (`data/config.example.php`, `install.php`, `inc/i18n.inc.php`, `inc/mod/syscon.mdu`, `inc/mod/editnews.mdu`, `print.php`, `show_news.php`, `api.php`, `inc/totp.inc.php`, `inc/backup.inc.php`, `inc/auth.inc.php`):** очищены русские дефолты `site_lock_*` для корректного фолбэка на `en`/`es`/`ja`; экранирован 404-вывод в `print.php`; добавлена whitelist-валидация `moderation_status` в `quick_status`; добавлены `bz_pick_i18n_field()`, `bz_e_plural()`, учёт весов `q=` в `Accept-Language` и санитизация локали в `bz_i18n_get_dict()`; удалены устаревшие в PHP 8.5 вызовы `curl_close()`; закрыт edge-case с `\\` в `bz_lock_logout`.
+- **Тема `retro-ikigai` (`themes` branch):** все строки в `assets/script.js` переведены на `data-*` атрибуты из `lang/{ru,en,ja}.json` и исправлен баг вывода `<strong>` в `textContent`.
 
 ---
 

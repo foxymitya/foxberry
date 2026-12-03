@@ -89,7 +89,7 @@ $canAutoUpdate = class_exists('ZipArchive') && is_writable(root_directory);
             <button type="submit" class="btn btn-sec"><?php echo bz_e_t('updates.check_now'); ?></button>
         </form>
         <?php if ($info['has_update'] && $canAutoUpdate && $info['zip_url'] !== ''): ?>
-            <form method="post" onsubmit="return confirm('<?php echo bz_e_t('updates.confirm_apply'); ?>')">
+            <form method="post" onsubmit="return confirm(<?php echo bz_js_str(bz_t('updates.confirm_apply')); ?>)">
                 <?php echo bz_csrf_field(); ?>
                 <input type="hidden" name="action" value="apply_update">
                 <button type="submit" class="btn <?php echo $info['is_critical'] ? 'btn-danger' : ''; ?>">

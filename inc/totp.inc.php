@@ -182,7 +182,8 @@ function bz_qr_render_svg(string $data, int $pixelSize = 200): string
 {
     $matrix = bz_qr_encode_matrix($data);
     if ($matrix === null) {
-        return '<div class="bz-muted">QR-код недоступен для такой длины строки — используйте текстовый ключ ниже.</div>';
+        $errMsg = function_exists('bz_e_t') ? bz_e_t('totp.qr_too_long') : 'QR code unavailable — use the secret key below.';
+        return '<div class="bz-muted">' . $errMsg . '</div>';
     }
 
     $n = count($matrix);
@@ -200,9 +201,10 @@ function bz_qr_render_svg(string $data, int $pixelSize = 200): string
         }
     }
 
+    $ariaLabel = function_exists('bz_e_t') ? bz_e_t('totp.qr_aria') : '2FA QR code';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $dim . ' ' . $dim . '"'
         . ' width="' . $pixelSize . '" height="' . $pixelSize . '" shape-rendering="crispEdges"'
-        . ' role="img" aria-label="QR-код для 2FA">'
+        . ' role="img" aria-label="' . $ariaLabel . '">'
         . '<rect width="' . $dim . '" height="' . $dim . '" fill="#ffffff"/>'
         . '<g fill="#0f172a">' . $rects . '</g>'
         . '</svg>';

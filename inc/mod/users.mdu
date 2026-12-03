@@ -261,7 +261,7 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
                 <label><?php echo bz_e_t('users.current_password'); ?> *<input type="password" name="confirm_password" required autocomplete="current-password"></label>
                 <label><?php echo bz_e_t('users.totp_6digit'); ?> *<input type="text" name="confirm_totp" required inputmode="numeric" pattern="[0-9]{6}" placeholder="123456"></label>
             </div>
-            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('<?php echo bz_e_t('users.confirm_disable_2fa'); ?>')"><?php echo bz_e_t('users.disable_2fa'); ?></button>
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm(<?php echo bz_js_str(bz_t('users.confirm_disable_2fa')); ?>)"><?php echo bz_e_t('users.disable_2fa'); ?></button>
         </form>
     <?php elseif ($setupSecret !== ''):
         $issuer = (string) bz_config('site_title', 'Foxberry');
@@ -374,7 +374,7 @@ $recoveryLeft = is_array($currentUser['totp_recovery_hashes'] ?? null) ? count($
                 <td><?php echo bz_e(bz_format_date($u['last_visit'] ?? 0)); ?></td>
                 <td>
                     <?php if ($canModify): ?>
-                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('users.confirm_delete', ['user' => (string) ($u['username'] ?? '')]); ?>')">
+                        <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('users.confirm_delete', ['user' => (string) ($u['username'] ?? '')])); ?>)">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="delete_user">
                             <input type="hidden" name="target_id" value="<?php echo $uId; ?>">

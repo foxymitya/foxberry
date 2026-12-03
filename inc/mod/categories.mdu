@@ -86,7 +86,7 @@ $cats = $sql->select(['table' => 'categories', 'orderby' => ['id', 'ASC']]);
                 <td><code><?php echo bz_e($c['url'] ?? ''); ?></code></td>
                 <td><?php echo bz_e($c['description'] ?? ''); ?></td>
                 <td>
-                    <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('categories.confirm_delete'); ?>')">
+                    <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('categories.confirm_delete')); ?>)">
                         <?php echo bz_csrf_field(); ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="id" value="<?php echo (int) ($c['id'] ?? 0); ?>">

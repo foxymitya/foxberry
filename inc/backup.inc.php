@@ -330,6 +330,6 @@ function bz_backup_restore(string $filename): array
         'ok'              => $restored > 0,
         'restored_tables' => $restored,
         'pre_backup'      => $preName,
-        'error'           => $restored > 0 ? '' : 'Не удалось записать таблицы БД.',
+        'error'           => $restored > 0 ? '' : bz_t('backup.err_write_tables'),
     ];
 }

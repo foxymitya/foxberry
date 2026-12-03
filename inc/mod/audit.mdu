@@ -95,7 +95,7 @@ $rows = array_slice($filtered, ($page - 1) * $perPage, $perPage);
                 <tr>
                     <td style="white-space:nowrap"><?php echo bz_e(bz_format_date($r['date'] ?? 0)); ?></td>
                     <td style="white-space:nowrap">
-                        <strong><?php echo bz_e($r['username'] ?? 'guest'); ?></strong>
+                        <strong><?php echo bz_e($r['username'] ?? bz_t('role.guest')); ?></strong>
                         <?php if ((int) ($r['role'] ?? 0) > 0): ?>
                             <span class="badge"><?php echo bz_e(bz_role_label((int) $r['role'])); ?></span>
                         <?php endif; ?>

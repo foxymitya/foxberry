@@ -109,13 +109,13 @@ $keepLast = (int) bz_config('backup_keep_last', 15);
                     <td><span class="badge"><?php echo bz_e(strtoupper($b['type'])); ?></span></td>
                     <td style="white-space:nowrap">
                         <a class="btn btn-sm btn-sec" href="admin.php?mod=backup&download=<?php echo rawurlencode($b['filename']); ?>"><?php echo bz_e_t('common.download'); ?></a>
-                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('backup.confirm_restore', ['file' => $b['filename']]); ?>')">
+                        <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('backup.confirm_restore', ['file' => $b['filename']])); ?>)">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="backup_restore">
                             <input type="hidden" name="filename" value="<?php echo bz_e($b['filename']); ?>">
                             <button type="submit" class="btn btn-sm"><?php echo bz_e_t('backup.restore_btn'); ?></button>
                         </form>
-                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('backup.confirm_delete', ['file' => $b['filename']]); ?>')">
+                        <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('backup.confirm_delete', ['file' => $b['filename']])); ?>)">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="backup_delete">
                             <input type="hidden" name="filename" value="<?php echo bz_e($b['filename']); ?>">

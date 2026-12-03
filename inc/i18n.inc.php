@@ -119,12 +119,28 @@ function bz_detect_browser_locale(string $fallback = 'ru'): string
     $available = bz_available_locales();
     $header = (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
     if ($header !== '') {
-        $parts = explode(',', $header);
-        foreach ($parts as $part) {
-            $tag = strtolower(trim(explode(';', $part)[0]));
-            if ($tag === '') {
+        $candidates = [];
+        foreach (explode(',', $header) as $idx => $part) {
+            $segs = explode(';', trim($part));
+            $tag = strtolower(trim((string) ($segs[0] ?? '')));
+            if ($tag === '' || $tag === '*') {
                 continue;
             }
+            $q = 1.0;
+            for ($i = 1, $n = count($segs); $i < $n; $i++) {
+                $param = trim($segs[$i]);
+                if (stripos($param, 'q=') === 0) {
+                    $q = (float) substr($param, 2);
+                }
+            }
+            if ($q <= 0.0) {
+                continue;
+            }
+            $candidates[] = ['tag' => $tag, 'q' => $q, 'idx' => $idx];
+        }
+        usort($candidates, static fn(array $a, array $b): int => ($b['q'] <=> $a['q']) ?: ($a['idx'] <=> $b['idx']));
+        foreach ($candidates as $c) {
+            $tag = $c['tag'];
             if (isset($available[$tag])) {
                 return $tag;
             }
@@ -179,6 +195,10 @@ function bz_load_textdomain(string $domain, string $dir): void
  */
 function bz_i18n_get_dict(string $domain, string $locale): array
 {
+    $locale = bz_sanitize_locale($locale);
+    if ($locale === '') {
+        return [];
+    }
     if (isset($GLOBALS['bz_i18n']['domains'][$domain][$locale])) {
         return $GLOBALS['bz_i18n']['domains'][$domain][$locale];
     }
@@ -317,42 +337,61 @@ function bz_plural_category(int $count, ?string $locale = null): string
 }
 
 /**
- * Перевод с учётом множественного числа: ищет <key>.<category> -> <key>.other -> <key>.many -> <key>.
+ * Выбирает локализованное значение из карты вида ["en" => "...", "ru" => "..."] по цепочке фолбэков.
+ */
+function bz_pick_i18n_field(array $map, string $fallback = ''): string
+{
+    foreach (bz_i18n_fallback_chain(bz_locale()) as $loc) {
+        if (isset($map[$loc]) && is_string($map[$loc]) && trim($map[$loc]) !== '') {
+            return $map[$loc];
+        }
+    }
+    return $fallback;
+}
+
+/**
+ * Перевод с учётом множественного числа: сначала перебирает локали из fallback-цепочки, внутри — категории CLDR.
  *
  * @param array<string, string|int|float> $params
  */
 function bz_plural(string $key, int $count, array $params = [], ?string $domain = null): string
 {
     $params['count'] = $count;
-    $cat = bz_plural_category($count);
-    $candidates = array_values(array_unique([
-        $key . '.' . $cat,
-        $key . '.other',
-        $key . '.many',
-        $key,
-    ]));
-
     $locale = bz_locale();
     $chain = bz_i18n_fallback_chain($locale);
+    $domainsToCheck = ($domain !== null && $domain !== '' && $domain !== 'core')
+        ? [$domain, 'core']
+        : ['core'];
 
-    foreach ($candidates as $cand) {
-        if ($domain !== null && $domain !== '' && $domain !== 'core') {
-            foreach ($chain as $loc) {
-                $dict = bz_i18n_get_dict($domain, $loc);
-                if (array_key_exists($cand, $dict)) {
-                    return bz_t($cand, $params, $domain);
-                }
-            }
-        }
+    foreach ($domainsToCheck as $dom) {
         foreach ($chain as $loc) {
-            $dict = bz_i18n_get_dict('core', $loc);
-            if (array_key_exists($cand, $dict)) {
-                return bz_t($cand, $params, 'core');
+            $dict = bz_i18n_get_dict($dom, $loc);
+            if (empty($dict)) {
+                continue;
+            }
+            $cat = bz_plural_category($count, $loc);
+            foreach (array_unique([$key . '.' . $cat, $key . '.other', $key . '.many', $key]) as $cand) {
+                if (array_key_exists($cand, $dict)) {
+                    $text = $dict[$cand];
+                    $replace = [];
+                    foreach ($params as $pKey => $pVal) {
+                        $replace['{' . $pKey . '}'] = (string) $pVal;
+                    }
+                    return strtr($text, $replace);
+                }
             }
         }
     }
 
     return bz_t($key, $params, $domain);
+}
+
+/**
+ * @param array<string, string|int|float> $params
+ */
+function bz_e_plural(string $key, int $count, array $params = [], ?string $domain = null): string
+{
+    return bz_e(bz_plural($key, $count, $params, $domain));
 }
 
 /**

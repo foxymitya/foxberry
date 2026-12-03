@@ -91,7 +91,7 @@ function bz_captcha_http_post(string $url, array $fields): ?array
                 CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
             ]);
             $raw = curl_exec($ch);
-            curl_close($ch);
+            unset($ch);
         }
     }
 

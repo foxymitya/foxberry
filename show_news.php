@@ -35,7 +35,7 @@ if ($reqId > 0) {
             '{comment-form}' => bz_render_comment_form($reqId),
         ]);
     } else {
-        echo '<div class="bz-empty">Запись не найдена.</div>';
+        echo '<div class="bz-empty">' . bz_e_t('error.post_not_found') . '</div>';
     }
 } else {
     $res = bz_query_posts([

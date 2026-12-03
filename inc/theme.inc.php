@@ -56,13 +56,12 @@ function bz_list_themes(): array
                 $meta = array_merge($meta, $parsed);
                 $meta['slug'] = $entry;
                 $meta['path'] = $dir;
-                if (function_exists('bz_locale')) {
-                    $loc = bz_locale();
+                if (function_exists('bz_pick_i18n_field')) {
                     if (is_array($parsed['name_i18n'] ?? null)) {
-                        $meta['name'] = (string) ($parsed['name_i18n'][$loc] ?? $parsed['name_i18n']['en'] ?? $meta['name']);
+                        $meta['name'] = bz_pick_i18n_field($parsed['name_i18n'], (string) $meta['name']);
                     }
                     if (is_array($parsed['description_i18n'] ?? null)) {
-                        $meta['description'] = (string) ($parsed['description_i18n'][$loc] ?? $parsed['description_i18n']['en'] ?? $meta['description']);
+                        $meta['description'] = bz_pick_i18n_field($parsed['description_i18n'], (string) $meta['description']);
                     }
                 }
             }

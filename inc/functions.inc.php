@@ -12,6 +12,12 @@ function bz_e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function bz_js_str(mixed $value): string
+{
+    $json = json_encode((string) $value, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+    return bz_e($json !== false ? $json : '""');
+}
+
 function bz_safe_http_url(string $url): string
 {
     $u = trim($url);

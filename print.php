@@ -16,7 +16,7 @@ $postId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
 if (empty($res['posts'])) {
     http_response_code(404);
-    exit(bz_t('error.post_not_found'));
+    exit(bz_e_t('error.post_not_found'));
 }
 
 $post = $res['posts'][0];

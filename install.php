@@ -177,14 +177,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
             } elseif ($pass1 !== $pass2) {
                 $error = bz_t('install.err_password_mismatch');
             } else {
+                bz_set_locale($selectedLang);
                 $selectedMeta = bz_locale_meta($selectedLang);
                 $newCfg = $config;
                 $newCfg['site_title']       = $siteTitle;
+                $newCfg['site_subtitle']    = bz_t('install.default_site_subtitle');
                 $newCfg['site_description'] = $siteDesc;
                 $newCfg['language']         = $selectedLang;
                 $newCfg['date_format']      = $selectedMeta['date_format'];
                 $newCfg['theme']            = $themeSlug;
                 $newCfg['noindex_enabled']  = $noindex;
+                $newCfg['site_lock_title']  = '';
+                $newCfg['site_lock_message'] = '';
+                $newCfg['sources_map']      = [
+                    'manual' => bz_t('install.default_source_manual'),
+                    'api'    => 'API',
+                ];
 
                 if (!bz_save_config($newCfg)) {
                     $error = bz_t('install.err_config_write');

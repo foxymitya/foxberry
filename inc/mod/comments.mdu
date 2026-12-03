@@ -77,7 +77,7 @@ $comments = array_slice($allComments, ($curPage - 1) * $perPage, $perPage);
                         <input type="hidden" name="approved" value="<?php echo $ok ? 0 : 1; ?>">
                         <button type="submit" class="btn btn-sm btn-sec"><?php echo $ok ? bz_e_t('common.hide') : bz_e_t('common.approve'); ?></button>
                     </form>
-                    <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('comments.confirm_delete'); ?>')">
+                    <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('comments.confirm_delete')); ?>)">
                         <?php echo bz_csrf_field(); ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="id" value="<?php echo $cid; ?>">

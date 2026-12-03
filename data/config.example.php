@@ -10,8 +10,8 @@
 return [
     // Основные настройки сайта
     'site_title'       => 'Foxberry',
-    'site_subtitle'    => 'Олдскульный flat-file блог на PHP 8',
-    'site_description' => 'Архивный блог и дневник без СУБД',
+    'site_subtitle'    => '',
+    'site_description' => '',
     'site_url'         => '', // Например: https://example.com (без завершающего слэша)
     'language'         => 'ru', // Язык интерфейса из lang/<locale>.json (ru, en, es, ja и др.)
     'charset'          => 'UTF-8',
@@ -46,8 +46,8 @@ return [
     'noindex_enabled'         => false,
     'site_lock_enabled'       => false,
     'site_lock_password_hash' => '', // Хэш пароля (password_hash), задаётся в админке
-    'site_lock_title'         => 'Доступ ограничен',
-    'site_lock_message'       => 'Сайт закрыт на технические работы или доступен только по паролю.',
+    'site_lock_title'         => '',
+    'site_lock_message'       => '',
 
     // REST JSON API (api.php)
     'api_enabled'             => false,
@@ -68,7 +68,7 @@ return [
 
     // Опциональная карта подписей для машинных ключей источников (обратная совместимость с архивами/API)
     'sources_map' => [
-        'manual' => 'Блог',
+        'manual' => 'Blog',
         'api'    => 'API',
     ],
 ];

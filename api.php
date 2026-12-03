@@ -240,7 +240,7 @@ if ($action === 'create_post') {
     }
     if ($title === '') {
         $plain = trim((string) preg_replace('/\s+/u', ' ', strip_tags($short)));
-        $title = mb_substr($plain, 0, 72, 'UTF-8') ?: 'Новая запись';
+        $title = mb_substr($plain, 0, 72, 'UTF-8') ?: bz_t('post.untitled');
     }
 
     $format = strtolower(trim((string) ($data['format'] ?? 'markdown')));

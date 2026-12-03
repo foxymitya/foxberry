@@ -502,7 +502,7 @@ function bz_enforce_site_lock(bool $isFeed = false): void
         $cleanUri = preg_replace('/([?&])bz_lock_logout=[^&]*(&?)/', '$1', $uri);
         $cleanUri = rtrim((string) $cleanUri, '?&');
         // Защита от protocol-relative open redirect (//evil.example/)
-        if ($cleanUri === '' || str_starts_with($cleanUri, '//') || !str_starts_with($cleanUri, '/')) {
+        if ($cleanUri === '' || str_starts_with($cleanUri, '//') || !str_starts_with($cleanUri, '/') || str_contains($cleanUri, '\\')) {
             $cleanUri = bz_url('index.php');
         }
         bz_redirect($cleanUri);

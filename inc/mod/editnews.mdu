@@ -43,7 +43,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if ($targetPost === null || !bz_can('edit_post', $targetPost, $currentUser)) {
                 $flashError = bz_t('posts.no_edit_permission');
             } else {
-                $st = (string) ($_POST['moderation_status'] ?? 'approved');
+                $rawSt = (string) ($_POST['moderation_status'] ?? 'approved');
+                $st = in_array($rawSt, ['approved', 'edited', 'pending', 'hidden'], true) ? $rawSt : 'approved';
                 $hidden = ($st === 'hidden' || $st === 'pending') ? 1 : 0;
                 $sql->update([
                     'table'  => 'news',
@@ -306,7 +307,7 @@ if ($editId > 0) {
                             <button type="submit" class="btn btn-sm btn-sec"><?php echo $st === 'approved' ? bz_e_t('common.hide') : bz_e_t('common.approve'); ?></button>
                         </form>
                         <?php if (bz_can('delete_post', $p, $currentUser)): ?>
-                        <form method="post" style="display:inline" onsubmit="return confirm('<?php echo bz_e_t('posts.confirm_delete', ['id' => $pid]); ?>')">
+                        <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('posts.confirm_delete', ['id' => $pid])); ?>)">
                             <?php echo bz_csrf_field(); ?>
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="id" value="<?php echo $pid; ?>">
