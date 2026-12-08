@@ -320,9 +320,9 @@ foreach ($menuItems as $it) {
                             <input type="checkbox" name="items[<?php echo bz_e($id); ?>][enabled]" value="1" style="width:auto" <?php echo !empty($it['enabled']) ? 'checked' : ''; ?>>
                         </td>
                         <td style="white-space:nowrap;text-align:right">
-                            <button type="submit" name="move_up" value="<?php echo bz_e($id); ?>" class="btn btn-sm btn-sec" title="<?php echo bz_e_t('menu.move_up'); ?>" <?php echo $idx === 0 ? 'disabled' : ''; ?>>&uarr;</button>
-                            <button type="submit" name="move_down" value="<?php echo bz_e($id); ?>" class="btn btn-sm btn-sec" title="<?php echo bz_e_t('menu.move_down'); ?>" <?php echo $idx === $totalItems - 1 ? 'disabled' : ''; ?>>&darr;</button>
-                            <button type="submit" name="delete_item" value="<?php echo bz_e($id); ?>" class="btn btn-sm btn-danger" onclick="return confirm(<?php echo bz_js_str(bz_t('menu.confirm_delete')); ?>)"><?php echo bz_e_t('common.delete'); ?></button>
+                            <button type="submit" name="move_up" value="<?php echo bz_e($id); ?>" formnovalidate class="btn btn-sm btn-sec" title="<?php echo bz_e_t('menu.move_up'); ?>" <?php echo $idx === 0 ? 'disabled' : ''; ?>>&uarr;</button>
+                            <button type="submit" name="move_down" value="<?php echo bz_e($id); ?>" formnovalidate class="btn btn-sm btn-sec" title="<?php echo bz_e_t('menu.move_down'); ?>" <?php echo $idx === $totalItems - 1 ? 'disabled' : ''; ?>>&darr;</button>
+                            <button type="submit" name="delete_item" value="<?php echo bz_e($id); ?>" formnovalidate class="btn btn-sm btn-danger" onclick="return confirm(<?php echo bz_js_str(bz_t('menu.confirm_delete')); ?>)"><?php echo bz_e_t('common.delete'); ?></button>
                         </td>
                     </tr>
                 <?php endforeach; ?>
