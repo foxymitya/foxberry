@@ -15,10 +15,10 @@
   <a href="#ключевые-особенности">Возможности</a> &middot;
   <a href="#локализация-i18n">Локализация</a> &middot;
   <a href="#rest-json-api-apiphp">REST API</a> &middot;
-  <a href="docs/THEMES.md">Создание тем</a> &middot;
-  <a href="docs/PLUGINS.md">Разработка плагинов</a> &middot;
-  <a href="docs/TRANSLATING.md">Переводы</a> &middot;
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="docs/THEMES.ru.md">Создание тем</a> &middot;
+  <a href="docs/PLUGINS.ru.md">Разработка плагинов</a> &middot;
+  <a href="docs/TRANSLATING.ru.md">Переводы</a> &middot;
+  <a href="CHANGELOG.ru.md">Changelog</a>
 </p>
 
 **Foxberry** — модернизированный легковесный **flat-file PHP 8.x** движок для блогов и цифровых архивов без требования к MySQL/СУБД и Composer.
@@ -39,7 +39,7 @@
 * [Обновления и Critical Updates](#обновления-и-critical-updates)
 * [Импорт архива через CLI](#импорт-архива-через-cli)
 * [Структура проекта](#структура-проекта)
-* **Документация разработчика:** [Создание тем (`docs/THEMES.md`)](docs/THEMES.md) · [Разработка плагинов (`docs/PLUGINS.md`)](docs/PLUGINS.md) · [Переводы (`docs/TRANSLATING.md`)](docs/TRANSLATING.md) · [История изменений (`CHANGELOG.md`)](CHANGELOG.md)
+* **Документация разработчика:** [Создание тем (`docs/THEMES.ru.md`)](docs/THEMES.ru.md) · [Разработка плагинов (`docs/PLUGINS.ru.md`)](docs/PLUGINS.ru.md) · [Переводы (`docs/TRANSLATING.ru.md`)](docs/TRANSLATING.ru.md) · [История изменений (`CHANGELOG.ru.md`)](CHANGELOG.ru.md)
 
 ## Скриншоты
 
@@ -105,7 +105,7 @@
 
 Переключить язык сайта и админки можно в **Админка → Настройки (`admin.php?mod=syscon`)** или прямо на первом экране установщика `install.php`.
 
-Хотите добавить свой язык? См. руководство **[docs/TRANSLATING.md](docs/TRANSLATING.md)** и CLI-инструмент `php tools/i18n_check.php --scaffold=<code>`.
+Хотите добавить свой язык? См. руководство **[docs/TRANSLATING.ru.md](docs/TRANSLATING.ru.md)** и CLI-инструмент `php tools/i18n_check.php --scaffold=<code>`.
 
 ## Приватный режим, техработы и `noindex`
 
@@ -141,8 +141,8 @@ php -S localhost:8080
 
 ## Дополнительные темы и плагины
 
-* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai` (`ru`, `en`, `ja`), `retro-portal`, `foxy-blogfeed`. См. **[docs/THEMES.md](docs/THEMES.md)**.
-* **Официальные плагины** — ветка **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** (`ru` + `en`): `image-uploader`, `audio-player`, `author-note`, `analytics`, `blog-importer`, `foxberry-stats`, `sharing-is-caring`. См. **[docs/PLUGINS.md](docs/PLUGINS.md)**.
+* **Дополнительные темы** — ветка **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)**: `retro-ikigai` (`ru`, `en`, `ja`), `retro-portal`, `foxy-blogfeed`. См. **[docs/THEMES.ru.md](docs/THEMES.ru.md)**.
+* **Официальные плагины** — ветка **[`plugins`](https://github.com/foxymitya/foxberry/tree/plugins)** (`ru` + `en`): `image-uploader`, `audio-player`, `author-note`, `analytics`, `blog-importer`, `foxberry-stats`, `sharing-is-caring`. См. **[docs/PLUGINS.ru.md](docs/PLUGINS.ru.md)**.
 
 ## Обновления и Critical Updates
 

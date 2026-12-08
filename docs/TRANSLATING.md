@@ -1,3 +1,15 @@
+<p>
+  <strong>🌐 English</strong> &middot; <a href="TRANSLATING.ru.md">Русский</a>
+</p>
+
+<p>
+  <a href="../README.md">&larr; Foxberry Overview</a> &middot;
+  <a href="THEMES.md">Themes Guide</a> &middot;
+  <a href="PLUGINS.md">Plugins Guide</a> &middot;
+  <strong>Translating (i18n)</strong> &middot;
+  <a href="../CHANGELOG.md">Changelog</a>
+</p>
+
 # Translating Foxberry (i18n Guide)
 
 Foxberry `v1.1.0+` includes a zero-dependency UTF-8 JSON localization system (`inc/i18n.inc.php`) covering the core, themes, and plugins.

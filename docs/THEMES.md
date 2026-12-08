@@ -1,53 +1,57 @@
 <p>
-  <a href="../README.md">&larr; Обзор Foxberry</a> &middot;
-  <strong>Создание тем</strong> &middot;
-  <a href="PLUGINS.md">Разработка плагинов</a> &middot;
-  <a href="TRANSLATING.md">Локализация (i18n)</a> &middot;
-  <a href="../CHANGELOG.md">Changelog</a> &middot;
-  <a href="https://github.com/foxymitya/foxberry/tree/themes">Каталог тем &nearr;</a>
+  <strong>🌐 English</strong> &middot; <a href="THEMES.ru.md">Русский</a>
 </p>
 
-# Руководство по созданию тем для Foxberry
+<p>
+  <a href="../README.md">&larr; Foxberry Overview</a> &middot;
+  <strong>Themes Guide</strong> &middot;
+  <a href="PLUGINS.md">Plugins Guide</a> &middot;
+  <a href="TRANSLATING.md">Translating (i18n)</a> &middot;
+  <a href="../CHANGELOG.md">Changelog</a> &middot;
+  <a href="https://github.com/foxymitya/foxberry/tree/themes">Themes Catalog &nearr;</a>
+</p>
 
-## Содержание
+# Foxberry Theme Development Guide
 
-1. [Структура папки темы](#1-структура-папки-темы)
-2. [Манифест `theme.json`](#2-манифест-themejson)
-3. [Справочник шаблонов и тегов](#3-справочник-шаблонов-и-тегов)
-   * [Общий каркас `layout.tpl`](#31-общий-каркас-layouttpl)
-   * [Карточка поста (`active.tpl`) и полная запись (`full.tpl`)](#32-карточка-поста-activetpl-и-полная-запись-fulltpl)
-   * [Шаблон комментария (`comment.tpl`)](#33-шаблон-комментария-commenttpl)
-   * [Сайдбар (`sidebar.tpl`)](#34-сайдбар-sidebartpl)
-   * [Кастомная страница 404 (`404.tpl`)](#35-кастомная-страница-404-404tpl-опционально)
-4. [Системные CSS-классы движка](#4-системные-css-классы-движка)
-5. [Создание своей темы за 5 минут](#5-создание-своей-темы-за-5-минут)
+## Table of Contents
 
-Темы в **Foxberry** устроены максимально просто — в лучших традициях классических flat-file CMS (CuteNews / Strawberry): чистый HTML с понятными шаблонными тегами `{...}` и условными блоками `[...]...[/...]`, без Twig, Blade и сборщиков.
+1. [Theme Folder Structure](#1-theme-folder-structure)
+2. [`theme.json` Manifest](#2-themejson-manifest)
+3. [Templates & Tags Reference](#3-templates--tags-reference)
+   * [Main Layout (`layout.tpl`)](#31-main-layout-layouttpl)
+   * [Post Card (`active.tpl`) & Full Post (`full.tpl`)](#32-post-card-activetpl--full-post-fulltpl)
+   * [Comment Template (`comment.tpl`)](#33-comment-template-commenttpl)
+   * [Sidebar (`sidebar.tpl`)](#34-sidebar-sidebartpl)
+   * [Custom 404 Page (`404.tpl`)](#35-custom-404-page-404tpl-optional)
+4. [Built-in Engine CSS Classes](#4-built-in-engine-css-classes)
+5. [Build Your Own Theme in 5 Minutes](#5-build-your-own-theme-in-5-minutes)
 
-Любая тема живёт в своей самодостаточной папке `themes/<slug>/`. Чтобы установить новую тему, достаточно скопировать её папку в `themes/` и активировать в **Админка → Темы оформления** (или прописать `'theme' => '<slug>'` в `data/config.php`).
+Themes in **Foxberry** follow the classic flat-file CMS tradition (CuteNews / Strawberry): plain HTML templates with intuitive `{...}` tags and `[...]...[/...]` conditional blocks — no Twig, no Blade, no build step.
+
+Every theme lives in its own self-contained folder `themes/<slug>/`. Install a theme by copying its folder into `themes/` or installing it directly from the built-in catalog in **Admin → Themes**.
 
 ---
 
-## 1. Структура папки темы
+## 1. Theme Folder Structure
 
 ```text
 themes/
 └── my-theme/
-    ├── theme.json      # Метаданные темы (обязательно)
-    ├── layout.tpl      # Общий HTML-каркас страницы (обязательно)
-    ├── active.tpl      # Карточка записи в ленте (обязательно)
-    ├── full.tpl        # Полная страница записи + комментарии (обязательно)
-    ├── comment.tpl     # Шаблон одного комментария (обязательно)
-    ├── sidebar.tpl     # Сайдбар с виджетами (опционально)
-    ├── page.tpl        # Отдельная страница ?p=<slug> (опционально; если нет — встроенный шаблон)
-    ├── 404.tpl         # Кастомная страница 404 (опционально; если нет — используется встроенная)
-    ├── style.css       # Стили темы
-    └── assets/         # Картинки, шрифты, JS-скрипты темы (опционально)
+    ├── theme.json      # Theme metadata (required)
+    ├── layout.tpl      # Global HTML shell (required)
+    ├── active.tpl      # Post card in the feed (required)
+    ├── full.tpl        # Full post page + comments (required)
+    ├── comment.tpl     # Single comment template (required)
+    ├── sidebar.tpl     # Sidebar widgets (optional)
+    ├── page.tpl        # Standalone page ?p=<slug> (optional; falls back to built-in layout)
+    ├── 404.tpl         # Custom 404 page (optional; falls back to built-in 404)
+    ├── style.css       # Theme stylesheet
+    └── assets/         # Images, fonts, theme JS (optional)
 ```
 
 ---
 
-## 2. Манифест `theme.json`
+## 2. `theme.json` Manifest
 
 ```json
 {
@@ -55,150 +59,154 @@ themes/
   "slug": "my-theme",
   "version": "1.0.0",
   "author": "your-nickname",
-  "description": "Короткое описание темы для менеджера тем в админке.",
+  "description": "Short theme description shown in Admin → Themes.",
   "license": "GPL-2.0-or-later"
 }
 ```
 
-- `slug` должен совпадать с именем папки (`themes/my-theme/`), только `a-z`, `0-9`, `-`, `_`.
+- `slug` must match the directory name (`themes/my-theme/`) and contain only `a-z`, `0-9`, `-`, `_`.
 
 ---
 
-## 3. Справочник шаблонов и тегов
+## 3. Templates & Tags Reference
 
-### 3.1. Общий каркас `layout.tpl`
+### 3.1. Main Layout (`layout.tpl`)
 
-Оборачивает любую публичную страницу сайта (ленту, полную запись, поиск, 404).
+Wraps every public page (feed, full post, standalone page, search, 404).
 
-| Тег | Описание |
+| Tag | Description |
 | :--- | :--- |
-| `{lang}` | HTML-код активного языка из `lang/<locale>.json` (для `<html lang="{lang}" dir="{dir}">`) |
-| `{dir}` | Направление текста (`ltr` или `rtl`) |
-| `{t:key}` | Локализованная строка из `themes/<slug>/lang/<locale>.json` с авто-фолбэком на ядро (см. [TRANSLATING.md](TRANSLATING.md)) |
-| `{site-title}` | Название сайта из настроек |
-| `{site-description}` | Подзаголовок / описание сайта |
-| `{page-title}` | Заголовок текущей страницы (для `<title>`) |
-| `{head}` | Системные мета-теги (`noindex`, если включён) + CSS/JS активных плагинов (`head_html`) |
-| `{home-url}` | URL главной страницы (`index.php`) |
-| `{pages-nav}` | Ссылки на отдельные страницы, отмеченные для показа в меню (`<a class="bz-nav-page">...</a>`). Также доступны `{pages-nav:my-class}` (свой CSS-класс ссылки) и `{pages-nav-li}` (`<li><a>...</a></li>`) |
-| `{rss-url}` | URL RSS 2.0 фида (`rss.php`) |
-| `{admin-url}` | URL админ-панели (`admin.php`) |
-| `{theme-url}` | Базовый URL папки текущей темы (для подключения `{theme-url}/style.css` и `{theme-url}/assets/...`) |
-| `{content}` | Основной контент (лента `active.tpl` + пагинация, полная запись `full.tpl` или `404.tpl`) |
-| `{sidebar}` | Отрендеренный `sidebar.tpl` |
-| `{powered-by}` | Строка атрибуции Foxberry |
+| `{lang}` | Active HTML language code from `lang/<locale>.json` (for `<html lang="{lang}" dir="{dir}">`) |
+| `{dir}` | Text direction (`ltr` or `rtl`) |
+| `{t:key}` | Localized string from `themes/<slug>/lang/<locale>.json` with core fallback (see [TRANSLATING.md](TRANSLATING.md)) |
+| `{site-title}` | Site title from settings |
+| `{site-subtitle}` | Site subtitle |
+| `{site-description}` | Site meta description |
+| `{page-title}` | Current page title (for `<title>`) |
+| `{head}` | System meta tags (`noindex` when enabled) + active plugins CSS/JS (`head_html`) |
+| `{base-url}` | Home feed URL (`index.php`) |
+| `{site-nav}` | Full navigation menu from **Admin → Site Menu** (Home, standalone pages, custom links) with automatic `is-active` and `aria-current="page"`. Variants: `{site-nav:my-class}` (custom link CSS class) and `{site-nav-li}` (`<li><a>...</a></li>`) |
+| `{pages-nav}` | Backward-compatible tag for third-party themes with a hardcoded Home link: renders all enabled menu items **except** Home (`{pages-nav:my-class}`, `{pages-nav-li}`) |
+| `{rss-url}` | RSS 2.0 feed URL (`rss.php`) — recommended in a service block or footer, separate from `<nav>` |
+| `{admin-url}` | Admin panel URL (`admin.php`) — recommended in the footer or a subtle service block |
+| `{theme-url}` | Base URL of the active theme directory (`{theme-url}/style.css`, `{theme-url}/assets/...`) |
+| `{content}` | Main page content (feed `active.tpl` + pagination, `full.tpl`, `page.tpl`, or `404.tpl`) |
+| `{sidebar}` | Rendered `sidebar.tpl` |
+| `{footer}` | Site copyright string |
+| `{powered-by}` | Foxberry attribution line |
 
-> **Важно:** обязательно оставляйте `{head}` внутри `<head>...</head>` — через него подключаются `<meta name="robots" content="noindex">` и стили/скрипты активных плагинов (`audio-player`, `image-uploader`, `sharing-is-caring`, `analytics`).
+> **Important:** Always keep `{head}` inside `<head>...</head>` so `<meta name="robots" content="noindex">` and active plugin assets (`audio-player`, `image-uploader`, `sharing-is-caring`, `analytics`) are injected properly.
 
 ---
 
-### 3.2. Карточка поста (`active.tpl`) и полная запись (`full.tpl`)
+### 3.2. Post Card (`active.tpl`) & Full Post (`full.tpl`)
 
-#### Базовые теги (совместимы с CuteNews / Strawberry)
+#### Core Tags (CuteNews / Strawberry Compatible)
 
-| Тег | Описание |
+| Tag | Description |
 | :--- | :--- |
-| `{id}` | Числовой ID записи |
-| `{title}` | Заголовок записи (экранированный) |
-| `{short-story}` | Краткий текст записи (HTML или отрендеренный Markdown) |
-| `{full-story}` | Полный текст записи (если не заполнен — подставляется `{short-story}`) |
-| `{date}` | Отформатированная дата публикации |
-| `{author}` | Имя автора записи |
-| `{category}` | Название категории |
-| `{category-id}` | ID категории |
-| `{comments-num}` | Количество комментариев к записи |
-| `{views}` | Количество просмотров |
-| `[full-link]...[/full-link]` | Ссылка на полную страницу записи (`index.php?id=...`) |
-| `[com-link]...[/com-link]` | Ссылка на комментарии (`index.php?id=...#comments`) |
-| `[print-link]...[/print-link]` | Ссылка на версию для печати (`print.php?id=...`) |
+| `{id}` | Numeric post ID |
+| `{title}` | Post title (HTML-escaped) |
+| `{short-story}` | Short post body (HTML or rendered Markdown) |
+| `{full-story}` | Full post body (falls back to `{short-story}` if empty) |
+| `{date}` | Formatted publication date |
+| `{author}` | Post author name |
+| `{category}` | Category name |
+| `{category-id}` | Category ID |
+| `{comments-num}` | Number of comments |
+| `{views}` | View counter |
+| `[full-link]...[/full-link]` | Link to the full post (`index.php?id=...`) |
+| `[com-link]...[/com-link]` | Link to comments (`index.php?id=...#comments`) |
+| `[print-link]...[/print-link]` | Link to print view (`print.php?id=...`) |
 
-#### Расширенные теги Foxberry (источники, теги, плагины, комментарии)
+#### Extended Foxberry Tags (Sources, Tags, Plugins, Comments)
 
-| Тег / Блок | Описание |
+| Tag / Block | Description |
 | :--- | :--- |
-| `[source]...[/source]` | Условный блок: показывается **только если** у записи задан внешний источник (`source` или `source_url`) |
-| `{source}` | Человекочитаемое название источника (или чистый домен из `source_url`) |
-| `{source-key}` | Машинный ключ источника (удобно для CSS-классов `src-{source-key}`) |
-| `{source-url}` | Оригинальный URL источника |
-| `{source-link}` | Готовая кликабельная ссылка `<a href="...">Название</a>` (если задан URL) или текст `{source}` |
-| `[source-url]...[/source-url]` | Условный блок: показывается только при наличии `source_url` |
-| `[tags]...[/tags]` | Условный блок: показывается только если у записи есть теги |
-| `{tags}` | HTML-список кликабельных ссылок на теги (`.bz-tag`) |
-| `[author-note]...[/author-note]` | Условный блок: показывается при активном плагине `author-note` и наличии заметки |
-| `{author-note}` | Текст заметки автора |
-| `{moderation-status}` | Статус записи (`approved`, `edited`, `pending`, `hidden`) |
-| `{xfield:<key>}` | Произвольное дополнительное поле из `xfields` |
-| `{comments}` | *(только в `full.tpl`)* Список комментариев (`comment.tpl`) |
-| `{comment-form}` | *(только в `full.tpl`)* Форма добавления комментария (с CSRF, капчей и автоподстановкой для залогиненных) |
+| `[source]...[/source]` | Conditional block shown **only** when the post has an external `source` or `source_url` |
+| `{source}` | Human-readable source label (or clean domain from `source_url`) |
+| `{source-key}` | Machine source key (useful for CSS classes like `src-{source-key}`) |
+| `{source-url}` | Original source URL |
+| `{source-link}` | Ready clickable `<a href="...">Label</a>` (or plain `{source}` if no URL) |
+| `[source-url]...[/source-url]` | Conditional block shown only when `source_url` is set |
+| `[tags]...[/tags]` | Conditional block shown only when the post has tags |
+| `{tags}` | HTML list of clickable tag links (`.bz-tag`) |
+| `[author-note]...[/author-note]` | Conditional block shown when the `author-note` plugin is active and a note exists |
+| `{author-note}` | Author note text |
+| `{moderation-status}` | Post status (`approved`, `edited`, `pending`, `hidden`) |
+| `{xfield:<key>}` | Custom field value from `xfields` |
+| `{comments}` | *(in `full.tpl` only)* Rendered comments list (`comment.tpl`) |
+| `{comment-form}` | *(in `full.tpl` only)* Comment submission form (CSRF, captcha, logged-in autofill) |
 
 ---
 
-### 3.3. Шаблон комментария (`comment.tpl`)
+### 3.3. Comment Template (`comment.tpl`)
 
-| Тег / Блок | Описание |
+| Tag / Block | Description |
 | :--- | :--- |
-| `{comment-id}` | ID комментария |
-| `{author}` | Имя комментатора |
-| `{author-badge}` | Бейдж роли для залогиненных авторов/редакторов/админов (`.bz-author-badge`, пустой для гостей) |
-| `{avatar}` | URL аватарки Gravatar (пустой, если Gravatar выключен) |
-| `{avatar-img}` | Готовый тег `<img class="bz-avatar" ... loading="lazy">` |
-| `{date}` | Дата комментария |
-| `{comment}` | Текст комментария |
-| `[reply]...[/reply]` | Условный блок: показывается, если есть ответ администратора |
-| `{reply}` | Текст ответа администратора |
+| `{comment-id}` | Comment ID |
+| `{author}` | Commenter name |
+| `{author-badge}` | Role badge for logged-in authors/editors/admins (`.bz-role-badge`, empty for guests) |
+| `{avatar}` | Gravatar URL (empty if Gravatar is disabled) |
+| `{avatar-img}` | Ready `<img class="bz-avatar" ... loading="lazy">` tag |
+| `{date}` | Comment date |
+| `{comment}` | Comment text |
+| `[reply]...[/reply]` | Conditional block shown when an admin reply exists |
+| `{reply}` | Admin reply text |
 
 ---
 
-### 3.4. Сайдбар (`sidebar.tpl`)
+### 3.4. Sidebar (`sidebar.tpl`)
 
-| Тег | Описание |
+| Tag | Description |
 | :--- | :--- |
-| `{search-form}` | Готовая форма поиска по сайту |
-| `{categories-list}` | Список категорий со счётчиками записей |
-| `{tags-cloud}` | Облако тегов со ссылками `?tag=...` |
-| `{years-archive}` | Архив по годам со счётчиками (`?year=2026`) |
-| `{sources-list}` | Список источников (если используются) |
-| `{stats-posts}` | Общее количество опубликованных записей |
-| `{stats-comments}` | Общее количество комментариев |
+| `{search-form}` | Built-in site search form |
+| `{categories-list}` | Categories list with post counts |
+| `{tags-cloud}` | Tag cloud with `?tag=...` links |
+| `{years-archive}` | Yearly archive with counts (`?year=2026`) |
+| `{sources-list}` | External sources list (if used) |
+| `{stats-posts}` | Total published posts count |
+| `{stats-comments}` | Total comments count |
 
 ---
 
-### 3.5. Кастомная страница 404 (`404.tpl`, опционально)
+### 3.5. Custom 404 Page (`404.tpl`, Optional)
 
-Если в папке вашей темы есть файл `404.tpl`, движок использует его при ошибке 404. Если файла нет — используется встроенная страница 404 Foxberry с фирменной иллюстрацией.
+If your theme includes `404.tpl`, Foxberry renders it on 404 errors; otherwise the built-in 404 page with the Foxberry illustration is used.
 
-| Тег | Описание |
+| Tag | Description |
 | :--- | :--- |
-| `{home-url}` | Ссылка на главную |
-| `{search-form}` | Форма поиска |
-| `{404-image}` | URL фирменной иллюстрации `assets/foxberry-404.jpg` |
-| `{request-uri}` | Запрошенный несуществующий путь |
+| `{home-url}` | Link back to the home feed |
+| `{search-form}` | Search form |
+| `{404-image}` | URL to the default illustration `assets/foxberry-404.jpg` |
+| `{request-uri}` | Requested missing path |
 
 ---
 
-## 4. Системные CSS-классы движка
+## 4. Built-in Engine CSS Classes
 
-Движок и плагины генерируют часть разметки автоматически — стилизуйте эти классы в вашем `style.css`:
+Style these engine-generated classes in your `style.css`:
 
-- `.bz-pagination` — блок пагинации (`a`, `.is-current`, `.is-disabled`)
-- `.bz-filter-bar` — плашка активного фильтра (по тегу, году, категории, поиску)
-- `.bz-tag` — ссылка тега
-- `.bz-list` — списки виджетов в сайдбаре
-- `.bz-comment-form` — форма комментариев, `.bz-captcha` — блок капчи
-- `.bz-avatar` — аватарка Gravatar в комментариях (`border-radius: 50%` или квадрат)
-- `.bz-author-badge` — бейдж роли комментатора (Создатель / Админ / Редактор / Автор)
-- `.bz-alert`, `.bz-alert-ok`, `.bz-alert-err` — уведомления (например, после отправки комментария)
+- `.bz-nav-item`, `.bz-nav-home`, `.bz-nav-page`, `.bz-nav-custom`, `.is-active` — `{site-nav}` menu items
+- `.bz-pagination` — pagination container (`.bz-page-link`, `.bz-page-current`)
+- `.bz-filter-bar` — active filter banner (tag, year, category, search)
+- `.bz-tag` — tag pill link
+- `.bz-list` — sidebar widget lists
+- `.bz-comment-form` — comment form, `.bz-captcha` — captcha block
+- `.bz-avatar` — Gravatar avatar image in comments
+- `.bz-role-badge` — commenter role badge (Creator / Admin / Editor / Author)
+- `.bz-alert`, `.bz-alert-success`, `.bz-alert-error` — status notifications
 
-### Рекомендация для печати (`Cmd+P`)
-Добавьте в конец `style.css` блок `@media print`, скрывающий шапку, сайдбар, пагинацию и комментарии — тогда любая статья будет идеально печататься и сохраняться в PDF прямо по `Cmd+P`.
+### Print Styles Tip (`Cmd+P`)
+Add a `@media print` block at the bottom of `style.css` hiding header, sidebar, pagination, and comment forms so any article prints cleanly to PDF.
 
 ---
 
-## 5. Создание своей темы за 5 минут
+## 5. Build Your Own Theme in 5 Minutes
 
-1. Скопируйте базовую тему `themes/default/` в `themes/my-theme/`.
-2. Отредактируйте `themes/my-theme/theme.json` (измените `name`, `slug`, `author`, `description`).
-3. Откройте в браузере предпросмотр без переключения для всех пользователей:
-   `https://ваш-сайт/index.php?theme=my-theme` (при `'allow_theme_preview' => true` в конфиге).
-4. Правьте `layout.tpl`, `active.tpl`, `full.tpl`, `comment.tpl` и `style.css`.
-5. Активируйте тему в **Админка → Темы оформления**.
+1. Copy `themes/default/` to `themes/my-theme/`.
+2. Edit `themes/my-theme/theme.json` (`name`, `slug`, `author`, `description`).
+3. Preview without switching the live site:
+   `https://your-site/index.php?theme=my-theme` (when `'allow_theme_preview' => true`).
+4. Customize `layout.tpl`, `active.tpl`, `full.tpl`, `comment.tpl`, and `style.css`.
+5. Activate your theme in **Admin → Themes**.
