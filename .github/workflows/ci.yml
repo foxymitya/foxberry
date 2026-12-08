@@ -128,6 +128,22 @@ jobs:
               fwrite(STDERR, "bz_render_pages_nav compat failed: $legacyHtml\n"); exit(1);
           }
           unset($config["site_menu"]);
+          // 7. Pretty URLs & custom post slug smoke tests (v1.2.0)
+          $config["pretty_urls"] = true;
+          if (bz_page_url(["url" => "about"]) !== "/about"
+              || bz_post_url(["id" => 7, "url" => "hello-world"]) !== "/post/hello-world"
+              || bz_post_url(["id" => 7, "url" => ""]) !== "/post/7"
+              || bz_url("index.php") !== "/"
+              || bz_theme_url("default", "style.css") !== "/themes/default/style.css") {
+              fwrite(STDERR, "Pretty URLs generation failed\n"); exit(1);
+          }
+          if (!bz_page_slug_is_taken("admin") || !bz_page_slug_is_taken("post") || !bz_post_slug_is_taken("123")) {
+              fwrite(STDERR, "Reserved/numeric slug protection failed\n"); exit(1);
+          }
+          $config["pretty_urls"] = false;
+          if (!str_contains(bz_post_url(["id" => 7, "url" => "hello-world"]), "id=7")) {
+              fwrite(STDERR, "Classic URL fallback failed\n"); exit(1);
+          }
           echo "All core smoke tests PASSED on PHP " . PHP_VERSION . PHP_EOL;
           '
           php tools/i18n_check.php

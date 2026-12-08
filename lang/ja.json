@@ -647,5 +647,10 @@
   "menu.item_added": "サイトメニューに項目を追加しました。",
   "menu.item_deleted": "サイトメニューから項目を削除しました。",
   "menu.reset_done": "サイトメニューを初期設定にリセットしました。",
-  "menu.custom_invalid": "ラベルと有効な URL（http://、https://、mailto:、または相対パス）を入力してください。"
+  "menu.custom_invalid": "ラベルと有効な URL（http://、https://、mailto:、または相対パス）を入力してください。",
+  "settings.pretty_urls": "パーマリンク（Pretty URLs）: /about・/post/slug",
+  "settings.pretty_urls_hint": "Apache mod_rewrite (.htaccess) または Nginx try_files が必要です",
+  "posts.slug_label": "URL スラッグ",
+  "posts.slug_placeholder": "my-post（空欄時は自動生成）",
+  "posts.slug_taken": "スラッグ「{slug}」は無効か、すでに別の記事で使用されています。"
 }

@@ -283,7 +283,14 @@ if ($action === 'create_post') {
             $slugVal = bz_make_unique_page_slug($title, 0);
         }
     } else {
-        $slugVal = $rawSlug !== '' ? bz_slugify($rawSlug) : bz_slugify($title);
+        if ($rawSlug !== '') {
+            $slugVal = bz_sanitize_post_slug($rawSlug);
+            if ($slugVal === '' || bz_post_slug_is_taken($slugVal, 0)) {
+                bz_api_json(409, ['ok' => false, 'error' => 'Post slug "' . ($slugVal !== '' ? $slugVal : $rawSlug) . '" is invalid or already in use.']);
+            }
+        } else {
+            $slugVal = bz_make_unique_post_slug($title, 0);
+        }
     }
 
     $newId = $sql->insert([
@@ -407,9 +414,16 @@ if ($action === 'update_post') {
     if (array_key_exists('slug', $data) || array_key_exists('url', $data)) {
         $rawSlug = trim((string) ($data['slug'] ?? $data['url']));
         if ($rawSlug !== '') {
-            $newSlug = $effectiveType === 'page' ? bz_sanitize_page_slug($rawSlug) : bz_slugify($rawSlug);
-            if ($effectiveType === 'page' && bz_page_slug_is_taken($newSlug, $id)) {
-                bz_api_json(409, ['ok' => false, 'error' => 'Page slug "' . $newSlug . '" is already in use.']);
+            if ($effectiveType === 'page') {
+                $newSlug = bz_sanitize_page_slug($rawSlug);
+                if (bz_page_slug_is_taken($newSlug, $id)) {
+                    bz_api_json(409, ['ok' => false, 'error' => 'Page slug "' . $newSlug . '" is already in use.']);
+                }
+            } else {
+                $newSlug = bz_sanitize_post_slug($rawSlug);
+                if ($newSlug === '' || bz_post_slug_is_taken($newSlug, $id)) {
+                    bz_api_json(409, ['ok' => false, 'error' => 'Post slug "' . ($newSlug !== '' ? $newSlug : $rawSlug) . '" is invalid or already in use.']);
+                }
             }
             $newsValues['url'] = $newSlug;
         }

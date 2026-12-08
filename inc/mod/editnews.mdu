@@ -60,6 +60,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $flashError = bz_t('posts.no_edit_permission');
             } else {
                 $title = trim((string) ($_POST['title'] ?? ''));
+                $rawSlug = trim((string) ($_POST['slug'] ?? ''));
                 $short = trim((string) ($_POST['short_story'] ?? ''));
                 $full = trim((string) ($_POST['full_story'] ?? ''));
                 $dateRaw = trim((string) ($_POST['date'] ?? ''));
@@ -80,45 +81,53 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
                 $xfields = (array) bz_apply_filters('admin_post_save', $xfields, $_POST, $_FILES);
 
-                // Сохраняем оригинального автора при редактировании чужого поста; у Автора фиксируем текущего
-                $updateValues = [
-                    'date'              => $ts,
-                    'title'             => $title,
-                    'short'             => mb_strlen($short, 'UTF-8'),
-                    'full'              => mb_strlen($full, 'UTF-8'),
-                    'category'          => trim((string) ($_POST['category'] ?? '')),
-                    'hidden'            => $hidden,
-                    'sticky'            => !empty($_POST['sticky']) ? 1 : 0,
-                    'source'            => trim((string) ($_POST['source'] ?? '')),
-                    'source_url'        => bz_safe_http_url((string) ($_POST['source_url'] ?? '')),
-                    'tags'              => bz_parse_tags((string) ($_POST['tags'] ?? '')),
-                    'moderation_status' => $status,
-                    'format'            => $format,
-                    'xfields'           => $xfields,
-                ];
-                if (array_key_exists('author_note', $xfields)) {
-                    $updateValues['author_note'] = trim((string) $xfields['author_note']);
-                }
-                if (bz_user_role($currentUser) === BZ_ROLE_AUTHOR) {
-                    $updateValues['author'] = bz_user_display_name($currentUser);
-                    $updateValues['author_id'] = (int) ($currentUser['id'] ?? 0);
-                }
-
-                $sql->update([
-                    'table'  => 'news',
-                    'where'  => ['id' => $pid],
-                    'values' => $updateValues,
-                ]);
-
-                $existingStory = $sql->select(['table' => 'story', 'where' => ['post_id' => $pid]]);
-                if (empty($existingStory)) {
-                    $sql->insert(['table' => 'story', 'values' => ['post_id' => $pid, 'short' => $short, 'full' => $full]]);
+                $postSlug = $rawSlug !== ''
+                    ? bz_sanitize_post_slug($rawSlug)
+                    : bz_make_unique_post_slug($title !== '' ? $title : ('post-' . $pid), $pid);
+                if ($rawSlug !== '' && ($postSlug === '' || bz_post_slug_is_taken($postSlug, $pid))) {
+                    $flashError = bz_t('posts.slug_taken', ['slug' => $postSlug !== '' ? $postSlug : $rawSlug]);
                 } else {
-                    $sql->update(['table' => 'story', 'where' => ['post_id' => $pid], 'values' => ['short' => $short, 'full' => $full]]);
+                    // Сохраняем оригинального автора при редактировании чужого поста; у Автора фиксируем текущего
+                    $updateValues = [
+                        'date'              => $ts,
+                        'title'             => $title,
+                        'url'               => $postSlug,
+                        'short'             => mb_strlen($short, 'UTF-8'),
+                        'full'              => mb_strlen($full, 'UTF-8'),
+                        'category'          => trim((string) ($_POST['category'] ?? '')),
+                        'hidden'            => $hidden,
+                        'sticky'            => !empty($_POST['sticky']) ? 1 : 0,
+                        'source'            => trim((string) ($_POST['source'] ?? '')),
+                        'source_url'        => bz_safe_http_url((string) ($_POST['source_url'] ?? '')),
+                        'tags'              => bz_parse_tags((string) ($_POST['tags'] ?? '')),
+                        'moderation_status' => $status,
+                        'format'            => $format,
+                        'xfields'           => $xfields,
+                    ];
+                    if (array_key_exists('author_note', $xfields)) {
+                        $updateValues['author_note'] = trim((string) $xfields['author_note']);
+                    }
+                    if (bz_user_role($currentUser) === BZ_ROLE_AUTHOR) {
+                        $updateValues['author'] = bz_user_display_name($currentUser);
+                        $updateValues['author_id'] = (int) ($currentUser['id'] ?? 0);
+                    }
+
+                    $sql->update([
+                        'table'  => 'news',
+                        'where'  => ['id' => $pid],
+                        'values' => $updateValues,
+                    ]);
+
+                    $existingStory = $sql->select(['table' => 'story', 'where' => ['post_id' => $pid]]);
+                    if (empty($existingStory)) {
+                        $sql->insert(['table' => 'story', 'values' => ['post_id' => $pid, 'short' => $short, 'full' => $full]]);
+                    } else {
+                        $sql->update(['table' => 'story', 'where' => ['post_id' => $pid], 'values' => ['short' => $short, 'full' => $full]]);
+                    }
+                    bz_cache_clear();
+                    bz_audit_log('post_update', 'Updated post #' . $pid . ': ' . $title, $currentUser);
+                    $flashSuccess = bz_t('posts.saved', ['id' => $pid]);
                 }
-                bz_cache_clear();
-                bz_audit_log('post_update', 'Updated post #' . $pid . ': ' . $title, $currentUser);
-                $flashSuccess = bz_t('posts.saved', ['id' => $pid]);
             }
         }
     }
@@ -153,7 +162,12 @@ if ($editId > 0) {
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="id" value="<?php echo $editId; ?>">
 
-            <label><?php echo bz_e_t('common.title'); ?> *<input type="text" name="title" required value="<?php echo bz_e($post['title'] ?? ''); ?>"></label>
+            <div class="row2">
+                <label><?php echo bz_e_t('common.title'); ?> *<input type="text" name="title" required value="<?php echo bz_e($post['title'] ?? ''); ?>"></label>
+                <label><?php echo bz_e_t('posts.slug_label'); ?> <small style="font-weight:400;color:#64748b">(/post/slug)</small>
+                    <input type="text" name="slug" placeholder="<?php echo bz_e_t('posts.slug_placeholder'); ?>" value="<?php echo bz_e($post['url'] ?? ''); ?>">
+                </label>
+            </div>
             <div class="row2">
                 <label><?php echo bz_e_t('posts.date_label'); ?> <small style="font-weight:400;color:#64748b">(<?php echo bz_e_t('posts.date_hint'); ?>)</small>
                     <input type="datetime-local" id="edit_post_date" name="date" value="<?php echo bz_e($dtVal); ?>">

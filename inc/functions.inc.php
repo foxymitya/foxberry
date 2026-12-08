@@ -42,11 +42,38 @@ function bz_base_url(): string
     return '';
 }
 
+function bz_pretty_urls_enabled(): bool
+{
+    return (bool) bz_config('pretty_urls', false);
+}
+
+function bz_script_base_path(): string
+{
+    if (PHP_SAPI === 'cli') {
+        return '';
+    }
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $dir = rtrim(dirname($script), '/.');
+    return $dir === '' ? '' : '/' . ltrim($dir, '/');
+}
+
 function bz_url(string $path = '', array $params = []): string
 {
     $base = bz_base_url();
     $cleanPath = ltrim($path, '/');
-    $url = $base !== '' ? ($base . '/' . $cleanPath) : ($cleanPath === '' ? './' : $cleanPath);
+    $pretty = bz_pretty_urls_enabled();
+
+    if ($pretty && ($cleanPath === '' || $cleanPath === 'index.php')) {
+        $prefix = $base !== '' ? $base : bz_script_base_path();
+        $url = $prefix . '/';
+    } elseif ($base !== '') {
+        $url = $base . '/' . $cleanPath;
+    } elseif ($pretty) {
+        $url = bz_script_base_path() . '/' . $cleanPath;
+    } else {
+        $url = $cleanPath === '' ? './' : $cleanPath;
+    }
+
     if (!empty($params)) {
         $filtered = array_filter($params, fn($v) => $v !== null && $v !== '');
         if (!empty($filtered)) {
@@ -62,6 +89,20 @@ function bz_is_page(array $row): bool
     return ((string) ($row['post_type'] ?? 'post')) === 'page';
 }
 
+/**
+ * Зарезервированные корневые slug, которые нельзя назначать отдельным страницам.
+ *
+ * @return array<int, string>
+ */
+function bz_reserved_slugs(): array
+{
+    return [
+        'post', 'admin', 'api', 'rss', 'feed', 'search', 'print', 'install',
+        '404', 'index', 'themes', 'plugins', 'assets', 'inc', 'data',
+        'cache', 'backup', 'lang', 'tools', 'docs', 'router',
+    ];
+}
+
 function bz_sanitize_page_slug(string $slug): string
 {
     $clean = bz_slugify($slug, 'page');
@@ -72,7 +113,13 @@ function bz_page_slug_is_taken(string $slug, int $excludeId = 0): bool
 {
     global $sql;
     $norm = strtolower(trim($slug));
-    if ($norm === '' || !isset($sql)) {
+    if ($norm === '') {
+        return false;
+    }
+    if (in_array($norm, bz_reserved_slugs(), true)) {
+        return true;
+    }
+    if (!isset($sql)) {
         return false;
     }
     foreach ($sql->select(['table' => 'news']) as $row) {
@@ -92,7 +139,7 @@ function bz_page_slug_is_taken(string $slug, int $excludeId = 0): bool
 function bz_make_unique_page_slug(string $base, int $excludeId = 0): string
 {
     $slug = bz_sanitize_page_slug($base);
-    if ($slug === '') {
+    if ($slug === '' || in_array(strtolower($slug), bz_reserved_slugs(), true)) {
         $slug = 'page';
     }
     $candidate = $slug;
@@ -104,10 +151,62 @@ function bz_make_unique_page_slug(string $base, int $excludeId = 0): string
     return $candidate;
 }
 
+function bz_sanitize_post_slug(string $slug): string
+{
+    $clean = bz_slugify($slug, '');
+    return mb_substr($clean, 0, 100, 'UTF-8');
+}
+
+function bz_post_slug_is_taken(string $slug, int $excludeId = 0): bool
+{
+    global $sql;
+    $norm = strtolower(trim($slug));
+    if ($norm === '') {
+        return false;
+    }
+    // Чисто числовые slug запрещены, чтобы /post/<id> не конфликтовал с /post/<slug>
+    if (ctype_digit($norm)) {
+        return true;
+    }
+    if (!isset($sql)) {
+        return false;
+    }
+    foreach ($sql->select(['table' => 'news']) as $row) {
+        if (bz_is_page($row)) {
+            continue;
+        }
+        if ($excludeId > 0 && (int) ($row['id'] ?? 0) === $excludeId) {
+            continue;
+        }
+        if (strtolower(trim((string) ($row['url'] ?? ''))) === $norm) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function bz_make_unique_post_slug(string $base, int $excludeId = 0): string
+{
+    $slug = bz_sanitize_post_slug($base);
+    if ($slug === '' || ctype_digit($slug)) {
+        $slug = 'post' . ($slug !== '' ? '-' . $slug : '');
+    }
+    $candidate = $slug;
+    $suffix = 2;
+    while (bz_post_slug_is_taken($candidate, $excludeId)) {
+        $candidate = $slug . '-' . $suffix;
+        $suffix++;
+    }
+    return $candidate;
+}
+
 function bz_page_url(array $page): string
 {
     $slug = trim((string) ($page['url'] ?? ''));
     if ($slug !== '') {
+        if (bz_pretty_urls_enabled() && preg_match('/^[a-zA-Z0-9\-_]+$/', $slug)) {
+            return bz_url($slug);
+        }
         return bz_url('index.php', ['p' => $slug]);
     }
     return bz_url('index.php', ['id' => (int) ($page['id'] ?? 0)]);
@@ -118,7 +217,17 @@ function bz_post_url(array $post): string
     if (bz_is_page($post)) {
         return bz_page_url($post);
     }
-    return bz_url('index.php', ['id' => (int) ($post['id'] ?? 0)]);
+    $id = (int) ($post['id'] ?? 0);
+    if (bz_pretty_urls_enabled()) {
+        $slug = trim((string) ($post['url'] ?? ''));
+        if ($slug !== '' && !ctype_digit($slug) && preg_match('/^[a-zA-Z0-9\-_]+$/', $slug)) {
+            return bz_url('post/' . $slug);
+        }
+        if ($id > 0) {
+            return bz_url('post/' . $id);
+        }
+    }
+    return bz_url('index.php', ['id' => $id]);
 }
 
 function bz_slugify(string $text, string $fallback = 'post'): string

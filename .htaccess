@@ -6,8 +6,17 @@ ErrorDocument 404 /404.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
     # Protect internal directories
-    RewriteRule ^(inc|data/db|data/demo|tools|cache|backup)/ - [F,L]
+    RewriteRule ^(inc|data/db|data/demo|tools|cache|backup|lang)/ - [F,L]
     RewriteRule ^data/config(\.example)?\.php$ - [F,L]
+
+    # Pretty URLs (optional, controlled by pretty_urls in Admin -> Settings)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^post/([A-Za-z0-9\-_]+)/?$ index.php?post=$1 [L,QSA]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([A-Za-z0-9\-_]+)/?$ index.php?p=$1 [L,QSA]
 </IfModule>
 
 <FilesMatch "\.(json|ini|log|tpl|mdu)$">

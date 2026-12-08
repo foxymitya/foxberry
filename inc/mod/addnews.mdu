@@ -19,6 +19,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $flashError = bz_t('error.csrf');
     } else {
         $title = trim((string) ($_POST['title'] ?? ''));
+        $rawSlug = trim((string) ($_POST['slug'] ?? ''));
         $short = trim((string) ($_POST['short_story'] ?? ''));
         $full = trim((string) ($_POST['full_story'] ?? ''));
         $dateRaw = trim((string) ($_POST['date'] ?? ''));
@@ -48,6 +49,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($title === '' || $short === '') {
             $flashError = bz_t('posts.err_required');
         } else {
+            $postSlug = $rawSlug !== ''
+                ? bz_sanitize_post_slug($rawSlug)
+                : bz_make_unique_post_slug($title, 0);
+            if ($rawSlug !== '' && ($postSlug === '' || bz_post_slug_is_taken($postSlug, 0))) {
+                $flashError = bz_t('posts.slug_taken', ['slug' => $postSlug !== '' ? $postSlug : $rawSlug]);
+            }
+        }
+
+        if ($flashError === '') {
             $newId = $sql->insert([
                 'table'  => 'news',
                 'values' => [
@@ -58,7 +68,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'short'             => mb_strlen($short, 'UTF-8'),
                     'full'              => mb_strlen($full, 'UTF-8'),
                     'category'          => $category,
-                    'url'               => bz_slugify($title),
+                    'url'               => $postSlug,
                     'hidden'            => $hidden,
                     'sticky'            => $sticky,
                     'source'            => $source,
@@ -93,7 +103,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 <h2><?php echo bz_e_t('admin.menu_add_post'); ?></h2>
 <form method="post" enctype="multipart/form-data" class="card">
     <?php echo bz_csrf_field(); ?>
-    <label><?php echo bz_e_t('common.title'); ?> *<input type="text" name="title" required></label>
+    <div class="row2">
+        <label><?php echo bz_e_t('common.title'); ?> *<input type="text" name="title" required></label>
+        <label><?php echo bz_e_t('posts.slug_label'); ?> <small style="font-weight:400;color:#64748b">(/post/slug)</small>
+            <input type="text" name="slug" placeholder="<?php echo bz_e_t('posts.slug_placeholder'); ?>">
+        </label>
+    </div>
 
     <div class="row2">
         <label><?php echo bz_e_t('posts.date_label'); ?> <small style="font-weight:400;color:#64748b">(<?php echo bz_e_t('posts.date_hint'); ?>)</small>

@@ -647,5 +647,10 @@
   "menu.item_added": "Elemento añadido al menú del sitio.",
   "menu.item_deleted": "Elemento eliminado del menú del sitio.",
   "menu.reset_done": "El menú del sitio se restableció a los valores predeterminados.",
-  "menu.custom_invalid": "Indica una etiqueta y una URL válida (http://, https://, mailto: o ruta relativa)."
+  "menu.custom_invalid": "Indica una etiqueta y una URL válida (http://, https://, mailto: o ruta relativa).",
+  "settings.pretty_urls": "URLs amigables (Pretty URLs): /about y /post/slug",
+  "settings.pretty_urls_hint": "requiere Apache mod_rewrite (.htaccess) o Nginx try_files",
+  "posts.slug_label": "Slug de URL",
+  "posts.slug_placeholder": "mi-entrada (se genera automáticamente si está vacío)",
+  "posts.slug_taken": "El slug «{slug}» no es válido o ya está en uso por otra entrada."
 }

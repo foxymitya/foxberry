@@ -106,9 +106,11 @@ function bz_sanitize_plugin_slug(string $slug): string
 function bz_plugin_url(string $slug, string $asset = ''): string
 {
     $safe = bz_sanitize_plugin_slug($slug);
-    $base = bz_base_url();
-    $prefix = ($base !== '' ? $base . '/' : '') . 'plugins/' . rawurlencode($safe);
-    return $asset !== '' ? $prefix . '/' . ltrim($asset, '/') : $prefix;
+    $rel = 'plugins/' . rawurlencode($safe);
+    if ($asset !== '') {
+        $rel .= '/' . ltrim($asset, '/');
+    }
+    return bz_url($rel);
 }
 
 /**

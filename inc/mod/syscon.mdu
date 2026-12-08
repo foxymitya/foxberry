@@ -26,6 +26,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         $config['site_description']    = trim((string) ($_POST['site_description'] ?? ''));
         $rawSiteUrl                    = rtrim(trim((string) ($_POST['site_url'] ?? '')), '/');
         $config['site_url']            = ($rawSiteUrl !== '' && preg_match('#^https?://[^\s<>"\r\n]+$#i', $rawSiteUrl)) ? $rawSiteUrl : '';
+        $config['pretty_urls']         = !empty($_POST['pretty_urls']);
         $reqLang                       = bz_sanitize_locale((string) ($_POST['language'] ?? bz_locale()));
         $config['language']            = isset($locales[$reqLang]) ? $reqLang : bz_locale();
         $config['theme']               = bz_sanitize_theme_slug((string) ($_POST['theme'] ?? 'default'));
@@ -142,6 +143,7 @@ $curLang = bz_locale();
         <label><?php echo bz_e_t('settings.posts_per_page'); ?><input type="number" name="posts_per_page" min="1" max="100" value="<?php echo (int) bz_config('posts_per_page', 10); ?>"></label>
         <div></div>
     </div>
+    <label><input type="checkbox" name="pretty_urls" value="1" style="width:auto" <?php echo bz_config('pretty_urls', false) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.pretty_urls'); ?> <small style="font-weight:400;color:#64748b">(<?php echo bz_e_t('settings.pretty_urls_hint'); ?>)</small></label>
     <label><input type="checkbox" name="allow_theme_preview" value="1" style="width:auto" <?php echo bz_config('allow_theme_preview', true) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.allow_theme_preview'); ?> (<code>?theme=...</code>)</label>
     <label><input type="checkbox" name="comments_enabled" value="1" style="width:auto" <?php echo bz_config('comments_enabled', true) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.comments_enabled'); ?></label>
     <label><input type="checkbox" name="comments_moderate" value="1" style="width:auto" <?php echo bz_config('comments_moderate', false) ? 'checked' : ''; ?>> <?php echo bz_e_t('settings.comments_moderate'); ?></label>

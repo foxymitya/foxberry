@@ -12,7 +12,7 @@ require_once includes_directory . '/show.news.php';
 
 header('Content-Type: application/rss+xml; charset=UTF-8');
 
-$rssCacheKey = 'rss_xml:' . bz_locale() . ':' . bz_base_url();
+$rssCacheKey = 'rss_xml:' . bz_locale() . ':' . (bz_pretty_urls_enabled() ? '1' : '0') . ':' . bz_base_url();
 $nextSched = bz_next_scheduled_timestamp();
 $xml = bz_cache_remember($rssCacheKey, null, function (): string {
     $res = bz_query_posts(['per_page' => 20, 'page' => 1]);

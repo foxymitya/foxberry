@@ -647,5 +647,10 @@
   "menu.item_added": "Пункт добавлен в меню сайта.",
   "menu.item_deleted": "Пункт удалён из меню сайта.",
   "menu.reset_done": "Меню сайта сброшено к настройкам по умолчанию.",
-  "menu.custom_invalid": "Укажите название и корректный URL (http://, https://, mailto: или относительный путь)."
+  "menu.custom_invalid": "Укажите название и корректный URL (http://, https://, mailto: или относительный путь).",
+  "settings.pretty_urls": "ЧПУ (Pretty URLs): /about и /post/slug",
+  "settings.pretty_urls_hint": "требуется Apache mod_rewrite (.htaccess) или Nginx try_files",
+  "posts.slug_label": "ЧПУ-адрес (slug)",
+  "posts.slug_placeholder": "my-post (создастся автоматически, если пусто)",
+  "posts.slug_taken": "Адрес «{slug}» недопустим или уже используется другой записью."
 }

@@ -33,7 +33,32 @@ $theme = bz_active_theme($theme ?? $template ?? null);
 $catsMap = bz_get_categories_map();
 
 $postId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$postSlug = trim((string) ($_GET['post'] ?? ''));
 $pageSlug = trim((string) ($_GET['p'] ?? ''));
+$routeNotFound = false;
+
+// Поддержка ЧПУ (Nginx try_files / Apache / php -S router.php), если GET-параметры не переданы напрямую
+if ($postId <= 0 && $postSlug === '' && $pageSlug === '' && !empty($_SERVER['REQUEST_URI'])) {
+    $reqPath = (string) parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $basePath = bz_script_base_path();
+    if ($basePath !== '' && str_starts_with($reqPath, $basePath)) {
+        $reqPath = substr($reqPath, strlen($basePath));
+    }
+    $cleanPath = trim($reqPath, '/');
+    if ($cleanPath !== '' && $cleanPath !== 'index.php') {
+        if (preg_match('#^post/([a-zA-Z0-9\-_]+)$#', $cleanPath, $m)) {
+            $postSlug = $m[1];
+        } elseif (preg_match('#^([a-zA-Z0-9\-_]+)$#', $cleanPath, $m) && !in_array(strtolower($m[1]), bz_reserved_slugs(), true)) {
+            $pageSlug = $m[1];
+        } else {
+            $routeNotFound = true;
+        }
+    }
+}
+if ($postId <= 0 && $postSlug !== '' && ctype_digit($postSlug)) {
+    $postId = (int) $postSlug;
+    $postSlug = '';
+}
 $activePageSlug = '';
 $filters = [
     'source'   => trim((string) ($_GET['source'] ?? '')),
@@ -48,7 +73,11 @@ $siteTitle = (string) bz_config('site_title', 'Foxberry');
 $pageTitle = $siteTitle;
 $contentHtml = '';
 
-if ($pageSlug !== '') {
+if ($routeNotFound) {
+    http_response_code(404);
+    $pageTitle = bz_t('error.404_page_title') . ' — ' . $siteTitle;
+    $contentHtml = bz_render_404_content($theme, bz_t('error.404_page_reason'));
+} elseif ($pageSlug !== '') {
     $res = bz_query_posts(['post_type' => 'page', 'slug' => $pageSlug, 'per_page' => 1]);
     $isHiddenPreview = false;
 
@@ -109,13 +138,16 @@ if ($pageSlug !== '') {
 
         $contentHtml = $previewBanner . bz_render_page_tpl($theme, $pageRow, $commentsHtml, $commentFormHtml);
     }
-} elseif ($postId > 0) {
-    $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
+} elseif ($postId > 0 || $postSlug !== '') {
+    $postQuery = $postId > 0
+        ? ['id' => $postId, 'per_page' => 1]
+        : ['post_type' => 'post', 'slug' => $postSlug, 'per_page' => 1];
+    $res = bz_query_posts($postQuery);
     $isScheduledPreview = false;
 
     // Авторизованные пользователи админки могут предпросматривать только доступные им запланированные посты
     if (empty($res['posts']) && bz_is_logged_in()) {
-        $privRes = bz_query_posts(['id' => $postId, 'include_hidden' => true, 'per_page' => 1]);
+        $privRes = bz_query_posts(array_merge($postQuery, ['include_hidden' => true]));
         if (!empty($privRes['posts'])) {
             $privRow = $privRes['posts'][0];
             $canPreview = bz_is_page($privRow)
@@ -134,6 +166,7 @@ if ($pageSlug !== '') {
         $contentHtml = bz_render_404_content($theme, bz_t('error.404_post_reason'));
     } else {
         $post = $res['posts'][0];
+        $postId = (int) ($post['id'] ?? $postId);
         $isPage = bz_is_page($post);
         $allowComments = !$isPage || !empty($post['allow_comments']);
         $flash = [];
@@ -166,7 +199,7 @@ if ($pageSlug !== '') {
             $activePageSlug = (string) ($post['url'] ?? '');
         }
         $commentsHtml = $allowComments ? bz_render_comments($theme, $postId) : '';
-        $commentFormAction = $isPage ? (bz_page_url($post) . '#comments') : null;
+        $commentFormAction = ($isPage ? bz_page_url($post) : bz_post_url($post)) . '#comments';
         $commentFormHtml = ($allowComments && !$isScheduledPreview)
             ? bz_render_comment_form($postId, $flash, $commentFormAction)
             : '';
@@ -240,7 +273,7 @@ if ($pageSlug !== '') {
 }
 
 $sidebarHtml = bz_render_sidebar($theme, $filters);
-$isHomeActive = ($pageSlug === '' && $postId <= 0);
+$isHomeActive = (!$routeNotFound && $pageSlug === '' && $postId <= 0 && $postSlug === '');
 
 echo bz_render_layout($theme, [
     '__active_page_slug' => $activePageSlug,

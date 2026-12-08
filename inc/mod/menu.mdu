@@ -299,10 +299,10 @@ foreach ($menuItems as $it) {
                         </td>
                         <td>
                             <?php if ($type === 'home'): ?>
-                                <code>index.php</code>
+                                <code><?php echo bz_pretty_urls_enabled() ? '/' : 'index.php'; ?></code>
                             <?php elseif ($type === 'page'): ?>
                                 <?php if ($pageRow !== null): ?>
-                                    <code>?p=<?php echo bz_e((string) ($pageRow['url'] ?? '')); ?></code>
+                                    <code><?php echo bz_pretty_urls_enabled() ? '/' . bz_e((string) ($pageRow['url'] ?? '')) : '?p=' . bz_e((string) ($pageRow['url'] ?? '')); ?></code>
                                     <?php if ((($pageRow['moderation_status'] ?? 'approved') === 'hidden') || !empty($pageRow['hidden'])): ?>
                                         <span class="badge badge-hidden"><?php echo bz_e_t('status.hidden'); ?></span>
                                     <?php endif; ?>

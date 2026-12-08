@@ -41,7 +41,11 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Stored in `$config['site_menu']` (`data/config.php`) with 100% backward compatibility (auto-falls back to Home + `show_in_nav = 1` pages when unset; synced with `mod=pages` and `api.php`).
   - Unified template tags `{site-nav}`, `{site-nav:<class>}`, `{site-nav-li}` with automatic active state (`is-active`, `aria-current="page"`); `{pages-nav*}` remains compatible for third-party themes.
   - All 5 official themes (`default`, `simple-modern`, `retro-portal`, `retro-ikigai`, `foxy-blogfeed`) migrated to `{site-nav*}` with `RSS` and `Admin` cleanly separated from main navigation.
-- **Translations (`lang/{ru,en,es,ja}.json`):** added 111 new keys (`642` keys total) covering Pages, Site Menu, and Built-in Catalog across Russian, English, Spanish, and Japanese.
+- **Translations (`lang/{ru,en,es,ja}.json`):** added 116 new keys (`647` keys total) covering Pages, Site Menu, Pretty URLs, and Built-in Catalog across Russian, English, Spanish, and Japanese.
+- **Pretty URLs & Custom Post Slugs (`pretty_urls` setting, `.htaccess`, `router.php`):**
+  - Optional clean URLs (`/about` for standalone pages, `/post/<slug>` or `/post/<id>` for blog posts, `/` for home) toggleable in **Admin → Settings (`admin.php?mod=syscon`)** with Apache `mod_rewrite` (`.htaccess`), Nginx `try_files`, and local `php -S localhost:8080 router.php` support.
+  - Custom URL slug field in **Add Post** (`addnews.mdu`), **Edit Post** (`editnews.mdu`), and REST API (`api.php`) with automatic unique slug generation, reserved root slug protection, and numeric-slug conflict prevention.
+  - Root-relative asset URLs (`bz_url()`, `bz_theme_url()`, `bz_plugin_url()`) so CSS/JS/images and comment forms work at any URL depth, with 100% backward compatibility for `?id=` and `?p=` links.
 - **Bilingual Documentation (`EN` + `.ru.md`):** standardized `docs/THEMES`, `docs/PLUGINS`, `docs/TRANSLATING`, and `CHANGELOG` with English as primary and Russian `.ru.md` companions with top language switchers.
 
 ---

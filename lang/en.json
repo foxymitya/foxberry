@@ -647,5 +647,10 @@
   "menu.item_added": "Item added to the site menu.",
   "menu.item_deleted": "Item removed from the site menu.",
   "menu.reset_done": "Site menu has been reset to defaults.",
-  "menu.custom_invalid": "Please provide a label and a valid URL (http://, https://, mailto:, or a relative path)."
+  "menu.custom_invalid": "Please provide a label and a valid URL (http://, https://, mailto:, or a relative path).",
+  "settings.pretty_urls": "Pretty URLs: /about and /post/slug",
+  "settings.pretty_urls_hint": "requires Apache mod_rewrite (.htaccess) or Nginx try_files",
+  "posts.slug_label": "URL Slug",
+  "posts.slug_placeholder": "my-post (auto-generated if empty)",
+  "posts.slug_taken": "Slug \"{slug}\" is invalid or already used by another post."
 }

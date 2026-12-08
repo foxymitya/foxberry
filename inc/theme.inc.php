@@ -92,9 +92,11 @@ function bz_active_theme(?string $override = null): string
 
 function bz_theme_url(string $theme, string $asset = ''): string
 {
-    $base = bz_base_url();
-    $prefix = ($base !== '' ? $base . '/' : '') . 'themes/' . rawurlencode($theme);
-    return $asset !== '' ? $prefix . '/' . ltrim($asset, '/') : $prefix;
+    $rel = 'themes/' . rawurlencode($theme);
+    if ($asset !== '') {
+        $rel .= '/' . ltrim($asset, '/');
+    }
+    return bz_url($rel);
 }
 
 function bz_load_tpl(string $theme, string $tplName): string

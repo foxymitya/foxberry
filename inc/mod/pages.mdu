@@ -298,7 +298,7 @@ usort($pages, static function (array $a, array $b): int {
                     <td>
                         <a href="admin.php?mod=pages&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? bz_t('post.untitled')); ?></strong></a>
                     </td>
-                    <td><code>?p=<?php echo bz_e($slug); ?></code></td>
+                    <td><code><?php echo bz_pretty_urls_enabled() ? '/' . bz_e($slug) : '?p=' . bz_e($slug); ?></code></td>
                     <td>
                         <?php if (!empty($p['show_in_nav'])): ?>
                             <span class="badge badge-approved"><?php echo bz_e_t('pages.in_menu'); ?></span>

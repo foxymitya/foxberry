@@ -13,6 +13,7 @@ return [
     'site_subtitle'    => '',
     'site_description' => '',
     'site_url'         => '', // Например: https://example.com (без завершающего слэша)
+    'pretty_urls'      => false, // ЧПУ: /about и /post/slug (требует mod_rewrite / Nginx try_files)
     'language'         => 'ru', // Язык интерфейса из lang/<locale>.json (ru, en, es, ja и др.)
     'charset'          => 'UTF-8',
     'timezone'         => 'Europe/Moscow',
