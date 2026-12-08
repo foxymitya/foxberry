@@ -83,6 +83,11 @@ return [
         'author_note'       => ['type' => 'text', 'default' => ''],
         'format'            => ['type' => 'string', 'default' => 'html'], // html|markdown
         'xfields'           => ['type' => 'array', 'default' => []],
+        // Статические страницы / разделы сайта (вне ленты блога):
+        'post_type'         => ['type' => 'string', 'default' => 'post'], // post|page
+        'show_in_nav'       => ['type' => 'bool', 'default' => 0],
+        'nav_order'         => ['type' => 'int', 'default' => 0],
+        'allow_comments'    => ['type' => 'bool', 'default' => 1],
     ],
 
     'story' => [

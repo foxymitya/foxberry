@@ -18,6 +18,7 @@
         </div>
         <nav class="bz-top-nav">
             <a href="{base-url}">{t:nav.feed}</a>
+            {pages-nav}
             <a href="{rss-url}">RSS</a>
             <a href="{admin-url}">{t:nav.admin}</a>
         </nav>

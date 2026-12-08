@@ -49,6 +49,8 @@ function bz_attach_stories(array $posts): array
  *
  * @param array{
  *   id?: int,
+ *   post_type?: string,
+ *   slug?: string,
  *   source?: string,
  *   tag?: string,
  *   category?: string,
@@ -74,6 +76,10 @@ function bz_query_posts(array $filters = []): array
 
     $filtered = [];
     $filterId = isset($filters['id']) ? (int) $filters['id'] : 0;
+    $filterType = isset($filters['post_type'])
+        ? trim((string) $filters['post_type'])
+        : ($filterId > 0 ? 'any' : 'post');
+    $filterSlug = strtolower(trim((string) ($filters['slug'] ?? '')));
     $filterSource = trim((string) ($filters['source'] ?? ''));
     $filterTag = mb_strtolower(trim((string) ($filters['tag'] ?? '')), 'UTF-8');
     $filterCat = trim((string) ($filters['category'] ?? ''));
@@ -85,7 +91,16 @@ function bz_query_posts(array $filters = []): array
         if (!$includeHidden && !bz_is_post_publicly_visible($post, $now)) {
             continue;
         }
+        if ($filterType === 'page' && !bz_is_page($post)) {
+            continue;
+        }
+        if ($filterType === 'post' && bz_is_page($post)) {
+            continue;
+        }
         if ($filterId > 0 && (int) ($post['id'] ?? 0) !== $filterId) {
+            continue;
+        }
+        if ($filterSlug !== '' && strtolower(trim((string) ($post['url'] ?? ''))) !== $filterSlug) {
             continue;
         }
         if ($filterSource !== '' && (string) ($post['source'] ?? 'manual') !== $filterSource) {
@@ -157,6 +172,9 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
         $allNews = $sql->select(['table' => 'news']);
         $now = time();
         $visibleNews = array_values(array_filter($allNews, function (array $p) use ($includeHidden, $now): bool {
+            if (bz_is_page($p)) {
+                return false;
+            }
             if ($includeHidden) {
                 return true;
             }
@@ -269,4 +287,95 @@ function bz_render_sidebar(string $theme, array $activeFilters = []): string
         '{rss-url}'         => bz_e(bz_url('rss.php')),
         '{admin-url}'       => bz_e(bz_url('admin.php')),
     ]);
+}
+
+/**
+ * Возвращает список публичных отдельных страниц, отмеченных для показа в меню сайта.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function bz_get_nav_pages(): array
+{
+    global $sql;
+
+    $includeHidden = (bool) bz_config('show_hidden', false);
+    $cacheKey = 'nav_pages:' . ($includeHidden ? '1' : '0');
+
+    return bz_cache_remember($cacheKey, null, function () use ($sql, $includeHidden): array {
+        $all = $sql->select(['table' => 'news']);
+        $now = time();
+        $pages = [];
+        foreach ($all as $row) {
+            if (!bz_is_page($row) || empty($row['show_in_nav'])) {
+                continue;
+            }
+            if (!$includeHidden && !bz_is_post_publicly_visible($row, $now)) {
+                continue;
+            }
+            $pages[] = $row;
+        }
+        usort($pages, static function (array $a, array $b): int {
+            $oa = (int) ($a['nav_order'] ?? 0);
+            $ob = (int) ($b['nav_order'] ?? 0);
+            if ($oa !== $ob) {
+                return $oa <=> $ob;
+            }
+            return ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0));
+        });
+        return $pages;
+    });
+}
+
+/**
+ * Рендерит ссылки на отдельные страницы для вставки в навигацию темы ({pages-nav}).
+ */
+function bz_render_pages_nav(string $activeSlug = '', string $linkClass = ''): string
+{
+    $pages = bz_get_nav_pages();
+    if (empty($pages)) {
+        return '';
+    }
+    $activeNorm = strtolower(trim($activeSlug));
+    $parts = [];
+    foreach ($pages as $page) {
+        $slug = strtolower(trim((string) ($page['url'] ?? '')));
+        $isActive = ($activeNorm !== '' && $slug === $activeNorm);
+        $classes = [];
+        if ($linkClass !== '') {
+            $classes[] = $linkClass;
+        } else {
+            $classes[] = 'bz-page-link';
+        }
+        if ($isActive) {
+            $classes[] = 'is-active';
+        }
+        $href = bz_e(bz_page_url($page));
+        $title = bz_e($page['title'] ?? bz_t('post.untitled'));
+        $aria = $isActive ? ' aria-current="page"' : '';
+        $parts[] = '<a class="' . bz_e(implode(' ', $classes)) . '" href="' . $href . '"' . $aria . '>' . $title . '</a>';
+    }
+    return implode(' ', $parts);
+}
+
+/**
+ * Рендерит ссылки на отдельные страницы в виде <li><a>...</a></li> ({pages-nav-li}).
+ */
+function bz_render_pages_nav_li(string $activeSlug = ''): string
+{
+    $pages = bz_get_nav_pages();
+    if (empty($pages)) {
+        return '';
+    }
+    $activeNorm = strtolower(trim($activeSlug));
+    $parts = [];
+    foreach ($pages as $page) {
+        $slug = strtolower(trim((string) ($page['url'] ?? '')));
+        $isActive = ($activeNorm !== '' && $slug === $activeNorm);
+        $href = bz_e(bz_page_url($page));
+        $title = bz_e($page['title'] ?? bz_t('post.untitled'));
+        $cls = $isActive ? ' class="is-active"' : '';
+        $aria = $isActive ? ' aria-current="page"' : '';
+        $parts[] = '<li' . $cls . '><a href="' . $href . '"' . $aria . '>' . $title . '</a></li>';
+    }
+    return implode('', $parts);
 }

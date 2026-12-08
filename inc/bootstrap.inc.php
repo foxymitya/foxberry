@@ -29,6 +29,7 @@ require_once includes_directory . '/cache.inc.php';
 require_once databases_directory . '/flatfile.inc.php';
 require_once includes_directory . '/backup.inc.php';
 require_once includes_directory . '/updater.inc.php';
+require_once includes_directory . '/catalog.inc.php';
 require_once includes_directory . '/totp.inc.php';
 require_once includes_directory . '/auth.inc.php';
 require_once includes_directory . '/captcha.inc.php';

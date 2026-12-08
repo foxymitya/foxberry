@@ -81,6 +81,8 @@ Forked and reimagined from the classic **Strawberry 1.1.3 (CuteNews.RU)** engine
 * **No Database Required:** all data is stored in human-readable JSON files (`data/db/base/*.json`) with `flock()` file locking and atomic writes.
 * **Pure PHP 8.0 – 8.4 / UTF-8:** zero external dependencies, no Composer, no legacy PHP functions.
 * **Built-in Localization (`v1.1.0`):** native JSON-based i18n (`lang/*.json`) with **Russian (`ru`)**, **English (`en`)**, **Spanish (`es`)**, and **Japanese (`ja`)** out of the box, theme `{t:key}` tags, plugin textdomains, and a CLI validator/scaffold tool (`tools/i18n_check.php`).
+* **Built-in Theme & Plugin Catalog (`v1.2.0`):** browse, install, and update official themes and plugins directly inside **Admin → Themes / Plugins** with SHA-256 verification and automatic settings preservation.
+* **Standalone Pages (`v1.2.0`):** create static site sections outside the blog feed (`index.php?p=about`, portfolio, contacts) in **Admin → Pages** with optional navigation menu links (`{pages-nav}`), custom ordering, and per-page comments toggle.
 * **Self-Contained Themes (`themes/`):** drop any theme folder into `themes/<slug>/` and activate it in `admin.php?mod=themes`. Ships with `default` and `simple-modern`; extra themes live in the **[`themes`](https://github.com/foxymitya/foxberry/tree/themes)** branch.
 * **Archive-Native Data Model:** built-in fields for `source`, `source_url`, `tags`, `moderation_status`, `author_note`, and arbitrary `xfields`.
 * **Security First:** `password_hash()` / `password_verify()`, **2FA TOTP (RFC 6238)** with one-time recovery codes and 100% local SVG QR codes (no external QR APIs), CSRF tokens, strict `.htaccess` isolation, and server-side login/2FA rate limiting.

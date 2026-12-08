@@ -1,0 +1,367 @@
+<?php
+/**
+ * Foxberry Admin Module: Отдельные страницы (вне ленты блога — О сайте, Портфолио, Контакты и т.п.).
+ *
+ * @package Foxberry
+ * @license GPL-2.0-or-later
+ */
+
+if (!bz_can('manage_pages', null, $currentUser)) {
+    echo '<div class="alert alert-err">' . bz_e_t('pages.no_permission') . '</div>';
+    return;
+}
+
+/**
+ * Проверяет, занят ли slug другой страницей.
+ */
+$bzPageSlugTaken = static function (string $slug, int $excludeId = 0) use ($sql): bool {
+    $norm = strtolower(trim($slug));
+    if ($norm === '') {
+        return false;
+    }
+    foreach ($sql->select(['table' => 'news']) as $row) {
+        if (!bz_is_page($row)) {
+            continue;
+        }
+        if ($excludeId > 0 && (int) ($row['id'] ?? 0) === $excludeId) {
+            continue;
+        }
+        if (strtolower(trim((string) ($row['url'] ?? ''))) === $norm) {
+            return true;
+        }
+    }
+    return false;
+};
+
+/**
+ * Подбирает уникальный slug для страницы.
+ */
+$bzMakeUniquePageSlug = static function (string $base, int $excludeId = 0) use ($bzPageSlugTaken): string {
+    $slug = bz_sanitize_page_slug($base);
+    if ($slug === '') {
+        $slug = 'page';
+    }
+    $candidate = $slug;
+    $suffix = 2;
+    while ($bzPageSlugTaken($candidate, $excludeId)) {
+        $candidate = $slug . '-' . $suffix;
+        $suffix++;
+    }
+    return $candidate;
+};
+
+$editId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$isNewForm = (($_GET['action'] ?? '') === 'new');
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = bz_t('error.csrf');
+    } else {
+        $act = (string) ($_POST['action'] ?? '');
+        $pid = (int) ($_POST['id'] ?? 0);
+
+        if ($act === 'save_page') {
+            $title = trim((string) ($_POST['title'] ?? ''));
+            $rawSlug = trim((string) ($_POST['slug'] ?? ''));
+            $content = trim((string) ($_POST['content'] ?? ''));
+            $canRawHtml = bz_user_role($currentUser) <= BZ_ROLE_ADMIN;
+            $format = ($canRawHtml && ($_POST['format'] ?? 'markdown') === 'html') ? 'html' : 'markdown';
+            $showInNav = !empty($_POST['show_in_nav']) ? 1 : 0;
+            $navOrder = (int) ($_POST['nav_order'] ?? 0);
+            $allowComments = !empty($_POST['allow_comments']) ? 1 : 0;
+            $status = (($_POST['moderation_status'] ?? 'approved') === 'hidden') ? 'hidden' : 'approved';
+            $hidden = ($status === 'hidden') ? 1 : 0;
+
+            if ($title === '') {
+                $flashError = bz_t('pages.title_required');
+            } else {
+                $slug = $rawSlug !== ''
+                    ? bz_sanitize_page_slug($rawSlug)
+                    : $bzMakeUniquePageSlug($title, $pid);
+
+                if ($slug === '') {
+                    $slug = $bzMakeUniquePageSlug('page', $pid);
+                }
+
+                if ($rawSlug !== '' && $bzPageSlugTaken($slug, $pid)) {
+                    $flashError = bz_t('pages.slug_taken', ['slug' => $slug]);
+                } elseif ($pid > 0) {
+                    $existingRes = bz_query_posts(['id' => $pid, 'post_type' => 'page', 'include_hidden' => true, 'per_page' => 1]);
+                    $existingPage = $existingRes['posts'][0] ?? null;
+                    if ($existingPage === null) {
+                        $flashError = bz_t('pages.not_found');
+                    } else {
+                        $sql->update([
+                            'table'  => 'news',
+                            'where'  => ['id' => $pid],
+                            'values' => [
+                                'title'             => $title,
+                                'url'               => $slug,
+                                'short'             => mb_strlen($content, 'UTF-8'),
+                                'full'              => 0,
+                                'hidden'            => $hidden,
+                                'moderation_status' => $status,
+                                'format'            => $format,
+                                'post_type'         => 'page',
+                                'show_in_nav'       => $showInNav,
+                                'nav_order'         => $navOrder,
+                                'allow_comments'    => $allowComments,
+                            ],
+                        ]);
+                        $existingStory = $sql->select(['table' => 'story', 'where' => ['post_id' => $pid]]);
+                        if (empty($existingStory)) {
+                            $sql->insert(['table' => 'story', 'values' => ['post_id' => $pid, 'short' => $content, 'full' => '']]);
+                        } else {
+                            $sql->update(['table' => 'story', 'where' => ['post_id' => $pid], 'values' => ['short' => $content, 'full' => '']]);
+                        }
+                        bz_cache_clear();
+                        bz_audit_log('page_update', 'Updated page #' . $pid . ' (' . $slug . '): ' . $title, $currentUser);
+                        $flashSuccess = bz_t('pages.saved', ['title' => $title]);
+                        $editId = $pid;
+                        $isNewForm = false;
+                    }
+                } else {
+                    $newId = $sql->insert([
+                        'table'  => 'news',
+                        'values' => [
+                            'date'              => time(),
+                            'author'            => bz_user_display_name($currentUser),
+                            'author_id'         => (int) ($currentUser['id'] ?? 0),
+                            'title'             => $title,
+                            'short'             => mb_strlen($content, 'UTF-8'),
+                            'full'              => 0,
+                            'category'          => '',
+                            'url'               => $slug,
+                            'hidden'            => $hidden,
+                            'sticky'            => 0,
+                            'source'            => '',
+                            'source_url'        => '',
+                            'tags'              => [],
+                            'moderation_status' => $status,
+                            'author_note'       => '',
+                            'format'            => $format,
+                            'xfields'           => [],
+                            'post_type'         => 'page',
+                            'show_in_nav'       => $showInNav,
+                            'nav_order'         => $navOrder,
+                            'allow_comments'    => $allowComments,
+                        ],
+                    ]);
+                    if ($newId) {
+                        $sql->insert([
+                            'table'  => 'story',
+                            'values' => ['post_id' => (int) $newId, 'short' => $content, 'full' => ''],
+                        ]);
+                        bz_cache_clear();
+                        bz_audit_log('page_create', 'Created page #' . (int) $newId . ' (' . $slug . '): ' . $title, $currentUser);
+                        $flashSuccess = bz_t('pages.created', ['title' => $title]);
+                        $editId = (int) $newId;
+                        $isNewForm = false;
+                    } else {
+                        $flashError = bz_t('pages.create_failed');
+                    }
+                }
+            }
+        } elseif ($act === 'toggle_status' && $pid > 0) {
+            $existingRes = bz_query_posts(['id' => $pid, 'post_type' => 'page', 'include_hidden' => true, 'per_page' => 1]);
+            $target = $existingRes['posts'][0] ?? null;
+            if ($target === null) {
+                $flashError = bz_t('pages.not_found');
+            } else {
+                $newSt = (($target['moderation_status'] ?? 'approved') === 'hidden') ? 'approved' : 'hidden';
+                $sql->update([
+                    'table'  => 'news',
+                    'where'  => ['id' => $pid],
+                    'values' => [
+                        'moderation_status' => $newSt,
+                        'hidden'            => $newSt === 'hidden' ? 1 : 0,
+                    ],
+                ]);
+                bz_cache_clear();
+                bz_audit_log('page_update', 'Page #' . $pid . ' -> status ' . $newSt, $currentUser);
+                $flashSuccess = bz_t('pages.status_updated', ['status' => bz_t('status.' . $newSt)]);
+            }
+        } elseif ($act === 'delete' && $pid > 0) {
+            $existingRes = bz_query_posts(['id' => $pid, 'post_type' => 'page', 'include_hidden' => true, 'per_page' => 1]);
+            $target = $existingRes['posts'][0] ?? null;
+            if ($target === null) {
+                $flashError = bz_t('pages.not_found');
+            } else {
+                $sql->delete(['table' => 'news', 'where' => ['id' => $pid]]);
+                $sql->delete(['table' => 'story', 'where' => ['post_id' => $pid]]);
+                $sql->delete(['table' => 'comments', 'where' => ['post_id' => $pid]]);
+                bz_cache_clear();
+                bz_audit_log('page_delete', 'Deleted page #' . $pid . ' (' . ($target['url'] ?? '') . '): ' . ($target['title'] ?? ''), $currentUser);
+                $flashSuccess = bz_t('pages.deleted', ['title' => (string) ($target['title'] ?? '#' . $pid)]);
+                $editId = 0;
+            }
+        }
+    }
+}
+
+if ($isNewForm || $editId > 0) {
+    $page = [
+        'id'                => 0,
+        'title'             => (string) ($_POST['title'] ?? ''),
+        'url'               => (string) ($_POST['slug'] ?? ''),
+        'short_story'       => (string) ($_POST['content'] ?? ''),
+        'format'            => (string) ($_POST['format'] ?? 'markdown'),
+        'show_in_nav'       => isset($_POST['action']) ? (!empty($_POST['show_in_nav']) ? 1 : 0) : 1,
+        'nav_order'         => (int) ($_POST['nav_order'] ?? 0),
+        'allow_comments'    => isset($_POST['action']) ? (!empty($_POST['allow_comments']) ? 1 : 0) : 0,
+        'moderation_status' => (string) ($_POST['moderation_status'] ?? 'approved'),
+    ];
+    if ($editId > 0) {
+        $res = bz_query_posts(['id' => $editId, 'post_type' => 'page', 'include_hidden' => true, 'per_page' => 1]);
+        $found = $res['posts'][0] ?? null;
+        if ($found === null) {
+            echo '<div class="alert alert-err">' . bz_e_t('pages.not_found') . '</div>';
+            echo '<p><a href="admin.php?mod=pages">&larr; ' . bz_e_t('pages.back_to_list') . '</a></p>';
+            return;
+        }
+        $page = $found;
+        if (trim((string) ($page['short_story'] ?? '')) === '' && trim((string) ($page['full_story'] ?? '')) !== '') {
+            $page['short_story'] = $page['full_story'];
+        }
+    }
+    $isEdit = $editId > 0;
+    $curFormat = (string) ($page['format'] ?? 'markdown');
+    ?>
+    <h2><?php echo $isEdit ? bz_e_t('pages.edit_title', ['id' => $editId]) : bz_e_t('pages.new_title'); ?></h2>
+    <p>
+        <a href="admin.php?mod=pages">&larr; <?php echo bz_e_t('pages.back_to_list'); ?></a>
+        <?php if ($isEdit): ?>
+            &nbsp;&middot;&nbsp;
+            <a href="<?php echo bz_e(bz_page_url($page)); ?>" target="_blank" rel="noopener"><?php echo bz_e_t('pages.open_page'); ?> &nearr;</a>
+        <?php endif; ?>
+    </p>
+    <form method="post" class="card">
+        <?php echo bz_csrf_field(); ?>
+        <input type="hidden" name="action" value="save_page">
+        <input type="hidden" name="id" value="<?php echo (int) $editId; ?>">
+
+        <div class="row2">
+            <label><?php echo bz_e_t('common.title'); ?> *
+                <input type="text" name="title" required placeholder="<?php echo bz_e_t('pages.title_placeholder'); ?>" value="<?php echo bz_e($page['title'] ?? ''); ?>">
+            </label>
+            <label><?php echo bz_e_t('pages.slug_label'); ?> <small style="font-weight:400;color:#64748b">(?p=slug)</small>
+                <input type="text" name="slug" placeholder="<?php echo bz_e_t('pages.slug_placeholder'); ?>" value="<?php echo bz_e($page['url'] ?? ''); ?>">
+            </label>
+        </div>
+
+        <div class="row2">
+            <label><?php echo bz_e_t('posts.format_label'); ?>
+                <select name="format">
+                    <option value="markdown" <?php echo $curFormat === 'markdown' ? 'selected' : ''; ?>>Markdown</option>
+                    <option value="html" <?php echo $curFormat === 'html' ? 'selected' : ''; ?>>HTML</option>
+                </select>
+            </label>
+            <label><?php echo bz_e_t('common.status'); ?>
+                <select name="moderation_status">
+                    <option value="approved" <?php echo ($page['moderation_status'] ?? 'approved') !== 'hidden' ? 'selected' : ''; ?>><?php echo bz_e_t('status.approved'); ?></option>
+                    <option value="hidden" <?php echo ($page['moderation_status'] ?? 'approved') === 'hidden' ? 'selected' : ''; ?>><?php echo bz_e_t('status.hidden'); ?></option>
+                </select>
+            </label>
+        </div>
+
+        <label><?php echo bz_e_t('pages.content_label'); ?>
+            <?php echo bz_markdown_toolbar_html('page_content'); ?>
+            <textarea id="page_content" name="content" style="min-height:260px"><?php echo bz_e($page['short_story'] ?? ''); ?></textarea>
+        </label>
+
+        <div class="row2" style="align-items:center">
+            <div>
+                <label style="margin:.4rem 0"><input type="checkbox" name="show_in_nav" value="1" style="width:auto" <?php echo !empty($page['show_in_nav']) ? 'checked' : ''; ?>> <?php echo bz_e_t('pages.show_in_nav'); ?></label>
+                <label style="margin:.4rem 0"><input type="checkbox" name="allow_comments" value="1" style="width:auto" <?php echo !empty($page['allow_comments']) ? 'checked' : ''; ?>> <?php echo bz_e_t('pages.allow_comments'); ?></label>
+            </div>
+            <label><?php echo bz_e_t('pages.nav_order'); ?> <small style="font-weight:400;color:#64748b">(<?php echo bz_e_t('pages.nav_order_hint'); ?>)</small>
+                <input type="number" name="nav_order" value="<?php echo (int) ($page['nav_order'] ?? 0); ?>" min="-999" max="999">
+            </label>
+        </div>
+
+        <div style="margin-top:.75rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <button type="submit" class="btn"><?php echo $isEdit ? bz_e_t('common.save_changes') : bz_e_t('pages.create_btn'); ?></button>
+            <a class="btn btn-sec" href="admin.php?mod=pages"><?php echo bz_e_t('common.cancel'); ?></a>
+        </div>
+    </form>
+    <?php echo bz_markdown_toolbar_script(); ?>
+    <?php
+    return;
+}
+
+$res = bz_query_posts(['post_type' => 'page', 'include_hidden' => true, 'per_page' => 10000, 'page' => 1]);
+$pages = $res['posts'];
+usort($pages, static function (array $a, array $b): int {
+    $oa = (int) ($a['nav_order'] ?? 0);
+    $ob = (int) ($b['nav_order'] ?? 0);
+    if ($oa !== $ob) {
+        return $oa <=> $ob;
+    }
+    return ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0));
+});
+?>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem">
+    <h2 style="margin:0"><?php echo bz_e_t('admin.menu_pages'); ?> (<?php echo count($pages); ?>)</h2>
+    <a class="btn btn-sm" href="admin.php?mod=pages&action=new">+ <?php echo bz_e_t('pages.new_btn'); ?></a>
+</div>
+
+<div class="card">
+    <p style="margin-top:0;color:#64748b"><?php echo bz_e_t('pages.intro'); ?></p>
+    <?php if (empty($pages)): ?>
+        <p style="margin:0"><?php echo bz_e_t('pages.empty'); ?> <a href="admin.php?mod=pages&action=new"><?php echo bz_e_t('pages.create_first'); ?></a>.</p>
+    <?php else: ?>
+        <table>
+            <thead>
+                <tr>
+                    <th><?php echo bz_e_t('common.title'); ?></th>
+                    <th>URL</th>
+                    <th><?php echo bz_e_t('pages.col_menu'); ?></th>
+                    <th><?php echo bz_e_t('common.status'); ?></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($pages as $p):
+                $pid = (int) ($p['id'] ?? 0);
+                $st = (($p['moderation_status'] ?? 'approved') === 'hidden') ? 'hidden' : 'approved';
+                $pUrl = bz_page_url($p);
+                $slug = (string) ($p['url'] ?? '');
+            ?>
+                <tr>
+                    <td>
+                        <a href="admin.php?mod=pages&id=<?php echo $pid; ?>"><strong><?php echo bz_e($p['title'] ?? bz_t('post.untitled')); ?></strong></a>
+                    </td>
+                    <td><code>?p=<?php echo bz_e($slug); ?></code></td>
+                    <td>
+                        <?php if (!empty($p['show_in_nav'])): ?>
+                            <span class="badge badge-approved"><?php echo bz_e_t('pages.in_menu'); ?></span>
+                            <small style="color:#64748b">#<?php echo (int) ($p['nav_order'] ?? 0); ?></small>
+                        <?php else: ?>
+                            <span class="badge badge-pending"><?php echo bz_e_t('pages.not_in_menu'); ?></span>
+                        <?php endif; ?>
+                    </td>
+                    <td>
+                        <span class="badge badge-<?php echo bz_e($st); ?>"><?php echo bz_e_t('status.' . $st); ?></span>
+                    </td>
+                    <td style="white-space:nowrap;text-align:right">
+                        <a class="btn btn-sm btn-sec" href="<?php echo bz_e($pUrl); ?>" target="_blank" rel="noopener"><?php echo bz_e_t('pages.open_short'); ?> &nearr;</a>
+                        <a class="btn btn-sm btn-sec" href="admin.php?mod=pages&id=<?php echo $pid; ?>"><?php echo bz_e_t('common.edit'); ?></a>
+                        <form method="post" style="display:inline">
+                            <?php echo bz_csrf_field(); ?>
+                            <input type="hidden" name="action" value="toggle_status">
+                            <input type="hidden" name="id" value="<?php echo $pid; ?>">
+                            <button type="submit" class="btn btn-sm btn-sec"><?php echo $st === 'hidden' ? bz_e_t('pages.publish_btn') : bz_e_t('pages.hide_btn'); ?></button>
+                        </form>
+                        <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('pages.confirm_delete', ['title' => (string) ($p['title'] ?? '')])); ?>)">
+                            <?php echo bz_csrf_field(); ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?php echo $pid; ?>">
+                            <button type="submit" class="btn btn-sm btn-danger"><?php echo bz_e_t('common.delete'); ?></button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>

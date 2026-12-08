@@ -127,7 +127,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 if ($editId > 0) {
     $res = bz_query_posts(['id' => $editId, 'include_hidden' => true, 'per_page' => 1]);
     $post = $res['posts'][0] ?? null;
-    if (!$post) {
+    if ($post !== null && bz_is_page($post)) {
+        echo '<div class="alert alert-ok">' . bz_e_t('pages.redirect_hint') . ' <a href="admin.php?mod=pages&id=' . $editId . '">' . bz_e_t('pages.open_in_pages') . ' &rarr;</a></div>';
+    } elseif (!$post) {
         echo '<div class="alert alert-err">' . bz_e_t('error.post_not_found') . '</div>';
     } elseif (!bz_can('edit_post', $post, $currentUser)) {
         http_response_code(403);

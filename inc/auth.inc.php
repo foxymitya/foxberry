@@ -162,6 +162,7 @@ function bz_can(string $capability, ?array $resource = null, ?array $user = null
         },
 
         'manage_categories',
+        'manage_pages',
         'manage_comments',
         'manage_themes',
         'manage_plugins',

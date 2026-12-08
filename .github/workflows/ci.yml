@@ -89,6 +89,23 @@ jobs:
           if (!str_contains($tplOut, ">Feed<")) {
               fwrite(STDERR, "i18n tpl translate failed: $tplOut\n"); exit(1);
           }
+          // 5. Standalone pages & Catalog smoke tests (v1.2.0)
+          if (!bz_is_page(["post_type" => "page"]) || bz_is_page(["post_type" => "post"]) || bz_is_page([])) {
+              fwrite(STDERR, "bz_is_page failed\n"); exit(1);
+          }
+          if (!str_contains(bz_page_url(["url" => "about"]), "p=about")) {
+              fwrite(STDERR, "bz_page_url failed\n"); exit(1);
+          }
+          if (!bz_catalog_is_allowed_host("https://raw.githubusercontent.com/foxymitya/foxberry/themes/catalog.json")
+              || !bz_catalog_is_allowed_host("https://codeload.github.com/foxymitya/foxberry/zip/refs/heads/plugins")
+              || bz_catalog_is_allowed_host("http://raw.githubusercontent.com/x")
+              || bz_catalog_is_allowed_host("https://evil.example.com/catalog.json")) {
+              fwrite(STDERR, "bz_catalog_is_allowed_host failed\n"); exit(1);
+          }
+          $sha = bz_catalog_compute_tree_sha256("themes/default");
+          if (!preg_match("/^[a-f0-9]{64}$/", $sha)) {
+              fwrite(STDERR, "bz_catalog_compute_tree_sha256 failed: $sha\n"); exit(1);
+          }
           echo "All core smoke tests PASSED on PHP " . PHP_VERSION . PHP_EOL;
           '
           php tools/i18n_check.php
@@ -113,6 +130,12 @@ jobs:
                 }
             }
             '
+            if [ -f /tmp/ci-themes/catalog.json ]; then
+              php tools/build_catalog.php themes /tmp/ci-themes --check
+            fi
+            if [ -f /tmp/ci-plugins/catalog.json ]; then
+              php tools/build_catalog.php plugins /tmp/ci-plugins --check
+            fi
             rm -rf /tmp/ci-plugins /tmp/ci-themes
           else
             echo "Skipping plugins/themes branch lint (branches not present on remote)."

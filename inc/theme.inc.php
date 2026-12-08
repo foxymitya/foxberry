@@ -259,6 +259,61 @@ function bz_render_post_tpl(string $theme, string $tplFile, array $post, array $
 }
 
 /**
+ * Рендерит отдельную страницу (post_type = 'page').
+ * Поддерживает опциональный шаблон page.tpl в теме или аккуратный встроенный рендер.
+ */
+function bz_render_page_tpl(string $theme, array $page, string $commentsHtml = '', string $commentFormHtml = ''): string
+{
+    $id = (int) ($page['id'] ?? 0);
+    $pageUrl = bz_page_url($page);
+    $postFormat = (string) ($page['format'] ?? 'html');
+    $rawShort = (string) ($page['short_story'] ?? '');
+    $rawFull = (string) ($page['full_story'] ?? '');
+    $rawContent = trim($rawFull) !== '' ? $rawFull : $rawShort;
+    $contentHtml = (string) bz_apply_filters('post_content', bz_format_post_content($rawContent, $postFormat), $page, 'page');
+    $allowComments = !empty($page['allow_comments']);
+    $hasCommentsBlock = $allowComments && ($commentsHtml !== '' || $commentFormHtml !== '');
+
+    $themePageTpl = themes_directory . '/' . bz_sanitize_theme_slug($theme) . '/page.tpl';
+    if (is_file($themePageTpl)) {
+        $tpl = (string) file_get_contents($themePageTpl);
+        $tpl = bz_tpl_block($tpl, 'comments', $hasCommentsBlock);
+        $tpl = bz_tpl_translate($tpl, $theme);
+        return strtr($tpl, [
+            '{id}'           => (string) $id,
+            '{title}'        => bz_e($page['title'] ?? bz_t('post.untitled')),
+            '{slug}'         => bz_e((string) ($page['url'] ?? '')),
+            '{content}'      => $contentHtml,
+            '{date}'         => bz_e(bz_format_date($page['date'] ?? 0)),
+            '{date-iso}'     => bz_e(bz_format_date($page['date'] ?? 0, 'Y-m-d')),
+            '{author}'       => bz_e($page['author'] ?? 'admin'),
+            '{url}'          => bz_e($pageUrl),
+            '{views}'        => (string) ((int) ($page['views'] ?? 0)),
+            '{comments-num}' => (string) ((int) ($page['comments'] ?? 0)),
+            '{comments}'     => $allowComments ? $commentsHtml : '',
+            '{comment-form}' => $allowComments ? $commentFormHtml : '',
+            '{theme-url}'    => bz_e(bz_theme_url($theme)),
+        ]);
+    }
+
+    $html = '<article class="bz-post bz-post-full bz-page">'
+        . '<header class="bz-post-head">'
+        . '<h1 class="bz-post-title">' . bz_e($page['title'] ?? bz_t('post.untitled')) . '</h1>'
+        . '</header>'
+        . '<div class="bz-post-body">' . $contentHtml . '</div>'
+        . '</article>';
+
+    if ($hasCommentsBlock) {
+        $html .= '<section class="bz-comments-section" id="comments">'
+            . $commentsHtml
+            . $commentFormHtml
+            . '</section>';
+    }
+
+    return $html;
+}
+
+/**
  * Возвращает системные мета-теги для <head> (noindex/nofollow + хук плагинов head_html).
  */
 function bz_head_meta(): string
@@ -283,6 +338,9 @@ function bz_render_layout(string $theme, array $vars): string
     $mergedHead = trim($sysHead . ($sysHead !== '' && $customHead !== '' ? "\n    " : '') . $customHead);
     $vars['{head}'] = $mergedHead;
 
+    $activePageSlug = (string) ($vars['__active_page_slug'] ?? '');
+    unset($vars['__active_page_slug']);
+
     $localeMeta = function_exists('bz_locale_meta') ? bz_locale_meta() : ['html_lang' => 'ru', 'dir' => 'ltr'];
     $defaults = [
         '{lang}'             => bz_e($localeMeta['html_lang']),
@@ -294,6 +352,8 @@ function bz_render_layout(string $theme, array $vars): string
         '{theme-name}'       => bz_e($theme),
         '{theme-url}'        => bz_e($themeUrl),
         '{base-url}'         => bz_e(bz_url('index.php')),
+        '{pages-nav}'        => function_exists('bz_render_pages_nav') ? bz_render_pages_nav($activePageSlug) : '',
+        '{pages-nav-li}'     => function_exists('bz_render_pages_nav') ? bz_render_pages_nav_li($activePageSlug) : '',
         '{rss-url}'          => bz_e(bz_url('rss.php')),
         '{admin-url}'        => bz_e(bz_url('admin.php')),
         '{head}'             => $mergedHead,
@@ -305,6 +365,11 @@ function bz_render_layout(string $theme, array $vars): string
 
     $hasHeadTag = str_contains($tpl, '{head}');
     $tpl = bz_tpl_translate($tpl, $theme);
+    if (function_exists('bz_render_pages_nav') && str_contains($tpl, '{pages-nav:')) {
+        $tpl = (string) preg_replace_callback('/\{pages-nav:([a-zA-Z0-9_\-\s]+)\}/', static function (array $m) use ($activePageSlug): string {
+            return bz_render_pages_nav($activePageSlug, trim($m[1]));
+        }, $tpl);
+    }
     $html = strtr($tpl, array_merge($defaults, $vars));
 
     // Фолбэк: только если в layout.tpl темы нет тега {head}, инжектируем $sysHead перед </head>

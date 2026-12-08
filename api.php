@@ -112,6 +112,11 @@ function bz_api_serialize_post(array $p): array
         'views'             => (int) ($p['views'] ?? 0),
         'comments'          => (int) ($p['comments'] ?? 0),
         'xfields'           => is_array($p['xfields'] ?? null) ? $p['xfields'] : [],
+        'post_type'         => bz_is_page($p) ? 'page' : 'post',
+        'slug'              => (string) ($p['url'] ?? ''),
+        'show_in_nav'       => !empty($p['show_in_nav']),
+        'nav_order'         => (int) ($p['nav_order'] ?? 0),
+        'allow_comments'    => !empty($p['allow_comments']),
         'url'               => bz_post_url($p),
     ];
 
@@ -174,7 +179,13 @@ if ($action === 'posts') {
         $includeHidden = true;
     }
 
+    $typeFilter = strtolower(trim((string) ($_GET['type'] ?? 'post')));
+    if (!in_array($typeFilter, ['post', 'page', 'all'], true)) {
+        $typeFilter = 'post';
+    }
+
     $res = bz_query_posts([
+        'post_type'      => $typeFilter === 'all' ? 'any' : $typeFilter,
         'source'         => trim((string) ($_GET['source'] ?? '')),
         'tag'            => trim((string) ($_GET['tag'] ?? '')),
         'category'       => trim((string) ($_GET['category'] ?? '')),
@@ -260,6 +271,12 @@ if ($action === 'create_post') {
     $xfields = is_array($data['xfields'] ?? null) ? $data['xfields'] : [];
     $xfields = (array) bz_apply_filters('api_save_post', $xfields, $data, null);
 
+    $postType = (strtolower(trim((string) ($data['post_type'] ?? 'post'))) === 'page') ? 'page' : 'post';
+    $rawSlug = trim((string) ($data['slug'] ?? $data['url'] ?? ''));
+    $slugVal = $postType === 'page'
+        ? (bz_sanitize_page_slug($rawSlug !== '' ? $rawSlug : $title) ?: ('page-' . time()))
+        : ($rawSlug !== '' ? bz_slugify($rawSlug) : bz_slugify($title));
+
     $newId = $sql->insert([
         'table'  => 'news',
         'values' => [
@@ -269,16 +286,20 @@ if ($action === 'create_post') {
             'short'             => mb_strlen($short, 'UTF-8'),
             'full'              => mb_strlen($full, 'UTF-8'),
             'category'          => trim((string) ($data['category'] ?? '')),
-            'url'               => bz_slugify($title),
+            'url'               => $slugVal,
             'hidden'            => $hidden,
             'sticky'            => !empty($data['sticky']) ? 1 : 0,
-            'source'            => trim((string) ($data['source'] ?? 'api')) ?: 'api',
+            'source'            => $postType === 'page' ? '' : (trim((string) ($data['source'] ?? 'api')) ?: 'api'),
             'source_url'        => bz_safe_http_url((string) ($data['source_url'] ?? '')),
             'tags'              => bz_parse_tags($data['tags'] ?? []),
             'moderation_status' => $status,
             'author_note'       => trim((string) ($xfields['author_note'] ?? '')),
             'format'            => $format,
             'xfields'           => $xfields,
+            'post_type'         => $postType,
+            'show_in_nav'       => !empty($data['show_in_nav']) ? 1 : 0,
+            'nav_order'         => (int) ($data['nav_order'] ?? 0),
+            'allow_comments'    => array_key_exists('allow_comments', $data) ? (!empty($data['allow_comments']) ? 1 : 0) : ($postType === 'page' ? 0 : 1),
         ],
     ]);
 
@@ -363,6 +384,27 @@ if ($action === 'update_post') {
     }
     if (array_key_exists('sticky', $data)) {
         $newsValues['sticky'] = !empty($data['sticky']) ? 1 : 0;
+    }
+    if (array_key_exists('post_type', $data)) {
+        $pt = strtolower(trim((string) $data['post_type']));
+        if (in_array($pt, ['post', 'page'], true)) {
+            $newsValues['post_type'] = $pt;
+        }
+    }
+    if (array_key_exists('slug', $data) || array_key_exists('url', $data)) {
+        $rawSlug = trim((string) ($data['slug'] ?? $data['url']));
+        if ($rawSlug !== '') {
+            $newsValues['url'] = bz_sanitize_page_slug($rawSlug);
+        }
+    }
+    if (array_key_exists('show_in_nav', $data)) {
+        $newsValues['show_in_nav'] = !empty($data['show_in_nav']) ? 1 : 0;
+    }
+    if (array_key_exists('nav_order', $data)) {
+        $newsValues['nav_order'] = (int) $data['nav_order'];
+    }
+    if (array_key_exists('allow_comments', $data)) {
+        $newsValues['allow_comments'] = !empty($data['allow_comments']) ? 1 : 0;
     }
 
     $curXfields = is_array($cur['xfields'] ?? null) ? $cur['xfields'] : [];

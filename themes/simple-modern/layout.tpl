@@ -25,6 +25,7 @@
         <div class="sm-secondary" id="sm-secondary">
             <nav class="sm-quick-links" aria-label="{t:nav.main_sections}">
                 <a href="{base-url}">{t:nav.feed}</a>
+                {pages-nav}
                 <a href="{rss-url}">RSS</a>
                 <a href="{admin-url}">{t:nav.admin}</a>
             </nav>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Admin Module: Менеджер плагинов (plugins/<slug>/).
+ * Foxberry Admin Module: Менеджер плагинов (plugins/<slug>/) + встроенный каталог GitHub.
  * Доступен только Создателю и Админу (manage_plugins).
  *
  * @package Foxberry
@@ -14,32 +14,65 @@ if (!bz_can('manage_plugins', null, $currentUser)) {
 
 $discovered = bz_discover_plugins();
 $activePlugins = array_values(array_unique(array_map('strval', (array) bz_config('active_plugins', []))));
+$forceRefreshCatalog = false;
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'toggle_plugin') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
         $flashError = bz_t('error.csrf');
     } else {
-        $slug = bz_sanitize_plugin_slug((string) ($_POST['plugin_slug'] ?? ''));
-        $enable = !empty($_POST['enable']);
-        if ($slug === '' || !isset($discovered[$slug])) {
-            $flashError = bz_t('plugins.not_found');
-        } else {
-            if ($enable) {
-                if (!in_array($slug, $activePlugins, true)) {
-                    $activePlugins[] = $slug;
+        $act = (string) ($_POST['action'] ?? '');
+        if ($act === 'toggle_plugin') {
+            $slug = bz_sanitize_plugin_slug((string) ($_POST['plugin_slug'] ?? ''));
+            $enable = !empty($_POST['enable']);
+            if ($slug === '' || !isset($discovered[$slug])) {
+                $flashError = bz_t('plugins.not_found');
+            } else {
+                if ($enable) {
+                    if (!in_array($slug, $activePlugins, true)) {
+                        $activePlugins[] = $slug;
+                    }
+                } else {
+                    $activePlugins = array_values(array_filter($activePlugins, fn(string $s): bool => $s !== $slug));
                 }
-            } else {
-                $activePlugins = array_values(array_filter($activePlugins, fn(string $s): bool => $s !== $slug));
+                $config['active_plugins'] = $activePlugins;
+                if (bz_save_config($config)) {
+                    bz_cache_clear();
+                    bz_audit_log('plugin_toggle', 'Plugin ' . $slug . ' ' . ($enable ? 'enabled' : 'disabled'), $currentUser);
+                    $flashSuccess = bz_t($enable ? 'plugins.enabled_msg' : 'plugins.disabled_msg', ['name' => (string) ($discovered[$slug]['name'] ?? $slug)]);
+                } else {
+                    $flashError = bz_t('settings.save_error');
+                }
             }
-            $config['active_plugins'] = $activePlugins;
-            if (bz_save_config($config)) {
-                bz_cache_clear();
-                bz_audit_log('plugin_toggle', 'Plugin ' . $slug . ' ' . ($enable ? 'enabled' : 'disabled'), $currentUser);
-                $flashSuccess = bz_t($enable ? 'plugins.enabled_msg' : 'plugins.disabled_msg', ['name' => (string) ($discovered[$slug]['name'] ?? $slug)]);
+        } elseif ($act === 'refresh_catalog') {
+            $forceRefreshCatalog = true;
+            $flashSuccess = bz_t('catalog.refreshed');
+        } elseif ($act === 'install_catalog_plugin') {
+            $slug = trim((string) ($_POST['plugin_slug'] ?? ''));
+            $res = bz_catalog_install('plugins', $slug);
+            if (!empty($res['ok'])) {
+                $discovered = bz_discover_plugins();
+                bz_audit_log(
+                    !empty($res['updated']) ? 'plugin_update' : 'plugin_install',
+                    (!empty($res['updated']) ? 'Updated' : 'Installed') . ' plugin ' . $slug . ' v' . $res['version'],
+                    $currentUser
+                );
+                $flashSuccess = bz_t(
+                    !empty($res['updated']) ? 'catalog.plugin_updated' : 'catalog.plugin_installed',
+                    ['name' => $res['name'], 'version' => $res['version']]
+                );
             } else {
-                $flashError = bz_t('settings.save_error');
+                $flashError = $res['error'];
             }
         }
+    }
+}
+
+$catalog = bz_catalog_fetch('plugins', $forceRefreshCatalog);
+$catalogItems = is_array($catalog['items'] ?? null) ? $catalog['items'] : [];
+$availableItems = [];
+foreach ($catalogItems as $cSlug => $cMeta) {
+    if (!isset($discovered[$cSlug])) {
+        $availableItems[$cSlug] = $cMeta;
     }
 }
 ?>
@@ -54,25 +87,90 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
     <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
     <?php foreach ($discovered as $slug => $meta):
         $isActive = in_array($slug, $activePlugins, true);
+        $catEntry = $catalogItems[$slug] ?? null;
+        $catVer = is_array($catEntry) ? (string) ($catEntry['version'] ?? '') : '';
+        $localVer = (string) ($meta['version'] ?? '0');
+        $hasUpdate = ($catVer !== '' && version_compare(ltrim($catVer, 'vV'), ltrim($localVer, 'vV'), '>'));
     ?>
         <div class="card" style="<?php echo $isActive ? 'border-color:#16a34a;border-width:2px;' : ''; ?>">
-            <h3 style="margin-top:0">
-                <?php echo bz_e($meta['name']); ?>
+            <h3 style="margin-top:0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+                <span><?php echo bz_e($meta['name']); ?></span>
                 <span class="badge <?php echo $isActive ? 'badge-approved' : 'badge-pending'; ?>"><?php echo $isActive ? bz_e_t('plugins.status_enabled') : bz_e_t('plugins.status_disabled'); ?></span>
+                <?php if ($hasUpdate): ?><span class="badge badge-pending"><?php echo bz_e_t('catalog.update_badge', ['version' => $catVer]); ?></span><?php endif; ?>
             </h3>
             <p style="font-size:.9rem;color:#475569"><?php echo bz_e($meta['description'] ?: bz_t('common.no_description')); ?></p>
             <p style="font-size:.8rem;color:#64748b">
                 <?php echo bz_e_t('common.folder'); ?>: <code>plugins/<?php echo bz_e($slug); ?>/</code><br>
                 <?php echo bz_e_t('common.version'); ?>: <?php echo bz_e($meta['version']); ?> &middot; <?php echo bz_e_t('post.author_label'); ?>: <?php echo bz_e($meta['author']); ?>
             </p>
+            <div style="display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap">
+                <form method="post">
+                    <?php echo bz_csrf_field(); ?>
+                    <input type="hidden" name="action" value="toggle_plugin">
+                    <input type="hidden" name="plugin_slug" value="<?php echo bz_e($slug); ?>">
+                    <input type="hidden" name="enable" value="<?php echo $isActive ? '0' : '1'; ?>">
+                    <button type="submit" class="btn btn-sm <?php echo $isActive ? 'btn-sec' : ''; ?>">
+                        <?php echo $isActive ? bz_e_t('plugins.disable_btn') : bz_e_t('plugins.enable_btn'); ?>
+                    </button>
+                </form>
+                <?php if ($hasUpdate): ?>
+                    <form method="post">
+                        <?php echo bz_csrf_field(); ?>
+                        <input type="hidden" name="action" value="install_catalog_plugin">
+                        <input type="hidden" name="plugin_slug" value="<?php echo bz_e($slug); ?>">
+                        <button type="submit" class="btn btn-sm" title="<?php echo bz_e_t('catalog.preserves_settings'); ?>"><?php echo bz_e_t('catalog.update_btn', ['version' => $catVer]); ?></button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin:1.75rem 0 .75rem">
+    <div>
+        <h3 style="margin:0"><?php echo bz_e_t('catalog.plugins_heading'); ?></h3>
+        <p style="margin:.25rem 0 0;font-size:.88rem;color:#64748b"><?php echo bz_e_t('catalog.plugins_subtitle'); ?></p>
+    </div>
+    <form method="post" style="margin:0">
+        <?php echo bz_csrf_field(); ?>
+        <input type="hidden" name="action" value="refresh_catalog">
+        <button type="submit" class="btn btn-sm btn-sec"><?php echo bz_e_t('catalog.refresh_btn'); ?></button>
+    </form>
+</div>
+
+<?php if (empty($catalog['ok'])): ?>
+    <div class="alert alert-err"><?php echo bz_e($catalog['error'] ?: bz_t('catalog.err_fetch')); ?></div>
+<?php elseif (empty($availableItems)): ?>
+    <div class="card">
+        <p style="margin:0;color:#64748b"><?php echo bz_e_t('catalog.all_plugins_installed'); ?></p>
+    </div>
+<?php else: ?>
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+    <?php foreach ($availableItems as $cSlug => $cMeta):
+        $cName = bz_catalog_item_text($cMeta, 'name', $cSlug);
+        $cDesc = bz_catalog_item_text($cMeta, 'description', '');
+        $cVer = (string) ($cMeta['version'] ?? '1.0.0');
+        $cAuthor = (string) ($cMeta['author'] ?? 'foxymitya');
+        $cLocales = is_array($cMeta['locales'] ?? null) ? array_map('strval', $cMeta['locales']) : [];
+    ?>
+        <div class="card">
+            <h3 style="margin-top:0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+                <span><?php echo bz_e($cName); ?></span>
+                <span class="badge badge-pending">v<?php echo bz_e($cVer); ?></span>
+            </h3>
+            <p style="font-size:.9rem;color:#475569"><?php echo bz_e($cDesc ?: bz_t('common.no_description')); ?></p>
+            <p style="font-size:.8rem;color:#64748b">
+                <?php echo bz_e_t('post.author_label'); ?>: <?php echo bz_e($cAuthor); ?>
+                <?php if (!empty($cLocales)): ?>
+                    &middot; <?php echo bz_e_t('catalog.languages'); ?>: <code><?php echo bz_e(implode(', ', $cLocales)); ?></code>
+                <?php endif; ?>
+            </p>
             <form method="post" style="margin-top:.75rem">
                 <?php echo bz_csrf_field(); ?>
-                <input type="hidden" name="action" value="toggle_plugin">
-                <input type="hidden" name="plugin_slug" value="<?php echo bz_e($slug); ?>">
-                <input type="hidden" name="enable" value="<?php echo $isActive ? '0' : '1'; ?>">
-                <button type="submit" class="btn btn-sm <?php echo $isActive ? 'btn-sec' : ''; ?>">
-                    <?php echo $isActive ? bz_e_t('plugins.disable_btn') : bz_e_t('plugins.enable_btn'); ?>
-                </button>
+                <input type="hidden" name="action" value="install_catalog_plugin">
+                <input type="hidden" name="plugin_slug" value="<?php echo bz_e($cSlug); ?>">
+                <button type="submit" class="btn btn-sm"><?php echo bz_e_t('catalog.install_btn'); ?></button>
             </form>
         </div>
     <?php endforeach; ?>

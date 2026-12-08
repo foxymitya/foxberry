@@ -1,6 +1,6 @@
 <?php
 /**
- * Foxberry Admin Module: Менеджер тем оформления (themes/<slug>/).
+ * Foxberry Admin Module: Менеджер тем оформления (themes/<slug>/) + встроенный каталог GitHub.
  *
  * @package Foxberry
  * @license GPL-2.0-or-later
@@ -11,21 +11,45 @@ if (!bz_can('manage_themes', null, $currentUser)) {
     return;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'activate_theme') {
+$forceRefreshCatalog = false;
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!bz_csrf_verify()) {
         $flashError = bz_t('error.csrf');
     } else {
-        $slug = bz_sanitize_theme_slug((string) ($_POST['theme_slug'] ?? 'default'));
-        if (!bz_theme_exists($slug)) {
-            $flashError = bz_t('themes.not_found');
-        } else {
-            $config['theme'] = $slug;
-            if (bz_save_config($config)) {
-                bz_cache_clear();
-                bz_audit_log('theme_change', 'Activated theme: ' . $slug, $currentUser);
-                $flashSuccess = bz_t('themes.activated', ['slug' => $slug]);
+        $act = (string) ($_POST['action'] ?? '');
+        if ($act === 'activate_theme') {
+            $slug = bz_sanitize_theme_slug((string) ($_POST['theme_slug'] ?? 'default'));
+            if (!bz_theme_exists($slug)) {
+                $flashError = bz_t('themes.not_found');
             } else {
-                $flashError = bz_t('settings.save_error');
+                $config['theme'] = $slug;
+                if (bz_save_config($config)) {
+                    bz_cache_clear();
+                    bz_audit_log('theme_change', 'Activated theme: ' . $slug, $currentUser);
+                    $flashSuccess = bz_t('themes.activated', ['slug' => $slug]);
+                } else {
+                    $flashError = bz_t('settings.save_error');
+                }
+            }
+        } elseif ($act === 'refresh_catalog') {
+            $forceRefreshCatalog = true;
+            $flashSuccess = bz_t('catalog.refreshed');
+        } elseif ($act === 'install_catalog_theme') {
+            $slug = trim((string) ($_POST['theme_slug'] ?? ''));
+            $res = bz_catalog_install('themes', $slug);
+            if (!empty($res['ok'])) {
+                bz_audit_log(
+                    !empty($res['updated']) ? 'theme_update' : 'theme_install',
+                    (!empty($res['updated']) ? 'Updated' : 'Installed') . ' theme ' . $slug . ' v' . $res['version'],
+                    $currentUser
+                );
+                $flashSuccess = bz_t(
+                    !empty($res['updated']) ? 'catalog.theme_updated' : 'catalog.theme_installed',
+                    ['name' => $res['name'], 'version' => $res['version']]
+                );
+            } else {
+                $flashError = $res['error'];
             }
         }
     }
@@ -33,6 +57,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
 
 $themes = bz_list_themes();
 $currentTheme = (string) bz_config('theme', 'default');
+$catalog = bz_catalog_fetch('themes', $forceRefreshCatalog);
+$catalogItems = is_array($catalog['items'] ?? null) ? $catalog['items'] : [];
+$availableItems = [];
+foreach ($catalogItems as $cSlug => $cMeta) {
+    if (!isset($themes[$cSlug])) {
+        $availableItems[$cSlug] = $cMeta;
+    }
+}
 ?>
 <h2><?php echo bz_e_t('admin.menu_themes'); ?></h2>
 <p><?php echo bz_e_t('themes.install_hint'); ?></p>
@@ -40,18 +72,23 @@ $currentTheme = (string) bz_config('theme', 'default');
 <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
 <?php foreach ($themes as $slug => $meta):
     $isActive = ($slug === $currentTheme);
+    $catEntry = $catalogItems[$slug] ?? null;
+    $catVer = is_array($catEntry) ? (string) ($catEntry['version'] ?? '') : '';
+    $localVer = (string) ($meta['version'] ?? '0');
+    $hasUpdate = ($catVer !== '' && !in_array($slug, ['default', 'simple-modern'], true) && version_compare(ltrim($catVer, 'vV'), ltrim($localVer, 'vV'), '>'));
 ?>
     <div class="card" style="<?php echo $isActive ? 'border-color:#2563eb;border-width:2px;' : ''; ?>">
-        <h3 style="margin-top:0">
-            <?php echo bz_e($meta['name']); ?>
+        <h3 style="margin-top:0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+            <span><?php echo bz_e($meta['name']); ?></span>
             <?php if ($isActive): ?><span class="badge badge-approved"><?php echo bz_e_t('themes.active'); ?></span><?php endif; ?>
+            <?php if ($hasUpdate): ?><span class="badge badge-pending"><?php echo bz_e_t('catalog.update_badge', ['version' => $catVer]); ?></span><?php endif; ?>
         </h3>
         <p style="font-size:.88rem;color:#475569"><?php echo bz_e($meta['description'] ?: bz_t('common.no_description')); ?></p>
         <p style="font-size:.8rem;color:#64748b">
             <?php echo bz_e_t('common.folder'); ?>: <code>themes/<?php echo bz_e($slug); ?>/</code><br>
             <?php echo bz_e_t('common.version'); ?>: <?php echo bz_e($meta['version']); ?> &middot; <?php echo bz_e_t('post.author_label'); ?>: <?php echo bz_e($meta['author']); ?>
         </p>
-        <div style="display:flex;gap:.5rem;margin-top:.75rem">
+        <div style="display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap">
             <?php if (!$isActive): ?>
                 <form method="post">
                     <?php echo bz_csrf_field(); ?>
@@ -60,8 +97,66 @@ $currentTheme = (string) bz_config('theme', 'default');
                     <button type="submit" class="btn btn-sm"><?php echo bz_e_t('themes.activate'); ?></button>
                 </form>
             <?php endif; ?>
+            <?php if ($hasUpdate): ?>
+                <form method="post">
+                    <?php echo bz_csrf_field(); ?>
+                    <input type="hidden" name="action" value="install_catalog_theme">
+                    <input type="hidden" name="theme_slug" value="<?php echo bz_e($slug); ?>">
+                    <button type="submit" class="btn btn-sm"><?php echo bz_e_t('catalog.update_btn', ['version' => $catVer]); ?></button>
+                </form>
+            <?php endif; ?>
             <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php', ['theme' => $slug])); ?>" target="_blank"><?php echo bz_e_t('themes.preview'); ?> &nearr;</a>
         </div>
     </div>
 <?php endforeach; ?>
 </div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin:1.75rem 0 .75rem">
+    <div>
+        <h3 style="margin:0"><?php echo bz_e_t('catalog.themes_heading'); ?></h3>
+        <p style="margin:.25rem 0 0;font-size:.88rem;color:#64748b"><?php echo bz_e_t('catalog.themes_subtitle'); ?></p>
+    </div>
+    <form method="post" style="margin:0">
+        <?php echo bz_csrf_field(); ?>
+        <input type="hidden" name="action" value="refresh_catalog">
+        <button type="submit" class="btn btn-sm btn-sec"><?php echo bz_e_t('catalog.refresh_btn'); ?></button>
+    </form>
+</div>
+
+<?php if (empty($catalog['ok'])): ?>
+    <div class="alert alert-err"><?php echo bz_e($catalog['error'] ?: bz_t('catalog.err_fetch')); ?></div>
+<?php elseif (empty($availableItems)): ?>
+    <div class="card">
+        <p style="margin:0;color:#64748b"><?php echo bz_e_t('catalog.all_themes_installed'); ?></p>
+    </div>
+<?php else: ?>
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+    <?php foreach ($availableItems as $cSlug => $cMeta):
+        $cName = bz_catalog_item_text($cMeta, 'name', $cSlug);
+        $cDesc = bz_catalog_item_text($cMeta, 'description', '');
+        $cVer = (string) ($cMeta['version'] ?? '1.0.0');
+        $cAuthor = (string) ($cMeta['author'] ?? 'foxymitya');
+        $cLocales = is_array($cMeta['locales'] ?? null) ? array_map('strval', $cMeta['locales']) : [];
+    ?>
+        <div class="card">
+            <h3 style="margin-top:0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+                <span><?php echo bz_e($cName); ?></span>
+                <span class="badge badge-pending">v<?php echo bz_e($cVer); ?></span>
+            </h3>
+            <p style="font-size:.88rem;color:#475569"><?php echo bz_e($cDesc ?: bz_t('common.no_description')); ?></p>
+            <p style="font-size:.8rem;color:#64748b">
+                <?php echo bz_e_t('post.author_label'); ?>: <?php echo bz_e($cAuthor); ?>
+                <?php if (!empty($cLocales)): ?>
+                    &middot; <?php echo bz_e_t('catalog.languages'); ?>: <code><?php echo bz_e(implode(', ', $cLocales)); ?></code>
+                <?php endif; ?>
+            </p>
+            <form method="post" style="margin-top:.75rem">
+                <?php echo bz_csrf_field(); ?>
+                <input type="hidden" name="action" value="install_catalog_theme">
+                <input type="hidden" name="theme_slug" value="<?php echo bz_e($cSlug); ?>">
+                <button type="submit" class="btn btn-sm"><?php echo bz_e_t('catalog.install_btn'); ?></button>
+            </form>
+        </div>
+    <?php endforeach; ?>
+    </div>
+<?php endif; ?>

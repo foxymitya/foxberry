@@ -57,8 +57,31 @@ function bz_url(string $path = '', array $params = []): string
     return $url;
 }
 
+function bz_is_page(array $row): bool
+{
+    return ((string) ($row['post_type'] ?? 'post')) === 'page';
+}
+
+function bz_sanitize_page_slug(string $slug): string
+{
+    $clean = bz_slugify($slug);
+    return $clean !== '' ? mb_substr($clean, 0, 80, 'UTF-8') : 'page';
+}
+
+function bz_page_url(array $page): string
+{
+    $slug = trim((string) ($page['url'] ?? ''));
+    if ($slug !== '') {
+        return bz_url('index.php', ['p' => $slug]);
+    }
+    return bz_url('index.php', ['id' => (int) ($page['id'] ?? 0)]);
+}
+
 function bz_post_url(array $post): string
 {
+    if (bz_is_page($post)) {
+        return bz_page_url($post);
+    }
     return bz_url('index.php', ['id' => (int) ($post['id'] ?? 0)]);
 }
 

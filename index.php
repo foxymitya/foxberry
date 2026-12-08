@@ -5,6 +5,7 @@
  * Поддерживает:
  *   index.php                  — лента постов
  *   index.php?id=123           — полная страница поста + комментарии
+ *   index.php?p=about          — отдельная страница вне ленты блога
  *   index.php?source=livejournal — фильтр по источнику
  *   index.php?tag=games        — фильтр по тегу
  *   index.php?category=1       — фильтр по категории
@@ -32,6 +33,8 @@ $theme = bz_active_theme($theme ?? $template ?? null);
 $catsMap = bz_get_categories_map();
 
 $postId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$pageSlug = trim((string) ($_GET['p'] ?? ''));
+$activePageSlug = '';
 $filters = [
     'source'   => trim((string) ($_GET['source'] ?? '')),
     'tag'      => trim((string) ($_GET['tag'] ?? '')),
@@ -45,7 +48,66 @@ $siteTitle = (string) bz_config('site_title', 'Foxberry');
 $pageTitle = $siteTitle;
 $contentHtml = '';
 
-if ($postId > 0) {
+if ($pageSlug !== '') {
+    $res = bz_query_posts(['post_type' => 'page', 'slug' => $pageSlug, 'per_page' => 1]);
+    $isHiddenPreview = false;
+
+    if (empty($res['posts']) && bz_is_logged_in() && bz_can('manage_pages')) {
+        $privRes = bz_query_posts(['post_type' => 'page', 'slug' => $pageSlug, 'include_hidden' => true, 'per_page' => 1]);
+        if (!empty($privRes['posts'])) {
+            $res = $privRes;
+            $isHiddenPreview = true;
+        }
+    }
+
+    if (empty($res['posts'])) {
+        http_response_code(404);
+        $pageTitle = bz_t('error.404_page_title') . ' — ' . $siteTitle;
+        $contentHtml = bz_render_404_content($theme, bz_t('error.404_page_reason'));
+    } else {
+        $pageRow = $res['posts'][0];
+        $pageRowId = (int) ($pageRow['id'] ?? 0);
+        $activePageSlug = (string) ($pageRow['url'] ?? $pageSlug);
+        $allowComments = !empty($pageRow['allow_comments']);
+        $flash = [];
+
+        if ($allowComments && !$isHiddenPreview && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_comment') {
+            $flash = bz_handle_comment_submit($pageRowId);
+            $res = bz_query_posts(['id' => $pageRowId, 'post_type' => 'page', 'per_page' => 1]);
+            $pageRow = $res['posts'][0] ?? $pageRow;
+        }
+
+        if (!$isHiddenPreview && $pageRowId > 0) {
+            bz_session_start();
+            if (!isset($_SESSION['bz_viewed']) || !is_array($_SESSION['bz_viewed'])) {
+                $_SESSION['bz_viewed'] = [];
+            }
+            if (empty($_SESSION['bz_viewed'][$pageRowId])) {
+                $sql->update([
+                    'table'  => 'news',
+                    'where'  => ['id' => $pageRowId],
+                    'values' => ['views' => (int) ($pageRow['views'] ?? 0) + 1],
+                ]);
+                $pageRow['views'] = (int) ($pageRow['views'] ?? 0) + 1;
+                $_SESSION['bz_viewed'][$pageRowId] = time();
+            }
+        }
+
+        $pageTitle = ($pageRow['title'] ?? bz_t('post.default_title')) . ' — ' . $siteTitle;
+        $commentsHtml = $allowComments ? bz_render_comments($theme, $pageRowId) : '';
+        $commentFormHtml = ($allowComments && !$isHiddenPreview) ? bz_render_comment_form($pageRowId, $flash) : '';
+
+        $previewBanner = '';
+        if ($isHiddenPreview) {
+            $previewBanner = '<div class="bz-filter-bar" style="background:#fef3c7;border-color:#fcd34d;color:#92400e">'
+                . '<strong>' . bz_e_t('pages.hidden_preview_label') . '</strong> '
+                . bz_e_t('pages.hidden_preview_body')
+                . '</div>';
+        }
+
+        $contentHtml = $previewBanner . bz_render_page_tpl($theme, $pageRow, $commentsHtml, $commentFormHtml);
+    }
+} elseif ($postId > 0) {
     $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
     $isScheduledPreview = false;
 
@@ -90,8 +152,13 @@ if ($postId > 0) {
         }
 
         $pageTitle = ($post['title'] ?? bz_t('post.default_title')) . ' — ' . $siteTitle;
-        $commentsHtml = bz_render_comments($theme, $postId);
-        $commentFormHtml = $isScheduledPreview ? '' : bz_render_comment_form($postId, $flash);
+        $isPage = bz_is_page($post);
+        $allowComments = !$isPage || !empty($post['allow_comments']);
+        if ($isPage) {
+            $activePageSlug = (string) ($post['url'] ?? '');
+        }
+        $commentsHtml = $allowComments ? bz_render_comments($theme, $postId) : '';
+        $commentFormHtml = ($allowComments && !$isScheduledPreview) ? bz_render_comment_form($postId, $flash) : '';
 
         $previewBanner = '';
         if ($isScheduledPreview) {
@@ -101,10 +168,14 @@ if ($postId > 0) {
                 . '</div>';
         }
 
-        $contentHtml = $previewBanner . bz_render_post_tpl($theme, 'full.tpl', $post, $catsMap, [
-            '{comments}'     => $commentsHtml,
-            '{comment-form}' => $commentFormHtml,
-        ]);
+        if ($isPage) {
+            $contentHtml = $previewBanner . bz_render_page_tpl($theme, $post, $commentsHtml, $commentFormHtml);
+        } else {
+            $contentHtml = $previewBanner . bz_render_post_tpl($theme, 'full.tpl', $post, $catsMap, [
+                '{comments}'     => $commentsHtml,
+                '{comment-form}' => $commentFormHtml,
+            ]);
+        }
     }
 } else {
     $res = bz_query_posts($filters);
@@ -160,7 +231,8 @@ if ($postId > 0) {
 $sidebarHtml = bz_render_sidebar($theme, $filters);
 
 echo bz_render_layout($theme, [
-    '{page-title}' => bz_e($pageTitle),
-    '{content}'    => $contentHtml,
-    '{sidebar}'    => $sidebarHtml,
+    '__active_page_slug' => $activePageSlug,
+    '{page-title}'       => bz_e($pageTitle),
+    '{content}'          => $contentHtml,
+    '{sidebar}'          => $sidebarHtml,
 ]);
