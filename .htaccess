@@ -5,9 +5,10 @@ ErrorDocument 404 /404.php
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # Protect internal directories
+    # Protect dotfiles and internal directories
+    RewriteRule (^|/)\. - [F,L]
     RewriteRule ^(inc|data/db|data/demo|tools|cache|backup|lang)/ - [F,L]
-    RewriteRule ^data/config(\.example)?\.php$ - [F,L]
+    RewriteRule ^(data/config(\.example)?|router)\.php$ - [F,L]
 
     # Pretty URLs (optional, controlled by pretty_urls in Admin -> Settings)
     RewriteCond %{REQUEST_FILENAME} !-f

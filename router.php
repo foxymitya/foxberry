@@ -1,7 +1,7 @@
 <?php
 /**
  * Foxberry — локальный роутер для встроенного PHP-сервера (php -S localhost:8080 router.php).
- * Обеспечивает работу ЧПУ (/about, /post/<slug>) и защиту служебных директорий аналогично .htaccess.
+ * Обеспечивает работу ЧПУ (/about, /post/<slug>) и защиту служебных директорий/dotfiles аналогично .htaccess.
  *
  * @package Foxberry
  * @license GPL-2.0-or-later
@@ -12,24 +12,54 @@ if (PHP_SAPI !== 'cli-server') {
     exit('CLI built-in server only.');
 }
 
-$uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
-$path = (string) parse_url($uri, PHP_URL_PATH);
-$rel = ltrim($path, '/');
+$isBlockedRelPath = static function (string $relPath): bool {
+    return (bool) (
+        preg_match('#(^|/)\.#', $relPath)
+        || preg_match('#^(inc|data/db|data/demo|tools|cache|backup|lang)(/|$)#i', $relPath)
+        || preg_match('#^data/config(\.example)?\.php$#i', $relPath)
+        || preg_match('#^router\.php$#i', $relPath)
+        || preg_match('#\.(json|ini|log|tpl|mdu)$#i', $relPath)
+    );
+};
 
-// Блокируем доступ к внутренним каталогам и служебным файлам
+$uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+$rawPath = (string) parse_url($uri, PHP_URL_PATH);
+$decodedPath = rawurldecode($rawPath);
+
+// Блокируем NUL-байты, обратные слэши, path traversal (..) и любые dotfiles (/.git, /.env и т.п.)
 if (
-    preg_match('#^(inc|data/db|data/demo|tools|cache|backup|lang)(/|$)#i', $rel)
-    || preg_match('#^data/config(\.example)?\.php$#i', $rel)
-    || preg_match('#\.(json|ini|log|tpl|mdu)$#i', $rel)
+    str_contains($decodedPath, "\0")
+    || str_contains($decodedPath, '\\')
+    || preg_match('#(^|/)\.\.(/|$)#', $decodedPath)
+    || preg_match('#(^|/)\.#', $decodedPath)
 ) {
     http_response_code(403);
     exit('Forbidden');
 }
 
-// Существующий файл (статика или PHP-скрипт вроде admin.php, rss.php, api.php) — отдаём напрямую
-$fullPath = __DIR__ . '/' . $rel;
-if ($rel !== '' && is_file($fullPath)) {
-    return false;
+$rel = ltrim($decodedPath, '/');
+if ($rel !== '' && $isBlockedRelPath($rel)) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
+// Существующий файл (статика или PHP-скрипт вроде admin.php, rss.php, api.php) — проверяем realpath перед отдачей
+if ($rel !== '') {
+    $rootReal = realpath(__DIR__);
+    $fullPath = __DIR__ . DIRECTORY_SEPARATOR . $rel;
+    if (is_file($fullPath)) {
+        $targetReal = realpath($fullPath);
+        if ($rootReal === false || $targetReal === false || !str_starts_with($targetReal, $rootReal . DIRECTORY_SEPARATOR)) {
+            http_response_code(403);
+            exit('Forbidden');
+        }
+        $normRel = str_replace('\\', '/', substr($targetReal, strlen($rootReal) + 1));
+        if ($isBlockedRelPath($normRel)) {
+            http_response_code(403);
+            exit('Forbidden');
+        }
+        return false;
+    }
 }
 
 // Всё остальное маршрутизируем через index.php (ЧПУ /about, /post/<slug> или 404)
