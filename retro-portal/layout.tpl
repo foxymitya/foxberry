@@ -44,6 +44,7 @@
 
         <nav class="rp-nav" aria-label="Основная навигация">
             <a class="rp-nav-item rp-nav-home" href="{base-url}">Лента записей</a>
+            {pages-nav:rp-nav-item}
             <a class="rp-nav-item" href="{rss-url}">RSS-поток</a>
             <a class="rp-nav-item" href="{admin-url}">Управление</a>
         </nav>

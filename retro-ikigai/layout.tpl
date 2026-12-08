@@ -95,6 +95,7 @@
 
             <nav class="ri-tabs" aria-label="{t:nav.main_sections}">
                 <a class="ri-tab is-active" href="{base-url}">{t:ri.tab_home}</a>
+                {pages-nav:ri-tab}
                 <a class="ri-tab" href="{base-url}#archive-sources">{t:ri.tab_sources}</a>
                 <a class="ri-tab" href="{base-url}#archive-tags">{t:ri.tab_tags}</a>
                 <a class="ri-tab" href="{rss-url}">{t:ri.tab_rss}</a>

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "kind": "themes",
+  "items": [
+    {
+      "slug": "foxy-blogfeed",
+      "name": "Foxy Blogfeed",
+      "version": "1.0.1",
+      "author": "foxymitya",
+      "description": "Историческая журнальная тема 2007 года: центрированная полоса 800px, заголовки с засечками Times New Roman / Georgia, красные ссылки #c00, золотистые линии #d4d496, чёрная шапка ленты и редакционная врезка для комментариев автора.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "94e24af0ca129e933e125e4906117eb5f5ff49b06056c14804f73828625229d9"
+    },
+    {
+      "slug": "retro-ikigai",
+      "name": "Retro Ikigai",
+      "version": "1.1.1",
+      "author": "foxymitya",
+      "description": "Cozy Web 2.0 theme in sage-and-cream palette with sakura & bamboo motifs, rounded tabs, reader utility rail, 88x31 pixel buttons, and interactive author postcard.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "a5868a98f729ef2db2e749b5bc59b1a6fc76eef5703beeadf7af4592dfd62f9f",
+      "description_i18n": {
+        "ru": "Уютная Web 2.0 тема в шалфейно-кремовой палитре с мотивами сакуры и бамбука, округлыми вкладками, панелью утилит, пиксельными кнопками 88x31 и открыткой автора.",
+        "en": "Cozy Web 2.0 theme in sage-and-cream palette with sakura & bamboo motifs, rounded tabs, reader utility rail, 88x31 pixel buttons, and interactive author postcard.",
+        "ja": "桜と竹をモチーフにしたセージ＆クリーム配色の温かみあるWeb 2.0風テーマ。丸みのあるタブ、読者ツールバー、88×31ピクセルボタン、著者ポストカード付き。"
+      },
+      "locales": [
+        "en",
+        "ja",
+        "ru"
+      ]
+    },
+    {
+      "slug": "retro-portal",
+      "name": "Retro Portal",
+      "version": "1.0.1",
+      "author": "foxymitya",
+      "description": "Ретро-портал и standalone-блог середины 2000-х: контрастная графитовая шапка с оранжевым акцентом, плотная типографика, кнопки 88x31 и интерактивная плашка-спойлер для комментариев автора.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "0e96619a1ef5fbb6a7e281605c790ff102235011118bc1456a9420b2375adab3"
+    }
+  ]
+}

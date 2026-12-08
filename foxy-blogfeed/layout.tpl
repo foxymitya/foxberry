@@ -31,6 +31,7 @@
         <nav class="fb-topmenu" aria-label="Основная навигация">
             <ul>
                 <li><a href="{base-url}">Главная</a></li>
+                {pages-nav-li}
                 <li><a href="#fb-directory">Источники</a></li>
                 <li><a href="#fb-directory">Архив</a></li>
                 <li><a href="#fb-directory">Метки</a></li>
