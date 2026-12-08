@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "kind": "plugins",
+  "items": [
+    {
+      "slug": "analytics",
+      "name": "Analytics (GA4, Yandex Metrika, Plausible/Umami)",
+      "version": "1.1.0",
+      "author": "foxymitya",
+      "description": "Connect Google Analytics 4, Yandex Metrika (with Webvisor), and Plausible/Umami from the admin panel with an option to exclude logged-in authors.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "761ec2a65f989064cff45d856b87c4437499e21a1a896fbf95d06cde7aa1db77",
+      "description_i18n": {
+        "ru": "Подключение Google Analytics 4, Яндекс.Метрики (с Вебвизором) и Plausible/Umami из админки с опцией исключения визитов залогиненных авторов.",
+        "en": "Connect Google Analytics 4, Yandex Metrika (with Webvisor), and Plausible/Umami from the admin panel with an option to exclude logged-in authors."
+      },
+      "locales": [
+        "en",
+        "ru"
+      ]
+    },
+    {
+      "slug": "audio-player",
+      "name": "Audio Player & Podcasting",
+      "version": "1.1.0",
+      "author": "foxymitya",
+      "description": "HTML5 audio player for posts, local audio upload or CDN link, [audio url=\"...\"] shortcode, and RSS <enclosure> podcast tag.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "aebf46bae7e9b5501296cabe423865080810252a0dd93cfb3ab30bcf70819698",
+      "description_i18n": {
+        "ru": "HTML5-аудиоплеер для постов, загрузка аудио или ссылка с CDN, шорткод [audio url=\"...\"] и подкаст-тег <enclosure> в RSS.",
+        "en": "HTML5 audio player for posts, local audio upload or CDN link, [audio url=\"...\"] shortcode, and RSS <enclosure> podcast tag."
+      },
+      "locales": [
+        "en",
+        "ru"
+      ]
+    },
+    {
+      "slug": "author-note",
+      "name": "Author Note & Spoiler Banner",
+      "version": "1.1.0",
+      "author": "foxymitya",
+      "description": "Author note banner (present-day remarks) with an optional click-to-reveal spoiler wrapper for the original post and REST API support.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "eeba04dc54b23d99c36f928c31c1c96b0f00c0aa28f46fbb87b291e9ed7bac2f",
+      "description_i18n": {
+        "ru": "Плашка-комментарий автора (ремарки из настоящего времени) с опциональным скрытием оригинала поста под спойлер до клика + поддержка в REST API.",
+        "en": "Author note banner (present-day remarks) with an optional click-to-reveal spoiler wrapper for the original post and REST API support."
+      },
+      "locales": [
+        "en",
+        "ru"
+      ]
+    },
+    {
+      "slug": "blog-importer",
+      "name": "Blog Importer (WordPress, LJ, RSS/Atom, Telegraph, Markdown, JSON)",
+      "version": "1.1.0",
+      "author": "foxymitya",
+      "description": "Universal browser-based blog migration: WordPress (WXR), LiveJournal XML, RSS 2.0 / Atom (Teletype, Dzen, Tumblr, Medium, Substack, Blogger), Telegraph (telegra.ph), Markdown (.md/.zip + YAML frontmatter), and Foxberry JSON.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "7a3c684e0f67e40123fcf87b3d048cf6559975384f37a314b48d000f8980ee44",
+      "description_i18n": {
+        "ru": "Универсальный перенос блогов прямо из браузера: WordPress (WXR), LiveJournal XML, RSS 2.0 / Atom (Teletype, Дзен, Tumblr, Medium, Substack, Blogger), Telegraph (telegra.ph), Markdown (.md/.zip + YAML frontmatter) и Foxberry JSON.",
+        "en": "Universal browser-based blog migration: WordPress (WXR), LiveJournal XML, RSS 2.0 / Atom (Teletype, Dzen, Tumblr, Medium, Substack, Blogger), Telegraph (telegra.ph), Markdown (.md/.zip + YAML frontmatter), and Foxberry JSON."
+      },
+      "locales": [
+        "en",
+        "ru"
+      ]
+    },
+    {
+      "slug": "foxberry-stats",
+      "name": "Foxberry Stats",
+      "version": "1.1.0",
+      "author": "foxymitya",
+      "description": "Basic cookie-free, privacy-friendly analytics: top viewed and commented posts, referrers, daily visits, and bot traffic.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "6ff72cdf14fc0f173065bd24fee60314f4544292af1bf5fa80f564623c5e5b40",
+      "description_i18n": {
+        "ru": "Базовая privacy-friendly статистика без кук: топ просматриваемых и комментируемых постов, источники захода (referrers), визиты по дням и роботы.",
+        "en": "Basic cookie-free, privacy-friendly analytics: top viewed and commented posts, referrers, daily visits, and bot traffic."
+      },
+      "locales": [
+        "en",
+        "ru"
+      ]
+    },
+    {
+      "slug": "image-uploader",
+      "name": "Image Uploader & Responsive Crop",
+      "version": "1.1.0",
+      "author": "foxymitya",
+      "description": "Secure image uploads (JPEG/PNG/WebP/GIF, no SVG), GD WebP optimization with EXIF auto-rotation and metadata stripping, responsive srcset (1600/900/1200x675/480), post covers, AJAX editor insert, and REST API.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "752856929b2cb1c6f50b7f7bd1d98a2db3d72831ba6a47e9c352ddd001582a33",
+      "description_i18n": {
+        "ru": "Безопасная загрузка изображений (JPEG/PNG/WebP/GIF, без SVG), оптимизация GD в WebP с EXIF-поворотом и удалением метаданных, адаптивный srcset (1600/900/1200x675/480), обложки постов, AJAX-вставка в редактор и REST API.",
+        "en": "Secure image uploads (JPEG/PNG/WebP/GIF, no SVG), GD WebP optimization with EXIF auto-rotation and metadata stripping, responsive srcset (1600/900/1200x675/480), post covers, AJAX editor insert, and REST API."
+      },
+      "locales": [
+        "en",
+        "ru"
+      ]
+    },
+    {
+      "slug": "sharing-is-caring",
+      "name": "Sharing is Caring",
+      "version": "1.1.0",
+      "author": "foxymitya",
+      "description": "Share buttons (Telegram, VK, X, WhatsApp, Copy link) below posts with a live share counter and REST API support.",
+      "license": "GPL-2.0-or-later",
+      "tree_sha256": "5a8cb85cf7f5b1bdf326e44c6adaafefa66699e81bbe6204578fb4bb429a71d8",
+      "description_i18n": {
+        "ru": "Кнопки «Поделиться» (Telegram, VK, X, WhatsApp, Копировать ссылку) под постами с живым счётчиком репостов и поддержкой REST API.",
+        "en": "Share buttons (Telegram, VK, X, WhatsApp, Copy link) below posts with a live share counter and REST API support."
+      },
+      "locales": [
+        "en",
+        "ru"
+      ]
+    }
+  ]
+}
