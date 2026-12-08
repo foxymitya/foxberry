@@ -503,3 +503,19 @@ function bz_render_site_nav_li(
     }
     return $html;
 }
+
+/**
+ * Рендерит ссылки меню (без «Главной») для обратной совместимости со старыми темами ({pages-nav}).
+ */
+function bz_render_pages_nav(string $activeSlug = '', string $linkClass = ''): string
+{
+    return bz_render_site_nav($activeSlug, $linkClass, false, false);
+}
+
+/**
+ * Рендерит ссылки меню (без «Главной») в виде <li><a>...</a></li> ({pages-nav-li}).
+ */
+function bz_render_pages_nav_li(string $activeSlug = ''): string
+{
+    return bz_render_site_nav_li($activeSlug, false, false);
+}

@@ -325,26 +325,3 @@ function bz_get_nav_pages(): array
         return $pages;
     });
 }
-
-/**
- * Рендерит ссылки на отдельные страницы для вставки в навигацию темы ({pages-nav}).
- * Делегирует в bz_render_site_nav() без пункта «Главная» для 100% обратной совместимости со старыми темами.
- */
-function bz_render_pages_nav(string $activeSlug = '', string $linkClass = ''): string
-{
-    if (function_exists('bz_render_site_nav')) {
-        return bz_render_site_nav($activeSlug, $linkClass, false, false);
-    }
-    return '';
-}
-
-/**
- * Рендерит ссылки на отдельные страницы в виде <li><a>...</a></li> ({pages-nav-li}).
- */
-function bz_render_pages_nav_li(string $activeSlug = ''): string
-{
-    if (function_exists('bz_render_site_nav_li')) {
-        return bz_render_site_nav_li($activeSlug, false, false);
-    }
-    return '';
-}
