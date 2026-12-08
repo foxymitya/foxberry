@@ -80,7 +80,7 @@ themes/
 | `{page-title}` | Заголовок текущей страницы (для `<title>`) |
 | `{head}` | Системные мета-теги (`noindex`, если включён) + CSS/JS активных плагинов (`head_html`) |
 | `{home-url}` | URL главной страницы (`index.php`) |
-| `{pages-nav}` | Ссылки на отдельные страницы, отмеченные для показа в меню (`<a class="bz-page-link">...</a>`). Также доступны `{pages-nav:my-class}` (свой CSS-класс ссылки) и `{pages-nav-li}` (`<li><a>...</a></li>`) |
+| `{pages-nav}` | Ссылки на отдельные страницы, отмеченные для показа в меню (`<a class="bz-nav-page">...</a>`). Также доступны `{pages-nav:my-class}` (свой CSS-класс ссылки) и `{pages-nav-li}` (`<li><a>...</a></li>`) |
 | `{rss-url}` | URL RSS 2.0 фида (`rss.php`) |
 | `{admin-url}` | URL админ-панели (`admin.php`) |
 | `{theme-url}` | Базовый URL папки текущей темы (для подключения `{theme-url}/style.css` и `{theme-url}/assets/...`) |

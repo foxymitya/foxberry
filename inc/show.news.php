@@ -344,7 +344,7 @@ function bz_render_pages_nav(string $activeSlug = '', string $linkClass = ''): s
         if ($linkClass !== '') {
             $classes[] = $linkClass;
         } else {
-            $classes[] = 'bz-page-link';
+            $classes[] = 'bz-nav-page';
         }
         if ($isActive) {
             $classes[] = 'is-active';
