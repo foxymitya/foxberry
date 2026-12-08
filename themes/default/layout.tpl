@@ -16,11 +16,8 @@
             <h1 class="bz-site-title"><a href="{base-url}">{site-title}</a></h1>
             <p class="bz-site-subtitle">{site-subtitle}</p>
         </div>
-        <nav class="bz-top-nav">
-            <a href="{base-url}">{t:nav.feed}</a>
-            {pages-nav}
-            <a href="{rss-url}">RSS</a>
-            <a href="{admin-url}">{t:nav.admin}</a>
+        <nav class="bz-top-nav" aria-label="{t:nav.main_sections}">
+            {site-nav}
         </nav>
     </div>
 </header>
@@ -37,6 +34,11 @@
 <footer class="bz-footer">
     <div class="bz-container bz-footer-inner">
         <div>{footer}</div>
+        <div class="bz-service-links" aria-label="{t:nav.service_links}">
+            <a class="bz-rss-link" href="{rss-url}">RSS</a>
+            <span aria-hidden="true">&middot;</span>
+            <a class="bz-admin-link" href="{admin-url}">{t:nav.admin}</a>
+        </div>
         <div class="bz-powered">{powered-by}</div>
     </div>
 </footer>

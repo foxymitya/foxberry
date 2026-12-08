@@ -324,6 +324,9 @@ if ($action === 'create_post') {
             'full'    => $full,
         ],
     ]);
+    if ($postType === 'page' && function_exists('bz_menu_sync_page')) {
+        bz_menu_sync_page((int) $newId, !empty($data['show_in_nav']));
+    }
     bz_cache_clear();
     bz_audit_log('api_post_create', 'Создана запись #' . (int) $newId . ' через REST API', ['id' => 0, 'username' => 'api', 'usergroup' => BZ_ROLE_ADMIN]);
 
@@ -468,6 +471,11 @@ if ($action === 'update_post') {
             $sql->update(['table' => 'story', 'where' => ['post_id' => $id], 'values' => $storyValues]);
         }
     }
+    if ($effectiveType === 'page' && array_key_exists('show_in_nav', $data) && function_exists('bz_menu_sync_page')) {
+        bz_menu_sync_page($id, !empty($data['show_in_nav']));
+    } elseif ($effectiveType !== 'page' && function_exists('bz_menu_remove_page')) {
+        bz_menu_remove_page($id);
+    }
     bz_cache_clear();
     bz_audit_log('api_post_update', 'Обновлена запись #' . (int) $id . ' через REST API', ['id' => 0, 'username' => 'api', 'usergroup' => BZ_ROLE_ADMIN]);
 
@@ -498,6 +506,9 @@ if ($action === 'delete_post') {
     }
     $sql->delete(['table' => 'story', 'where' => ['post_id' => $id]]);
     $sql->delete(['table' => 'comments', 'where' => ['post_id' => $id]]);
+    if (function_exists('bz_menu_remove_page')) {
+        bz_menu_remove_page($id);
+    }
     bz_cache_clear();
     bz_audit_log('api_post_delete', 'Удалена запись #' . (int) $id . ' через REST API', ['id' => 0, 'username' => 'api', 'usergroup' => BZ_ROLE_ADMIN]);
 

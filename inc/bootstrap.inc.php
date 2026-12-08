@@ -34,6 +34,7 @@ require_once includes_directory . '/totp.inc.php';
 require_once includes_directory . '/auth.inc.php';
 require_once includes_directory . '/captcha.inc.php';
 require_once includes_directory . '/plugins.inc.php';
+require_once includes_directory . '/menu.inc.php';
 require_once includes_directory . '/theme.inc.php';
 
 bz_load_active_plugins();

@@ -328,33 +328,14 @@ function bz_get_nav_pages(): array
 
 /**
  * Рендерит ссылки на отдельные страницы для вставки в навигацию темы ({pages-nav}).
+ * Делегирует в bz_render_site_nav() без пункта «Главная» для 100% обратной совместимости со старыми темами.
  */
 function bz_render_pages_nav(string $activeSlug = '', string $linkClass = ''): string
 {
-    $pages = bz_get_nav_pages();
-    if (empty($pages)) {
-        return '';
+    if (function_exists('bz_render_site_nav')) {
+        return bz_render_site_nav($activeSlug, $linkClass, false, false);
     }
-    $activeNorm = strtolower(trim($activeSlug));
-    $parts = [];
-    foreach ($pages as $page) {
-        $slug = strtolower(trim((string) ($page['url'] ?? '')));
-        $isActive = ($activeNorm !== '' && $slug === $activeNorm);
-        $classes = [];
-        if ($linkClass !== '') {
-            $classes[] = $linkClass;
-        } else {
-            $classes[] = 'bz-nav-page';
-        }
-        if ($isActive) {
-            $classes[] = 'is-active';
-        }
-        $href = bz_e(bz_page_url($page));
-        $title = bz_e($page['title'] ?? bz_t('post.untitled'));
-        $aria = $isActive ? ' aria-current="page"' : '';
-        $parts[] = '<a class="' . bz_e(implode(' ', $classes)) . '" href="' . $href . '"' . $aria . '>' . $title . '</a>';
-    }
-    return implode(' ', $parts);
+    return '';
 }
 
 /**
@@ -362,20 +343,8 @@ function bz_render_pages_nav(string $activeSlug = '', string $linkClass = ''): s
  */
 function bz_render_pages_nav_li(string $activeSlug = ''): string
 {
-    $pages = bz_get_nav_pages();
-    if (empty($pages)) {
-        return '';
+    if (function_exists('bz_render_site_nav_li')) {
+        return bz_render_site_nav_li($activeSlug, false, false);
     }
-    $activeNorm = strtolower(trim($activeSlug));
-    $parts = [];
-    foreach ($pages as $page) {
-        $slug = strtolower(trim((string) ($page['url'] ?? '')));
-        $isActive = ($activeNorm !== '' && $slug === $activeNorm);
-        $href = bz_e(bz_page_url($page));
-        $title = bz_e($page['title'] ?? bz_t('post.untitled'));
-        $cls = $isActive ? ' class="is-active"' : '';
-        $aria = $isActive ? ' aria-current="page"' : '';
-        $parts[] = '<li' . $cls . '><a href="' . $href . '"' . $aria . '>' . $title . '</a></li>';
-    }
-    return implode('', $parts);
+    return '';
 }

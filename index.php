@@ -240,9 +240,11 @@ if ($pageSlug !== '') {
 }
 
 $sidebarHtml = bz_render_sidebar($theme, $filters);
+$isHomeActive = ($pageSlug === '' && $postId <= 0);
 
 echo bz_render_layout($theme, [
     '__active_page_slug' => $activePageSlug,
+    '__is_home_active'   => $isHomeActive,
     '{page-title}'       => bz_e($pageTitle),
     '{content}'          => $contentHtml,
     '{sidebar}'          => $sidebarHtml,

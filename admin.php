@@ -134,6 +134,7 @@ $modCaps = [
     'addnews'    => 'create_post',
     'editnews'   => 'edit_post',
     'pages'      => 'manage_pages',
+    'menu'       => 'manage_pages',
     'categories' => 'manage_categories',
     'comments'   => 'manage_comments',
     'themes'     => 'manage_themes',
@@ -280,6 +281,10 @@ $localeMeta = bz_locale_meta();
         <a href="admin.php?mod=pages" class="<?php echo $mod === 'pages' ? 'active' : ''; ?>">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h5.5L13 5.5V14H4z"/><path d="M9.5 2v3.5H13M6 8.5h5M6 11h3.5"/></svg>
             <?php echo bz_e_t('admin.menu_pages'); ?>
+        </a>
+        <a href="admin.php?mod=menu" class="<?php echo $mod === 'menu' ? 'active' : ''; ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7.5"/></svg>
+            <?php echo bz_e_t('admin.menu_site_menu'); ?>
         </a>
         <?php endif; ?>
         <?php if (bz_can('manage_categories', null, $currentUser)): ?>

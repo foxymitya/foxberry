@@ -75,6 +75,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         } else {
                             $sql->update(['table' => 'story', 'where' => ['post_id' => $pid], 'values' => ['short' => $content, 'full' => '']]);
                         }
+                        bz_menu_sync_page($pid, $showInNav === 1);
                         bz_cache_clear();
                         bz_audit_log('page_update', 'Updated page #' . $pid . ' (' . $slug . '): ' . $title, $currentUser);
                         $flashSuccess = bz_t('pages.saved', ['title' => $title]);
@@ -113,6 +114,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                             'table'  => 'story',
                             'values' => ['post_id' => (int) $newId, 'short' => $content, 'full' => ''],
                         ]);
+                        bz_menu_sync_page((int) $newId, $showInNav === 1);
                         bz_cache_clear();
                         bz_audit_log('page_create', 'Created page #' . (int) $newId . ' (' . $slug . '): ' . $title, $currentUser);
                         $flashSuccess = bz_t('pages.created', ['title' => $title]);
@@ -151,6 +153,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $sql->delete(['table' => 'news', 'where' => ['id' => $pid]]);
                 $sql->delete(['table' => 'story', 'where' => ['post_id' => $pid]]);
                 $sql->delete(['table' => 'comments', 'where' => ['post_id' => $pid]]);
+                bz_menu_remove_page($pid);
                 bz_cache_clear();
                 bz_audit_log('page_delete', 'Deleted page #' . $pid . ' (' . ($target['url'] ?? '') . '): ' . ($target['title'] ?? ''), $currentUser);
                 $flashSuccess = bz_t('pages.deleted', ['title' => (string) ($target['title'] ?? '#' . $pid)]);
@@ -263,7 +266,10 @@ usort($pages, static function (array $a, array $b): int {
 ?>
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem">
     <h2 style="margin:0"><?php echo bz_e_t('admin.menu_pages'); ?> (<?php echo count($pages); ?>)</h2>
-    <a class="btn btn-sm" href="admin.php?mod=pages&action=new">+ <?php echo bz_e_t('pages.new_btn'); ?></a>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <a class="btn btn-sm btn-sec" href="admin.php?mod=menu"><?php echo bz_e_t('admin.menu_site_menu'); ?> &rarr;</a>
+        <a class="btn btn-sm" href="admin.php?mod=pages&action=new">+ <?php echo bz_e_t('pages.new_btn'); ?></a>
+    </div>
 </div>
 
 <div class="card">

@@ -106,6 +106,28 @@ jobs:
           if (!preg_match("/^[a-f0-9]{64}$/", $sha)) {
               fwrite(STDERR, "bz_catalog_compute_tree_sha256 failed: $sha\n"); exit(1);
           }
+          // 6. Site menu builder smoke tests (v1.2.0)
+          if (bz_menu_sanitize_url("https://example.com/path") !== "https://example.com/path"
+              || bz_menu_sanitize_url("javascript:alert(1)") !== ""
+              || bz_menu_sanitize_url("data:text/html,hi") !== ""
+              || bz_menu_sanitize_url("//evil.com") !== ""
+              || bz_menu_sanitize_url("/about") !== "/about") {
+              fwrite(STDERR, "bz_menu_sanitize_url failed\n"); exit(1);
+          }
+          $config["site_menu"] = [
+              ["id" => "home", "type" => "home", "label" => "", "enabled" => true, "order" => 10],
+              ["id" => "gh", "type" => "custom", "label" => "GitHub", "url" => "https://github.com", "target" => "_blank", "enabled" => true, "order" => 20],
+              ["id" => "off", "type" => "custom", "label" => "Hidden", "url" => "https://example.com", "enabled" => false, "order" => 30],
+          ];
+          $navHtml = bz_render_site_nav("", "", true, true);
+          if (!str_contains($navHtml, "aria-current=\"page\"") || !str_contains($navHtml, "GitHub") || !str_contains($navHtml, "noopener noreferrer") || str_contains($navHtml, "Hidden")) {
+              fwrite(STDERR, "bz_render_site_nav failed: $navHtml\n"); exit(1);
+          }
+          $legacyHtml = bz_render_pages_nav("", "");
+          if (str_contains($legacyHtml, "bz-nav-home") || !str_contains($legacyHtml, "GitHub")) {
+              fwrite(STDERR, "bz_render_pages_nav compat failed: $legacyHtml\n"); exit(1);
+          }
+          unset($config["site_menu"]);
           echo "All core smoke tests PASSED on PHP " . PHP_VERSION . PHP_EOL;
           '
           php tools/i18n_check.php

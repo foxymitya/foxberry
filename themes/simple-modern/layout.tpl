@@ -24,10 +24,7 @@
 
         <div class="sm-secondary" id="sm-secondary">
             <nav class="sm-quick-links" aria-label="{t:nav.main_sections}">
-                <a href="{base-url}">{t:nav.feed}</a>
-                {pages-nav}
-                <a href="{rss-url}">RSS</a>
-                <a href="{admin-url}">{t:nav.admin}</a>
+                {site-nav}
             </nav>
 
             <aside class="sm-widgets" aria-label="{t:nav.archive_navigation}">
@@ -43,6 +40,11 @@
 
         <footer class="sm-footer">
             <div>{footer}</div>
+            <div class="sm-service-links" aria-label="{t:nav.service_links}">
+                <a class="sm-rss-link" href="{rss-url}">RSS</a>
+                <span aria-hidden="true">&middot;</span>
+                <a href="{admin-url}">{t:nav.admin}</a>
+            </div>
             <div class="sm-powered">{powered-by}</div>
         </footer>
     </div>

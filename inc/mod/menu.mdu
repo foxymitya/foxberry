@@ -1,0 +1,393 @@
+<?php
+/**
+ * Foxberry Admin Module: Конструктор навигационного меню сайта (data/config.php -> site_menu).
+ *
+ * @package Foxberry
+ * @license GPL-2.0-or-later
+ */
+
+if (!bz_can('manage_pages', null, $currentUser)) {
+    echo '<div class="alert alert-err">' . bz_e_t('menu.no_permission') . '</div>';
+    return;
+}
+
+$allPagesRes = bz_query_posts(['post_type' => 'page', 'include_hidden' => true, 'per_page' => 10000, 'page' => 1]);
+$allPages = $allPagesRes['posts'];
+$pagesById = [];
+foreach ($allPages as $p) {
+    $pid = (int) ($p['id'] ?? 0);
+    if ($pid > 0) {
+        $pagesById[$pid] = $p;
+    }
+}
+
+$syncPageNavFlag = static function (int $pageId, bool $inNav) use ($sql, $pagesById): void {
+    if ($pageId <= 0 || !isset($pagesById[$pageId])) {
+        return;
+    }
+    $sql->update([
+        'table'  => 'news',
+        'where'  => ['id' => $pageId],
+        'values' => ['show_in_nav' => $inNav ? 1 : 0],
+    ]);
+};
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!bz_csrf_verify()) {
+        $flashError = bz_t('error.csrf');
+    } else {
+        $items = bz_menu_get_raw_items();
+        $act = (string) ($_POST['action'] ?? '');
+
+        // Быстрые действия по строкам внутри основной формы (без вложенных <form>)
+        $moveUpId = trim((string) ($_POST['move_up'] ?? ''));
+        $moveDownId = trim((string) ($_POST['move_down'] ?? ''));
+        $deleteId = trim((string) ($_POST['delete_item'] ?? ''));
+
+        if ($moveUpId !== '' || $moveDownId !== '') {
+            $targetId = $moveUpId !== '' ? $moveUpId : $moveDownId;
+            $dir = $moveUpId !== '' ? -1 : 1;
+            $count = count($items);
+            for ($i = 0; $i < $count; $i++) {
+                if ($items[$i]['id'] === $targetId) {
+                    $swap = $i + $dir;
+                    if ($swap >= 0 && $swap < $count) {
+                        $tmp = $items[$swap];
+                        $items[$swap] = $items[$i];
+                        $items[$i] = $tmp;
+                        foreach ($items as $k => &$it) {
+                            $it['order'] = ($k + 1) * 10;
+                        }
+                        unset($it);
+                        if (bz_menu_save_items($items)) {
+                            bz_audit_log('menu_update', 'Reordered site menu item: ' . $targetId, $currentUser);
+                            $flashSuccess = bz_t('menu.saved');
+                        } else {
+                            $flashError = bz_t('menu.save_error');
+                        }
+                    }
+                    break;
+                }
+            }
+        } elseif ($deleteId !== '') {
+            $newItems = [];
+            $removed = null;
+            foreach ($items as $it) {
+                if ($it['id'] === $deleteId) {
+                    $removed = $it;
+                    continue;
+                }
+                $newItems[] = $it;
+            }
+            if ($removed !== null) {
+                if (bz_menu_save_items($newItems)) {
+                    if ($removed['type'] === 'page') {
+                        $syncPageNavFlag((int) $removed['page_id'], false);
+                    }
+                    bz_audit_log('menu_update', 'Removed site menu item: ' . $deleteId, $currentUser);
+                    $flashSuccess = bz_t('menu.item_deleted');
+                } else {
+                    $flashError = bz_t('menu.save_error');
+                }
+            }
+        } elseif ($act === 'save_menu') {
+            $posted = $_POST['items'] ?? [];
+            if (is_array($posted)) {
+                $updated = [];
+                foreach ($items as $idx => $it) {
+                    $id = $it['id'];
+                    $row = is_array($posted[$id] ?? null) ? $posted[$id] : [];
+                    $it['label'] = trim((string) ($row['label'] ?? $it['label']));
+                    $it['enabled'] = !empty($row['enabled']);
+                    $it['target'] = !empty($row['target_blank']) ? '_blank' : '_self';
+                    $it['order'] = isset($row['order']) ? (int) $row['order'] : (($idx + 1) * 10);
+                    if ($it['type'] === 'custom') {
+                        $cleanUrl = bz_menu_sanitize_url((string) ($row['url'] ?? $it['url']));
+                        if ($cleanUrl === '' || $it['label'] === '') {
+                            $flashError = bz_t('menu.custom_invalid');
+                            break;
+                        }
+                        $it['url'] = $cleanUrl;
+                    }
+                    $updated[] = $it;
+                }
+                if ($flashError === '') {
+                    if (bz_menu_save_items($updated)) {
+                        foreach ($updated as $it) {
+                            if ($it['type'] === 'page') {
+                                $syncPageNavFlag((int) $it['page_id'], (bool) $it['enabled']);
+                            }
+                        }
+                        bz_audit_log('menu_update', 'Updated site navigation menu (' . count($updated) . ' items)', $currentUser);
+                        $flashSuccess = bz_t('menu.saved');
+                    } else {
+                        $flashError = bz_t('menu.save_error');
+                    }
+                }
+            }
+        } elseif ($act === 'add_home') {
+            $hasHome = false;
+            foreach ($items as $it) {
+                if ($it['type'] === 'home') {
+                    $hasHome = true;
+                    break;
+                }
+            }
+            if (!$hasHome) {
+                array_unshift($items, [
+                    'id'      => 'home',
+                    'type'    => 'home',
+                    'page_id' => 0,
+                    'label'   => '',
+                    'url'     => '',
+                    'target'  => '_self',
+                    'enabled' => true,
+                    'order'   => 0,
+                ]);
+                if (bz_menu_save_items($items)) {
+                    bz_audit_log('menu_update', 'Added Home item to site menu', $currentUser);
+                    $flashSuccess = bz_t('menu.item_added');
+                } else {
+                    $flashError = bz_t('menu.save_error');
+                }
+            }
+        } elseif ($act === 'add_page') {
+            $pid = (int) ($_POST['page_id'] ?? 0);
+            $customLabel = trim((string) ($_POST['label'] ?? ''));
+            if ($pid <= 0 || !isset($pagesById[$pid])) {
+                $flashError = bz_t('pages.not_found');
+            } else {
+                $exists = false;
+                $maxOrder = 0;
+                foreach ($items as &$it) {
+                    $maxOrder = max($maxOrder, (int) $it['order']);
+                    if ($it['type'] === 'page' && (int) $it['page_id'] === $pid) {
+                        $it['enabled'] = true;
+                        if ($customLabel !== '') {
+                            $it['label'] = $customLabel;
+                        }
+                        $exists = true;
+                    }
+                }
+                unset($it);
+                if (!$exists) {
+                    $items[] = [
+                        'id'      => 'page_' . $pid,
+                        'type'    => 'page',
+                        'page_id' => $pid,
+                        'label'   => $customLabel,
+                        'url'     => '',
+                        'target'  => '_self',
+                        'enabled' => true,
+                        'order'   => $maxOrder + 10,
+                    ];
+                }
+                if (bz_menu_save_items($items)) {
+                    $syncPageNavFlag($pid, true);
+                    bz_audit_log('menu_update', 'Added page #' . $pid . ' to site menu', $currentUser);
+                    $flashSuccess = bz_t('menu.item_added');
+                } else {
+                    $flashError = bz_t('menu.save_error');
+                }
+            }
+        } elseif ($act === 'add_custom') {
+            $label = trim((string) ($_POST['label'] ?? ''));
+            $url = bz_menu_sanitize_url((string) ($_POST['url'] ?? ''));
+            $target = !empty($_POST['target_blank']) ? '_blank' : '_self';
+            if ($label === '' || $url === '') {
+                $flashError = bz_t('menu.custom_invalid');
+            } else {
+                $maxOrder = 0;
+                foreach ($items as $it) {
+                    $maxOrder = max($maxOrder, (int) $it['order']);
+                }
+                $items[] = [
+                    'id'      => 'link_' . bin2hex(random_bytes(4)),
+                    'type'    => 'custom',
+                    'page_id' => 0,
+                    'label'   => $label,
+                    'url'     => $url,
+                    'target'  => $target,
+                    'enabled' => true,
+                    'order'   => $maxOrder + 10,
+                ];
+                if (bz_menu_save_items($items)) {
+                    bz_audit_log('menu_update', 'Added custom link to site menu: ' . $label . ' (' . $url . ')', $currentUser);
+                    $flashSuccess = bz_t('menu.item_added');
+                } else {
+                    $flashError = bz_t('menu.save_error');
+                }
+            }
+        } elseif ($act === 'reset_default') {
+            $defaults = bz_menu_default_items();
+            if (bz_menu_save_items($defaults)) {
+                bz_audit_log('menu_update', 'Reset site menu to defaults', $currentUser);
+                $flashSuccess = bz_t('menu.reset_done');
+            } else {
+                $flashError = bz_t('menu.save_error');
+            }
+        }
+    }
+}
+
+$menuItems = bz_menu_get_raw_items();
+$hasHomeItem = false;
+$inMenuPageIds = [];
+foreach ($menuItems as $it) {
+    if ($it['type'] === 'home') {
+        $hasHomeItem = true;
+    } elseif ($it['type'] === 'page') {
+        $inMenuPageIds[(int) $it['page_id']] = true;
+    }
+}
+?>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem">
+    <h2 style="margin:0"><?php echo bz_e_t('menu.title'); ?></h2>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <a class="btn btn-sm btn-sec" href="admin.php?mod=pages">&larr; <?php echo bz_e_t('admin.menu_pages'); ?></a>
+        <form method="post" style="display:inline" onsubmit="return confirm(<?php echo bz_js_str(bz_t('menu.confirm_reset')); ?>)">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="reset_default">
+            <button type="submit" class="btn btn-sm btn-sec"><?php echo bz_e_t('menu.reset_btn'); ?></button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <p style="margin-top:0;color:#64748b"><?php echo bz_e_t('menu.intro'); ?></p>
+    <?php if (empty($menuItems)): ?>
+        <p style="margin:0;color:#64748b"><?php echo bz_e_t('menu.empty'); ?></p>
+    <?php else: ?>
+        <form method="post">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="save_menu">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:68px"><?php echo bz_e_t('menu.col_order'); ?></th>
+                        <th><?php echo bz_e_t('menu.col_type'); ?></th>
+                        <th><?php echo bz_e_t('menu.col_label'); ?></th>
+                        <th><?php echo bz_e_t('menu.col_target'); ?></th>
+                        <th style="text-align:center"><?php echo bz_e_t('menu.col_new_tab'); ?></th>
+                        <th style="text-align:center"><?php echo bz_e_t('menu.col_visible'); ?></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php
+                $totalItems = count($menuItems);
+                foreach ($menuItems as $idx => $it):
+                    $id = (string) $it['id'];
+                    $type = (string) $it['type'];
+                    $pageRow = ($type === 'page') ? ($pagesById[(int) $it['page_id']] ?? null) : null;
+                    $placeholder = $type === 'home'
+                        ? bz_t('nav.feed')
+                        : ($pageRow !== null ? (string) ($pageRow['title'] ?? '') : '');
+                    $typeLabel = bz_t('menu.type_' . $type);
+                ?>
+                    <tr>
+                        <td>
+                            <input type="number" name="items[<?php echo bz_e($id); ?>][order]" value="<?php echo (int) $it['order']; ?>" style="width:64px;padding:.3rem .4rem" min="-999" max="9999">
+                        </td>
+                        <td style="white-space:nowrap">
+                            <span class="badge <?php echo $type === 'home' ? 'badge-approved' : ($type === 'page' ? 'badge-edited' : 'badge-pending'); ?>">
+                                <?php echo bz_e($typeLabel); ?>
+                            </span>
+                        </td>
+                        <td>
+                            <input type="text" name="items[<?php echo bz_e($id); ?>][label]" value="<?php echo bz_e((string) $it['label']); ?>" placeholder="<?php echo bz_e($placeholder); ?>" style="min-width:150px;padding:.35rem .5rem" <?php echo $type === 'custom' ? 'required' : ''; ?>>
+                        </td>
+                        <td>
+                            <?php if ($type === 'home'): ?>
+                                <code>index.php</code>
+                            <?php elseif ($type === 'page'): ?>
+                                <?php if ($pageRow !== null): ?>
+                                    <code>?p=<?php echo bz_e((string) ($pageRow['url'] ?? '')); ?></code>
+                                    <?php if ((($pageRow['moderation_status'] ?? 'approved') === 'hidden') || !empty($pageRow['hidden'])): ?>
+                                        <span class="badge badge-hidden"><?php echo bz_e_t('status.hidden'); ?></span>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="badge badge-hidden"><?php echo bz_e_t('menu.page_missing'); ?></span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <input type="text" name="items[<?php echo bz_e($id); ?>][url]" value="<?php echo bz_e((string) $it['url']); ?>" required placeholder="https://..." style="min-width:190px;padding:.35rem .5rem">
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:center">
+                            <input type="checkbox" name="items[<?php echo bz_e($id); ?>][target_blank]" value="1" style="width:auto" <?php echo $it['target'] === '_blank' ? 'checked' : ''; ?>>
+                        </td>
+                        <td style="text-align:center">
+                            <input type="checkbox" name="items[<?php echo bz_e($id); ?>][enabled]" value="1" style="width:auto" <?php echo !empty($it['enabled']) ? 'checked' : ''; ?>>
+                        </td>
+                        <td style="white-space:nowrap;text-align:right">
+                            <button type="submit" name="move_up" value="<?php echo bz_e($id); ?>" class="btn btn-sm btn-sec" title="<?php echo bz_e_t('menu.move_up'); ?>" <?php echo $idx === 0 ? 'disabled' : ''; ?>>&uarr;</button>
+                            <button type="submit" name="move_down" value="<?php echo bz_e($id); ?>" class="btn btn-sm btn-sec" title="<?php echo bz_e_t('menu.move_down'); ?>" <?php echo $idx === $totalItems - 1 ? 'disabled' : ''; ?>>&darr;</button>
+                            <button type="submit" name="delete_item" value="<?php echo bz_e($id); ?>" class="btn btn-sm btn-danger" onclick="return confirm(<?php echo bz_js_str(bz_t('menu.confirm_delete')); ?>)"><?php echo bz_e_t('common.delete'); ?></button>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <div style="margin-top:.85rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+                <button type="submit" class="btn"><?php echo bz_e_t('common.save_changes'); ?></button>
+                <small style="color:#64748b"><?php echo bz_e_t('menu.label_hint'); ?></small>
+            </div>
+        </form>
+    <?php endif; ?>
+</div>
+
+<div class="row2" style="align-items:start">
+    <div class="card">
+        <h3 style="margin-top:0"><?php echo bz_e_t('menu.add_page_title'); ?></h3>
+        <?php if (empty($allPages)): ?>
+            <p style="margin:0;color:#64748b"><?php echo bz_e_t('pages.empty'); ?> <a href="admin.php?mod=pages&action=new"><?php echo bz_e_t('pages.create_first'); ?></a>.</p>
+        <?php else: ?>
+            <form method="post">
+                <?php echo bz_csrf_field(); ?>
+                <input type="hidden" name="action" value="add_page">
+                <label><?php echo bz_e_t('menu.select_page'); ?>
+                    <select name="page_id" required>
+                        <?php foreach ($allPages as $p):
+                            $pid = (int) ($p['id'] ?? 0);
+                            $inMenuMark = isset($inMenuPageIds[$pid]) ? ' (' . bz_t('pages.in_menu') . ')' : '';
+                        ?>
+                            <option value="<?php echo $pid; ?>"><?php echo bz_e((string) ($p['title'] ?? bz_t('post.untitled')) . $inMenuMark); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label><?php echo bz_e_t('menu.custom_label_optional'); ?>
+                    <input type="text" name="label" placeholder="<?php echo bz_e_t('menu.custom_label_placeholder'); ?>">
+                </label>
+                <button type="submit" class="btn btn-sm"><?php echo bz_e_t('menu.add_btn'); ?></button>
+            </form>
+        <?php endif; ?>
+
+        <?php if (!$hasHomeItem): ?>
+            <hr style="border:none;border-top:1px solid #e2e8f0;margin:1rem 0">
+            <form method="post">
+                <?php echo bz_csrf_field(); ?>
+                <input type="hidden" name="action" value="add_home">
+                <button type="submit" class="btn btn-sm btn-sec">+ <?php echo bz_e_t('menu.restore_home_btn'); ?></button>
+            </form>
+        <?php endif; ?>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0"><?php echo bz_e_t('menu.add_custom_title'); ?></h3>
+        <form method="post">
+            <?php echo bz_csrf_field(); ?>
+            <input type="hidden" name="action" value="add_custom">
+            <label><?php echo bz_e_t('menu.col_label'); ?> *
+                <input type="text" name="label" required placeholder="<?php echo bz_e_t('menu.custom_title_placeholder'); ?>">
+            </label>
+            <label>URL *
+                <input type="text" name="url" required placeholder="https://example.com">
+            </label>
+            <label style="margin:.4rem 0 .75rem">
+                <input type="checkbox" name="target_blank" value="1" style="width:auto" checked>
+                <?php echo bz_e_t('menu.open_new_tab'); ?>
+            </label>
+            <button type="submit" class="btn btn-sm"><?php echo bz_e_t('menu.add_btn'); ?></button>
+        </form>
+    </div>
+</div>

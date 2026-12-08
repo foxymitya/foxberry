@@ -104,8 +104,14 @@ img {
     text-decoration: none;
 }
 
-.sm-quick-links a:hover {
+.sm-quick-links a:hover,
+.sm-quick-links a.is-active {
     color: #111111;
+}
+
+.sm-quick-links a.is-active {
+    text-decoration: underline;
+    text-underline-offset: 4px;
 }
 
 /* Виджеты сайдбара */
@@ -710,8 +716,29 @@ img {
     color: #777777;
     display: flex;
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+.sm-service-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sm-service-links a {
+    color: #666666;
+    text-decoration: none;
+}
+
+.sm-service-links a:hover {
+    color: #111111;
+    text-decoration: underline;
+}
+
+.sm-rss-link {
+    font-weight: 600;
 }
 
 /* --------------------------------------------------------------------------

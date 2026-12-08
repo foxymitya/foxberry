@@ -339,7 +339,8 @@ function bz_render_layout(string $theme, array $vars): string
     $vars['{head}'] = $mergedHead;
 
     $activePageSlug = (string) ($vars['__active_page_slug'] ?? '');
-    unset($vars['__active_page_slug']);
+    $isHomeActive = !empty($vars['__is_home_active']);
+    unset($vars['__active_page_slug'], $vars['__is_home_active']);
 
     $localeMeta = function_exists('bz_locale_meta') ? bz_locale_meta() : ['html_lang' => 'ru', 'dir' => 'ltr'];
     $defaults = [
@@ -352,6 +353,8 @@ function bz_render_layout(string $theme, array $vars): string
         '{theme-name}'       => bz_e($theme),
         '{theme-url}'        => bz_e($themeUrl),
         '{base-url}'         => bz_e(bz_url('index.php')),
+        '{site-nav}'         => function_exists('bz_render_site_nav') ? bz_render_site_nav($activePageSlug, '', $isHomeActive, true) : '',
+        '{site-nav-li}'      => function_exists('bz_render_site_nav_li') ? bz_render_site_nav_li($activePageSlug, $isHomeActive, true) : '',
         '{pages-nav}'        => function_exists('bz_render_pages_nav') ? bz_render_pages_nav($activePageSlug) : '',
         '{pages-nav-li}'     => function_exists('bz_render_pages_nav') ? bz_render_pages_nav_li($activePageSlug) : '',
         '{rss-url}'          => bz_e(bz_url('rss.php')),
@@ -365,6 +368,11 @@ function bz_render_layout(string $theme, array $vars): string
 
     $hasHeadTag = str_contains($tpl, '{head}');
     $tpl = bz_tpl_translate($tpl, $theme);
+    if (function_exists('bz_render_site_nav') && str_contains($tpl, '{site-nav:')) {
+        $tpl = (string) preg_replace_callback('/\{site-nav:([a-zA-Z0-9_\-\s]+)\}/', static function (array $m) use ($activePageSlug, $isHomeActive): string {
+            return bz_render_site_nav($activePageSlug, trim($m[1]), $isHomeActive, true);
+        }, $tpl);
+    }
     if (function_exists('bz_render_pages_nav') && str_contains($tpl, '{pages-nav:')) {
         $tpl = (string) preg_replace_callback('/\{pages-nav:([a-zA-Z0-9_\-\s]+)\}/', static function (array $m) use ($activePageSlug): string {
             return bz_render_pages_nav($activePageSlug, trim($m[1]));
