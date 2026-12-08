@@ -11,45 +11,6 @@ if (!bz_can('manage_pages', null, $currentUser)) {
     return;
 }
 
-/**
- * Проверяет, занят ли slug другой страницей.
- */
-$bzPageSlugTaken = static function (string $slug, int $excludeId = 0) use ($sql): bool {
-    $norm = strtolower(trim($slug));
-    if ($norm === '') {
-        return false;
-    }
-    foreach ($sql->select(['table' => 'news']) as $row) {
-        if (!bz_is_page($row)) {
-            continue;
-        }
-        if ($excludeId > 0 && (int) ($row['id'] ?? 0) === $excludeId) {
-            continue;
-        }
-        if (strtolower(trim((string) ($row['url'] ?? ''))) === $norm) {
-            return true;
-        }
-    }
-    return false;
-};
-
-/**
- * Подбирает уникальный slug для страницы.
- */
-$bzMakeUniquePageSlug = static function (string $base, int $excludeId = 0) use ($bzPageSlugTaken): string {
-    $slug = bz_sanitize_page_slug($base);
-    if ($slug === '') {
-        $slug = 'page';
-    }
-    $candidate = $slug;
-    $suffix = 2;
-    while ($bzPageSlugTaken($candidate, $excludeId)) {
-        $candidate = $slug . '-' . $suffix;
-        $suffix++;
-    }
-    return $candidate;
-};
-
 $editId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $isNewForm = (($_GET['action'] ?? '') === 'new');
 
@@ -77,13 +38,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } else {
                 $slug = $rawSlug !== ''
                     ? bz_sanitize_page_slug($rawSlug)
-                    : $bzMakeUniquePageSlug($title, $pid);
+                    : bz_make_unique_page_slug($title, $pid);
 
                 if ($slug === '') {
-                    $slug = $bzMakeUniquePageSlug('page', $pid);
+                    $slug = bz_make_unique_page_slug('page', $pid);
                 }
 
-                if ($rawSlug !== '' && $bzPageSlugTaken($slug, $pid)) {
+                if ($rawSlug !== '' && bz_page_slug_is_taken($slug, $pid)) {
                     $flashError = bz_t('pages.slug_taken', ['slug' => $slug]);
                 } elseif ($pid > 0) {
                     $existingRes = bz_query_posts(['id' => $pid, 'post_type' => 'page', 'include_hidden' => true, 'per_page' => 1]);

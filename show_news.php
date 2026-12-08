@@ -27,7 +27,7 @@ $catsMap = bz_get_categories_map();
 $reqId = isset($id) ? (int) $id : (isset($_GET['id']) ? (int) $_GET['id'] : 0);
 
 if ($reqId > 0) {
-    $res = bz_query_posts(['id' => $reqId, 'per_page' => 1]);
+    $res = bz_query_posts(['id' => $reqId, 'post_type' => 'post', 'per_page' => 1]);
     if (!empty($res['posts'])) {
         $post = $res['posts'][0];
         echo bz_render_post_tpl($activeTheme, 'full.tpl', $post, $catsMap, [

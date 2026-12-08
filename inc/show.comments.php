@@ -18,6 +18,15 @@ function bz_handle_comment_submit(int $postId): array
         return ['error' => bz_t('error.csrf')];
     }
 
+    // Проверяем, что целевая запись публично доступна и на ней разрешены комментарии
+    if (function_exists('bz_query_posts')) {
+        $targetRes = bz_query_posts(['id' => $postId, 'post_type' => 'any', 'per_page' => 1]);
+        $targetRow = $targetRes['posts'][0] ?? null;
+        if ($targetRow === null || (bz_is_page($targetRow) && empty($targetRow['allow_comments']))) {
+            return ['error' => bz_t('comments.disabled')];
+        }
+    }
+
     $loggedUser = bz_current_user();
 
     if ($loggedUser !== null) {
@@ -150,7 +159,7 @@ function bz_render_comments(string $theme, int $postId): string
     return $out;
 }
 
-function bz_render_comment_form(int $postId, array $flash = []): string
+function bz_render_comment_form(int $postId, array $flash = [], ?string $actionUrl = null): string
 {
     if (!bz_config('comments_enabled', true)) {
         return '';
@@ -163,7 +172,7 @@ function bz_render_comment_form(int $postId, array $flash = []): string
         $msg = '<div class="bz-alert bz-alert-success">' . bz_e($flash['success']) . '</div>';
     }
 
-    $action = bz_e(bz_url('index.php', ['id' => $postId]) . '#comments');
+    $action = bz_e($actionUrl !== null && $actionUrl !== '' ? $actionUrl : (bz_url('index.php', ['id' => $postId]) . '#comments'));
     $loggedUser = bz_current_user();
 
     $identityHtml = '';

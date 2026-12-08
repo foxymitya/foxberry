@@ -34,7 +34,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
         } elseif ($act === 'refresh_catalog') {
             $forceRefreshCatalog = true;
-            $flashSuccess = bz_t('catalog.refreshed');
         } elseif ($act === 'install_catalog_theme') {
             $slug = trim((string) ($_POST['theme_slug'] ?? ''));
             $res = bz_catalog_install('themes', $slug);
@@ -58,6 +57,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 $themes = bz_list_themes();
 $currentTheme = (string) bz_config('theme', 'default');
 $catalog = bz_catalog_fetch('themes', $forceRefreshCatalog);
+if ($forceRefreshCatalog) {
+    if (!empty($catalog['ok'])) {
+        $flashSuccess = bz_t('catalog.refreshed');
+    } else {
+        $flashError = $catalog['error'] ?: bz_t('catalog.err_fetch');
+    }
+}
 $catalogItems = is_array($catalog['items'] ?? null) ? $catalog['items'] : [];
 $availableItems = [];
 foreach ($catalogItems as $cSlug => $cMeta) {
@@ -105,7 +111,7 @@ foreach ($catalogItems as $cSlug => $cMeta) {
                     <button type="submit" class="btn btn-sm"><?php echo bz_e_t('catalog.update_btn', ['version' => $catVer]); ?></button>
                 </form>
             <?php endif; ?>
-            <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php', ['theme' => $slug])); ?>" target="_blank"><?php echo bz_e_t('themes.preview'); ?> &nearr;</a>
+            <a class="btn btn-sm btn-sec" href="<?php echo bz_e(bz_url('index.php', ['theme' => $slug])); ?>" target="_blank" rel="noopener"><?php echo bz_e_t('themes.preview'); ?> &nearr;</a>
         </div>
     </div>
 <?php endforeach; ?>

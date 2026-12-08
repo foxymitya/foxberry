@@ -22,7 +22,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } else {
         $act = (string) ($_POST['action'] ?? '');
         $pid = (int) ($_POST['id'] ?? 0);
-        $targetRes = $pid > 0 ? bz_query_posts(['id' => $pid, 'include_hidden' => true, 'per_page' => 1]) : ['posts' => []];
+        $targetRes = $pid > 0 ? bz_query_posts(['id' => $pid, 'post_type' => 'post', 'include_hidden' => true, 'per_page' => 1]) : ['posts' => []];
         $targetPost = $targetRes['posts'][0] ?? null;
 
         if ($act === 'delete' && $pid > 0) {

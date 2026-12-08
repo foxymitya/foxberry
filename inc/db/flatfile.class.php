@@ -424,6 +424,18 @@ class FlatFileDB
         foreach ($schemaDefinition as $table => $columns) {
             if (!$this->table_exists($table)) {
                 $this->createtable($table, $columns);
+                continue;
+            }
+            $existingSchema = $this->describe($table);
+            foreach ($columns as $colName => $colSpec) {
+                if (!array_key_exists($colName, $existingSchema)) {
+                    $this->altertable([
+                        'table'  => $table,
+                        'action' => 'insert',
+                        'name'   => $colName,
+                        'values' => $colSpec,
+                    ]);
+                }
             }
         }
     }

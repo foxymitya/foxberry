@@ -45,7 +45,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
         } elseif ($act === 'refresh_catalog') {
             $forceRefreshCatalog = true;
-            $flashSuccess = bz_t('catalog.refreshed');
         } elseif ($act === 'install_catalog_plugin') {
             $slug = trim((string) ($_POST['plugin_slug'] ?? ''));
             $res = bz_catalog_install('plugins', $slug);
@@ -68,6 +67,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $catalog = bz_catalog_fetch('plugins', $forceRefreshCatalog);
+if ($forceRefreshCatalog) {
+    if (!empty($catalog['ok'])) {
+        $flashSuccess = bz_t('catalog.refreshed');
+    } else {
+        $flashError = $catalog['error'] ?: bz_t('catalog.err_fetch');
+    }
+}
 $catalogItems = is_array($catalog['items'] ?? null) ? $catalog['items'] : [];
 $availableItems = [];
 foreach ($catalogItems as $cSlug => $cMeta) {

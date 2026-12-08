@@ -33,7 +33,7 @@ function bz_list_themes(): array
         return $themes;
     }
     foreach (scandir(themes_directory) ?: [] as $entry) {
-        if ($entry === '.' || $entry === '..') {
+        if ($entry === '.' || $entry === '..' || str_starts_with($entry, '.')) {
             continue;
         }
         $dir = themes_directory . '/' . $entry;

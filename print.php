@@ -26,7 +26,7 @@ $body = bz_format_post_content($rawBody, $postFormat);
 $body = (string) bz_apply_filters('post_content', $body, $post, 'full');
 
 $siteTitle = (string) bz_config('site_title', FOXBERRY_NAME);
-$postUrl = bz_url('index.php?id=' . (int) ($post['id'] ?? $postId));
+$postUrl = bz_post_url($post);
 $extSource = trim((string) ($post['source'] ?? ''));
 $extSourceUrl = bz_safe_http_url((string) ($post['source_url'] ?? ''));
 $extSourceLabel = ($extSource !== '' || $extSourceUrl !== '') ? bz_source_label($extSource, $extSourceUrl) : '';

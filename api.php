@@ -116,7 +116,7 @@ function bz_api_serialize_post(array $p): array
         'slug'              => (string) ($p['url'] ?? ''),
         'show_in_nav'       => !empty($p['show_in_nav']),
         'nav_order'         => (int) ($p['nav_order'] ?? 0),
-        'allow_comments'    => !empty($p['allow_comments']),
+        'allow_comments'    => array_key_exists('allow_comments', $p) ? !empty($p['allow_comments']) : !bz_is_page($p),
         'url'               => bz_post_url($p),
     ];
 
@@ -273,9 +273,18 @@ if ($action === 'create_post') {
 
     $postType = (strtolower(trim((string) ($data['post_type'] ?? 'post'))) === 'page') ? 'page' : 'post';
     $rawSlug = trim((string) ($data['slug'] ?? $data['url'] ?? ''));
-    $slugVal = $postType === 'page'
-        ? (bz_sanitize_page_slug($rawSlug !== '' ? $rawSlug : $title) ?: ('page-' . time()))
-        : ($rawSlug !== '' ? bz_slugify($rawSlug) : bz_slugify($title));
+    if ($postType === 'page') {
+        if ($rawSlug !== '') {
+            $slugVal = bz_sanitize_page_slug($rawSlug);
+            if (bz_page_slug_is_taken($slugVal, 0)) {
+                bz_api_json(409, ['ok' => false, 'error' => 'Page slug "' . $slugVal . '" is already in use.']);
+            }
+        } else {
+            $slugVal = bz_make_unique_page_slug($title, 0);
+        }
+    } else {
+        $slugVal = $rawSlug !== '' ? bz_slugify($rawSlug) : bz_slugify($title);
+    }
 
     $newId = $sql->insert([
         'table'  => 'news',
@@ -391,10 +400,20 @@ if ($action === 'update_post') {
             $newsValues['post_type'] = $pt;
         }
     }
+    $effectiveType = (string) ($newsValues['post_type'] ?? (bz_is_page($cur) ? 'page' : 'post'));
     if (array_key_exists('slug', $data) || array_key_exists('url', $data)) {
         $rawSlug = trim((string) ($data['slug'] ?? $data['url']));
         if ($rawSlug !== '') {
-            $newsValues['url'] = bz_sanitize_page_slug($rawSlug);
+            $newSlug = $effectiveType === 'page' ? bz_sanitize_page_slug($rawSlug) : bz_slugify($rawSlug);
+            if ($effectiveType === 'page' && bz_page_slug_is_taken($newSlug, $id)) {
+                bz_api_json(409, ['ok' => false, 'error' => 'Page slug "' . $newSlug . '" is already in use.']);
+            }
+            $newsValues['url'] = $newSlug;
+        }
+    } elseif ($effectiveType === 'page' && !bz_is_page($cur)) {
+        $curSlug = trim((string) ($cur['url'] ?? ''));
+        if ($curSlug === '' || bz_page_slug_is_taken($curSlug, $id)) {
+            $newsValues['url'] = bz_make_unique_page_slug($curSlug !== '' ? $curSlug : (string) ($cur['title'] ?? 'page'), $id);
         }
     }
     if (array_key_exists('show_in_nav', $data)) {

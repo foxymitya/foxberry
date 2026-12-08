@@ -21,6 +21,9 @@ function bz_catalog_is_allowed_host(string $url): bool
     if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
         return false;
     }
+    if (isset($parts['port']) || isset($parts['user']) || isset($parts['pass'])) {
+        return false;
+    }
     $host = strtolower((string) ($parts['host'] ?? ''));
     return in_array($host, [
         'raw.githubusercontent.com',
@@ -32,61 +35,105 @@ function bz_catalog_is_allowed_host(string $url): bool
     ], true);
 }
 
-function bz_catalog_http_get(string $url, int $timeout = 10): ?string
+function bz_catalog_http_get(string $url, int $timeout = 10, int $maxBytes = 2097152): ?string
 {
     if (!bz_catalog_is_allowed_host($url)) {
         return null;
     }
     $ua = 'Foxberry-Catalog/' . FOXBERRY_VERSION;
-    $raw = false;
+    $currentUrl = $url;
 
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        if ($ch !== false) {
+    for ($hop = 0; $hop <= 3; $hop++) {
+        if (!bz_catalog_is_allowed_host($currentUrl)) {
+            return null;
+        }
+        if (function_exists('curl_init')) {
+            $ch = curl_init($currentUrl);
+            if ($ch === false) {
+                return null;
+            }
+            $buf = '';
+            $overflow = false;
+            $location = '';
             $opts = [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_MAXREDIRS      => 3,
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_TIMEOUT        => $timeout,
                 CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_USERAGENT      => $ua,
                 CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+                CURLOPT_HEADERFUNCTION => static function ($ch, string $header) use (&$location): int {
+                    if (stripos($header, 'Location:') === 0) {
+                        $location = trim(substr($header, 9));
+                    }
+                    return strlen($header);
+                },
+                CURLOPT_WRITEFUNCTION  => static function ($ch, string $chunk) use (&$buf, &$overflow, $maxBytes): int {
+                    if (strlen($buf) + strlen($chunk) > $maxBytes) {
+                        $overflow = true;
+                        return 0;
+                    }
+                    $buf .= $chunk;
+                    return strlen($chunk);
+                },
             ];
             if (defined('CURLPROTO_HTTPS')) {
                 $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
-                $opts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTPS;
             }
             curl_setopt_array($ch, $opts);
-            $res = curl_exec($ch);
+            $ok = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $effUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
             unset($ch);
-            if (is_string($res) && $code >= 200 && $code < 300 && ($effUrl === '' || bz_catalog_is_allowed_host($effUrl))) {
-                $raw = $res;
+
+            if ($overflow) {
+                return null;
             }
+            if ($code >= 300 && $code < 400 && $location !== '') {
+                $currentUrl = $location;
+                continue;
+            }
+            return ($ok && $code >= 200 && $code < 300) ? $buf : null;
         }
-    } elseif (ini_get('allow_url_fopen')) {
-        $ctx = stream_context_create([
-            'http' => [
-                'method'          => 'GET',
-                'header'          => "User-Agent: {$ua}\r\nAccept: application/json\r\n",
-                'timeout'         => $timeout,
-                'follow_location' => 0,
-            ],
-            'ssl' => [
-                'verify_peer'      => true,
-                'verify_peer_name' => true,
-            ],
-        ]);
-        $res = @file_get_contents($url, false, $ctx);
-        if (is_string($res) && $res !== '') {
-            $raw = $res;
+
+        if (ini_get('allow_url_fopen')) {
+            $ctx = stream_context_create([
+                'http' => [
+                    'method'          => 'GET',
+                    'header'          => "User-Agent: {$ua}\r\nAccept: application/json\r\n",
+                    'timeout'         => $timeout,
+                    'follow_location' => 0,
+                ],
+                'ssl' => [
+                    'verify_peer'      => true,
+                    'verify_peer_name' => true,
+                ],
+            ]);
+            $stream = @fopen($currentUrl, 'rb', false, $ctx);
+            if ($stream === false) {
+                return null;
+            }
+            $buf = '';
+            while (!feof($stream)) {
+                $chunk = fread($stream, 65536);
+                if ($chunk === false) {
+                    fclose($stream);
+                    return null;
+                }
+                $buf .= $chunk;
+                if (strlen($buf) > $maxBytes) {
+                    fclose($stream);
+                    return null;
+                }
+            }
+            fclose($stream);
+            return $buf !== '' ? $buf : null;
         }
+        return null;
     }
 
-    return is_string($raw) ? $raw : null;
+    return null;
 }
 
 function bz_catalog_http_download(string $url, string $destPath, int $timeout = 30, int $maxBytes = 33554432): bool
@@ -95,64 +142,128 @@ function bz_catalog_http_download(string $url, string $destPath, int $timeout = 
         return false;
     }
     $ua = 'Foxberry-Catalog/' . FOXBERRY_VERSION;
+    $currentUrl = $url;
 
-    if (function_exists('curl_init')) {
-        $fp = @fopen($destPath, 'wb');
-        if ($fp === false) {
+    for ($hop = 0; $hop <= 3; $hop++) {
+        if (!bz_catalog_is_allowed_host($currentUrl)) {
             return false;
         }
-        $ch = curl_init($url);
-        if ($ch === false) {
+        if (function_exists('curl_init')) {
+            $fp = @fopen($destPath, 'wb');
+            if ($fp === false) {
+                return false;
+            }
+            $ch = curl_init($currentUrl);
+            if ($ch === false) {
+                fclose($fp);
+                @unlink($destPath);
+                return false;
+            }
+            $written = 0;
+            $overflow = false;
+            $location = '';
+            $opts = [
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_TIMEOUT        => $timeout,
+                CURLOPT_CONNECTTIMEOUT => 8,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_USERAGENT      => $ua,
+                CURLOPT_HEADERFUNCTION => static function ($ch, string $header) use (&$location): int {
+                    if (stripos($header, 'Location:') === 0) {
+                        $location = trim(substr($header, 9));
+                    }
+                    return strlen($header);
+                },
+                CURLOPT_WRITEFUNCTION  => static function ($ch, string $chunk) use ($fp, &$written, &$overflow, $maxBytes): int {
+                    $len = strlen($chunk);
+                    if ($written + $len > $maxBytes) {
+                        $overflow = true;
+                        return 0;
+                    }
+                    $n = fwrite($fp, $chunk);
+                    if ($n === false || $n !== $len) {
+                        return 0;
+                    }
+                    $written += $n;
+                    return $n;
+                },
+            ];
+            if (defined('CURLPROTO_HTTPS')) {
+                $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
+            }
+            curl_setopt_array($ch, $opts);
+            $ok = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            unset($ch);
             fclose($fp);
+
+            if ($overflow) {
+                @unlink($destPath);
+                return false;
+            }
+            if ($code >= 300 && $code < 400 && $location !== '') {
+                @unlink($destPath);
+                $currentUrl = $location;
+                continue;
+            }
+            if ($ok && $code >= 200 && $code < 300 && $written > 0) {
+                return true;
+            }
             @unlink($destPath);
             return false;
         }
-        $opts = [
-            CURLOPT_FILE           => $fp,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS      => 3,
-            CURLOPT_TIMEOUT        => $timeout,
-            CURLOPT_CONNECTTIMEOUT => 8,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_USERAGENT      => $ua,
-        ];
-        if (defined('CURLPROTO_HTTPS')) {
-            $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
-            $opts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTPS;
-        }
-        curl_setopt_array($ch, $opts);
-        $ok = curl_exec($ch);
-        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $effUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-        unset($ch);
-        fclose($fp);
 
-        $size = is_file($destPath) ? (int) filesize($destPath) : 0;
-        if ($ok && $code >= 200 && $code < 300 && $size > 0 && $size <= $maxBytes && ($effUrl === '' || bz_catalog_is_allowed_host($effUrl))) {
-            return true;
+        if (ini_get('allow_url_fopen')) {
+            $ctx = stream_context_create([
+                'http' => [
+                    'method'          => 'GET',
+                    'header'          => "User-Agent: {$ua}\r\n",
+                    'timeout'         => $timeout,
+                    'follow_location' => 0,
+                ],
+                'ssl' => [
+                    'verify_peer'      => true,
+                    'verify_peer_name' => true,
+                ],
+            ]);
+            $in = @fopen($currentUrl, 'rb', false, $ctx);
+            if ($in === false) {
+                return false;
+            }
+            $out = @fopen($destPath, 'wb');
+            if ($out === false) {
+                fclose($in);
+                return false;
+            }
+            $written = 0;
+            $ok = true;
+            while (!feof($in)) {
+                $chunk = fread($in, 65536);
+                if ($chunk === false) {
+                    $ok = false;
+                    break;
+                }
+                $written += strlen($chunk);
+                if ($written > $maxBytes) {
+                    $ok = false;
+                    break;
+                }
+                if (fwrite($out, $chunk) === false) {
+                    $ok = false;
+                    break;
+                }
+            }
+            fclose($in);
+            fclose($out);
+            if ($ok && $written > 0) {
+                return true;
+            }
+            @unlink($destPath);
+            return false;
         }
-        @unlink($destPath);
         return false;
-    }
-
-    if (ini_get('allow_url_fopen')) {
-        $ctx = stream_context_create([
-            'http' => [
-                'method'          => 'GET',
-                'header'          => "User-Agent: {$ua}\r\n",
-                'timeout'         => $timeout,
-                'follow_location' => 0,
-            ],
-            'ssl' => [
-                'verify_peer'      => true,
-                'verify_peer_name' => true,
-            ],
-        ]);
-        $data = @file_get_contents($url, false, $ctx);
-        if (is_string($data) && $data !== '' && strlen($data) <= $maxBytes) {
-            return file_put_contents($destPath, $data, LOCK_EX) !== false;
-        }
     }
 
     return false;
@@ -173,7 +284,7 @@ function bz_catalog_compute_tree_sha256(string $dir): string
         new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)
     );
     foreach ($it as $fileInfo) {
-        if (!$fileInfo->isFile()) {
+        if ($fileInfo->isLink() || !$fileInfo->isFile()) {
             continue;
         }
         $base = $fileInfo->getFilename();
@@ -367,7 +478,7 @@ function bz_catalog_install(string $kind, string $slug): array
 
     $token = bin2hex(random_bytes(8));
     $zipPath = cache_directory . '/catalog_' . $kind . '_' . $slug . '_' . $token . '.zip';
-    $stagingDir = cache_directory . '/catalog_stage_' . $kind . '_' . $slug . '_' . $token;
+    $stagingDir = $baseDir . '/.' . $slug . '.stage.' . $token;
 
     $repo = bz_catalog_repo();
     $zipUrl = 'https://codeload.github.com/' . $repo . '/zip/refs/heads/' . $kind;
@@ -384,7 +495,7 @@ function bz_catalog_install(string $kind, string $slug): array
     if (!@mkdir($stagingDir, 0755, true)) {
         $zip->close();
         @unlink($zipPath);
-        return $fail(bz_t('catalog.err_cache_dir'));
+        return $fail(bz_t('catalog.err_dir_not_writable'));
     }
 
     $extractedFiles = 0;
@@ -413,30 +524,33 @@ function bz_catalog_install(string $kind, string $slug): array
             continue;
         }
         $rel = substr($inside, strlen($prefix));
-        if ($rel === '' || str_starts_with($rel, '/') || str_contains($rel, '..') || str_contains($rel, "\0")) {
+        if (
+            $rel === ''
+            || str_starts_with($rel, '/')
+            || str_contains($rel, '..')
+            || str_contains($rel, "\0")
+            || str_contains($rel, ':')
+            || in_array('.git', explode('/', $rel), true)
+        ) {
             $extractErr = bz_t('catalog.err_unsafe_path');
             break;
         }
         if (basename($rel) === '.DS_Store') {
             continue;
         }
-        // Защита от симлинков в ZIP (UNIX external attributes)
-        $extAttr = (int) ($stat['external_attributes'] ?? 0);
-        if ((($extAttr >> 16) & 0170000) === 0120000) {
-            $extractErr = bz_t('catalog.err_unsafe_path');
-            break;
+        // Защита от симлинков в ZIP (UNIX external attributes через getExternalAttributesIndex)
+        $opsys = 0;
+        $extAttr = 0;
+        if ($zip->getExternalAttributesIndex($i, $opsys, $extAttr)) {
+            if ($opsys === ZipArchive::OPSYS_UNIX && ((($extAttr >> 16) & 0170000) === 0120000)) {
+                $extractErr = bz_t('catalog.err_unsafe_path');
+                break;
+            }
         }
 
         $extractedFiles++;
-        $extractedBytes += (int) ($stat['size'] ?? 0);
-        if ($extractedFiles > $maxFiles || $extractedBytes > $maxBytes) {
+        if ($extractedFiles > $maxFiles) {
             $extractErr = bz_t('catalog.err_size_limit');
-            break;
-        }
-
-        $content = $zip->getFromIndex($i);
-        if ($content === false) {
-            $extractErr = bz_t('catalog.err_zip_open');
             break;
         }
 
@@ -446,8 +560,37 @@ function bz_catalog_install(string $kind, string $slug): array
             $extractErr = bz_t('catalog.err_dir_not_writable');
             break;
         }
-        if (@file_put_contents($dest, $content, LOCK_EX) === false) {
+
+        $inStream = $zip->getStreamIndex($i);
+        if (!is_resource($inStream)) {
+            $extractErr = bz_t('catalog.err_zip_open');
+            break;
+        }
+        $outStream = @fopen($dest, 'wb');
+        if ($outStream === false) {
+            fclose($inStream);
             $extractErr = bz_t('catalog.err_dir_not_writable');
+            break;
+        }
+        while (!feof($inStream)) {
+            $chunk = fread($inStream, 65536);
+            if ($chunk === false) {
+                $extractErr = bz_t('catalog.err_zip_open');
+                break;
+            }
+            $extractedBytes += strlen($chunk);
+            if ($extractedBytes > $maxBytes) {
+                $extractErr = bz_t('catalog.err_size_limit');
+                break;
+            }
+            if ($chunk !== '' && fwrite($outStream, $chunk) === false) {
+                $extractErr = bz_t('catalog.err_dir_not_writable');
+                break;
+            }
+        }
+        fclose($inStream);
+        fclose($outStream);
+        if ($extractErr !== '') {
             break;
         }
     }

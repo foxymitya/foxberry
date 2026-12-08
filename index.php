@@ -95,7 +95,9 @@ if ($pageSlug !== '') {
 
         $pageTitle = ($pageRow['title'] ?? bz_t('post.default_title')) . ' — ' . $siteTitle;
         $commentsHtml = $allowComments ? bz_render_comments($theme, $pageRowId) : '';
-        $commentFormHtml = ($allowComments && !$isHiddenPreview) ? bz_render_comment_form($pageRowId, $flash) : '';
+        $commentFormHtml = ($allowComments && !$isHiddenPreview)
+            ? bz_render_comment_form($pageRowId, $flash, bz_page_url($pageRow) . '#comments')
+            : '';
 
         $previewBanner = '';
         if ($isHiddenPreview) {
@@ -114,9 +116,15 @@ if ($pageSlug !== '') {
     // Авторизованные пользователи админки могут предпросматривать только доступные им запланированные посты
     if (empty($res['posts']) && bz_is_logged_in()) {
         $privRes = bz_query_posts(['id' => $postId, 'include_hidden' => true, 'per_page' => 1]);
-        if (!empty($privRes['posts']) && bz_is_post_scheduled($privRes['posts'][0]) && bz_can('edit_post', $privRes['posts'][0])) {
-            $res = $privRes;
-            $isScheduledPreview = true;
+        if (!empty($privRes['posts'])) {
+            $privRow = $privRes['posts'][0];
+            $canPreview = bz_is_page($privRow)
+                ? bz_can('manage_pages')
+                : (bz_is_post_scheduled($privRow) && bz_can('edit_post', $privRow));
+            if ($canPreview) {
+                $res = $privRes;
+                $isScheduledPreview = true;
+            }
         }
     }
 
@@ -126,8 +134,10 @@ if ($pageSlug !== '') {
         $contentHtml = bz_render_404_content($theme, bz_t('error.404_post_reason'));
     } else {
         $post = $res['posts'][0];
+        $isPage = bz_is_page($post);
+        $allowComments = !$isPage || !empty($post['allow_comments']);
         $flash = [];
-        if (!$isScheduledPreview && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_comment') {
+        if ($allowComments && !$isScheduledPreview && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_comment') {
             $flash = bz_handle_comment_submit($postId);
             // Перечитываем пост ради обновлённого счётчика комментариев
             $res = bz_query_posts(['id' => $postId, 'per_page' => 1]);
@@ -152,13 +162,14 @@ if ($pageSlug !== '') {
         }
 
         $pageTitle = ($post['title'] ?? bz_t('post.default_title')) . ' — ' . $siteTitle;
-        $isPage = bz_is_page($post);
-        $allowComments = !$isPage || !empty($post['allow_comments']);
         if ($isPage) {
             $activePageSlug = (string) ($post['url'] ?? '');
         }
         $commentsHtml = $allowComments ? bz_render_comments($theme, $postId) : '';
-        $commentFormHtml = ($allowComments && !$isScheduledPreview) ? bz_render_comment_form($postId, $flash) : '';
+        $commentFormAction = $isPage ? (bz_page_url($post) . '#comments') : null;
+        $commentFormHtml = ($allowComments && !$isScheduledPreview)
+            ? bz_render_comment_form($postId, $flash, $commentFormAction)
+            : '';
 
         $previewBanner = '';
         if ($isScheduledPreview) {

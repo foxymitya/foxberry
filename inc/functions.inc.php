@@ -64,8 +64,44 @@ function bz_is_page(array $row): bool
 
 function bz_sanitize_page_slug(string $slug): string
 {
-    $clean = bz_slugify($slug);
-    return $clean !== '' ? mb_substr($clean, 0, 80, 'UTF-8') : 'page';
+    $clean = bz_slugify($slug, 'page');
+    return mb_substr($clean, 0, 80, 'UTF-8');
+}
+
+function bz_page_slug_is_taken(string $slug, int $excludeId = 0): bool
+{
+    global $sql;
+    $norm = strtolower(trim($slug));
+    if ($norm === '' || !isset($sql)) {
+        return false;
+    }
+    foreach ($sql->select(['table' => 'news']) as $row) {
+        if (!bz_is_page($row)) {
+            continue;
+        }
+        if ($excludeId > 0 && (int) ($row['id'] ?? 0) === $excludeId) {
+            continue;
+        }
+        if (strtolower(trim((string) ($row['url'] ?? ''))) === $norm) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function bz_make_unique_page_slug(string $base, int $excludeId = 0): string
+{
+    $slug = bz_sanitize_page_slug($base);
+    if ($slug === '') {
+        $slug = 'page';
+    }
+    $candidate = $slug;
+    $suffix = 2;
+    while (bz_page_slug_is_taken($candidate, $excludeId)) {
+        $candidate = $slug . '-' . $suffix;
+        $suffix++;
+    }
+    return $candidate;
 }
 
 function bz_page_url(array $page): string
@@ -85,7 +121,7 @@ function bz_post_url(array $post): string
     return bz_url('index.php', ['id' => (int) ($post['id'] ?? 0)]);
 }
 
-function bz_slugify(string $text): string
+function bz_slugify(string $text, string $fallback = 'post'): string
 {
     $map = [
         'а'=>'a','б'=>'b','в'=>'v','г'=>'g','д'=>'d','е'=>'e','ё'=>'yo','ж'=>'zh','з'=>'z',
@@ -96,7 +132,7 @@ function bz_slugify(string $text): string
     $lower = mb_strtolower($text, 'UTF-8');
     $translit = strtr($lower, $map);
     $slug = preg_replace('/[^a-z0-9]+/', '-', $translit);
-    return trim((string) $slug, '-') ?: 'post';
+    return trim((string) $slug, '-') ?: $fallback;
 }
 
 function bz_format_date(int|string $timestamp, ?string $format = null): string
