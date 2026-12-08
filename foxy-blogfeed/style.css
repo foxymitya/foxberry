@@ -103,6 +103,13 @@ img {
     display: inline;
 }
 
+.fb-topmenu li.is-active a {
+    color: #000000;
+    text-decoration: none;
+    border-bottom: 2px solid #cc0000;
+    padding-bottom: 2px;
+}
+
 /* --------------------------------------------------------------------------
    Чёрная шапка ленты (как h2.highlight в 2007)
    -------------------------------------------------------------------------- */
@@ -793,8 +800,15 @@ img {
     padding: 4px 12px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+.fb-service-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
 /* Comment avatars, RBAC role badges & logged-in indicator */

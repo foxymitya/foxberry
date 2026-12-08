@@ -94,12 +94,7 @@
             </div>
 
             <nav class="ri-tabs" aria-label="{t:nav.main_sections}">
-                <a class="ri-tab is-active" href="{base-url}">{t:ri.tab_home}</a>
-                {pages-nav:ri-tab}
-                <a class="ri-tab" href="{base-url}#archive-sources">{t:ri.tab_sources}</a>
-                <a class="ri-tab" href="{base-url}#archive-tags">{t:ri.tab_tags}</a>
-                <a class="ri-tab" href="{rss-url}">{t:ri.tab_rss}</a>
-                <a class="ri-tab" href="{admin-url}">{t:ri.tab_admin}</a>
+                {site-nav:ri-tab}
             </nav>
         </header>
 
@@ -159,10 +154,11 @@
 
     <!-- Ретро-подвал под окном -->
     <footer class="ri-footer">
-        <div class="ri-footer-badges">
+        <div class="ri-footer-badges" aria-label="{t:nav.service_links}">
             <span class="ri-mini-twig" aria-hidden="true">&#10047;</span>
             <a class="ri-micro-btn" href="{base-url}">88&times;31</a>
             <a class="ri-micro-btn" href="{rss-url}">RSS 2.0</a>
+            <a class="ri-micro-btn" href="{admin-url}">{t:ri.tab_admin}</a>
             <span class="ri-micro-btn">valid XHTML</span>
             <span class="ri-micro-btn ri-micro-btn-warm">valid CSS</span>
             <span class="ri-micro-btn ri-micro-btn-warm">best viewed at 1024&times;768</span>

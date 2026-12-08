@@ -9,7 +9,7 @@
       "author": "foxymitya",
       "description": "Историческая журнальная тема 2007 года: центрированная полоса 800px, заголовки с засечками Times New Roman / Georgia, красные ссылки #c00, золотистые линии #d4d496, чёрная шапка ленты и редакционная врезка для комментариев автора.",
       "license": "GPL-2.0-or-later",
-      "tree_sha256": "94e24af0ca129e933e125e4906117eb5f5ff49b06056c14804f73828625229d9"
+      "tree_sha256": "60e3caac6aa9d3fd152ca497bbaf9771d518c337c62db5eeb458626a7c6c006a"
     },
     {
       "slug": "retro-ikigai",
@@ -18,7 +18,7 @@
       "author": "foxymitya",
       "description": "Cozy Web 2.0 theme in sage-and-cream palette with sakura & bamboo motifs, rounded tabs, reader utility rail, 88x31 pixel buttons, and interactive author postcard.",
       "license": "GPL-2.0-or-later",
-      "tree_sha256": "a5868a98f729ef2db2e749b5bc59b1a6fc76eef5703beeadf7af4592dfd62f9f",
+      "tree_sha256": "5072327c66ebb36401bc6e48ec018d3607e528d8d3577118d7bef1fc44db35ec",
       "description_i18n": {
         "ru": "Уютная Web 2.0 тема в шалфейно-кремовой палитре с мотивами сакуры и бамбука, округлыми вкладками, панелью утилит, пиксельными кнопками 88x31 и открыткой автора.",
         "en": "Cozy Web 2.0 theme in sage-and-cream palette with sakura & bamboo motifs, rounded tabs, reader utility rail, 88x31 pixel buttons, and interactive author postcard.",
@@ -37,7 +37,8 @@
       "author": "foxymitya",
       "description": "Ретро-портал и standalone-блог середины 2000-х: контрастная графитовая шапка с оранжевым акцентом, плотная типографика, кнопки 88x31 и интерактивная плашка-спойлер для комментариев автора.",
       "license": "GPL-2.0-or-later",
-      "tree_sha256": "0e96619a1ef5fbb6a7e281605c790ff102235011118bc1456a9420b2375adab3"
+      "tree_sha256": "4c37c7b69148cf2cb34dc85fb8ce274e1ba7f09e6a9acdef1233244a20878067"
     }
-  ]
+  ],
+  "generated_at": "2026-12-08T13:00:13Z"
 }

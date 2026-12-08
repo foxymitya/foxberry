@@ -28,15 +28,9 @@
             <p class="fb-site-subtitle">{site-subtitle}</p>
         </div>
 
-        <nav class="fb-topmenu" aria-label="Основная навигация">
+        <nav class="fb-topmenu" aria-label="{t:nav.main_sections}">
             <ul>
-                <li><a href="{base-url}">Главная</a></li>
-                {pages-nav-li}
-                <li><a href="#fb-directory">Источники</a></li>
-                <li><a href="#fb-directory">Архив</a></li>
-                <li><a href="#fb-directory">Метки</a></li>
-                <li><a href="{rss-url}">RSS</a></li>
-                <li><a href="{admin-url}">Админка</a></li>
+                {site-nav-li}
             </ul>
         </nav>
     </header>
@@ -58,6 +52,11 @@
         <hr class="fb-hr">
         <div class="fb-footer-inner">
             <div>{footer}</div>
+            <div class="fb-service-links" aria-label="{t:nav.service_links}">
+                <a href="{rss-url}">RSS</a>
+                <span aria-hidden="true">&middot;</span>
+                <a href="{admin-url}">{t:nav.admin}</a>
+            </div>
             <div class="fb-powered">{powered-by}</div>
         </div>
         <hr class="fb-hr">

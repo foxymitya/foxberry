@@ -193,7 +193,8 @@ img {
     text-decoration: none;
 }
 
-.rp-nav-item.rp-nav-home {
+.rp-nav-item.rp-nav-home,
+.rp-nav-item.is-active {
     background: linear-gradient(180deg, #ff7f2a 0%, #e65d10 100%);
     border-color: #ff9c59;
     color: #ffffff;
